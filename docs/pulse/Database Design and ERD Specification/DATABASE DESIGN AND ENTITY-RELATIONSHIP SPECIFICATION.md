@@ -4,7 +4,7 @@
 
 ## 5.1 Database Design Overview
 
-The **[Project Name] — Social Music & Community Platform** shall use a relational database architecture to manage persistent application data.
+The **Pulse — Social Music & Community Platform** shall use a relational database architecture to manage persistent application data.
 
 PostgreSQL shall serve as the primary database management system because the platform contains highly related entities such as users, conversations, messages, communities, channels, notifications, Jams, and access-control relationships.
 

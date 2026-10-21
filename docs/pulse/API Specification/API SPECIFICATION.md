@@ -4,7 +4,7 @@
 
 ## 6.1 API Overview
 
-The **[Project Name] — Social Music & Community Platform** shall use a versioned RESTful API as the primary communication interface between client applications and the Laravel backend.
+The **Pulse — Social Music & Community Platform** shall use a versioned RESTful API as the primary communication interface between client applications and the Laravel backend.
 
 The API shall provide a consistent interface for the web application and shall also serve as the foundation for future mobile and desktop applications.
 

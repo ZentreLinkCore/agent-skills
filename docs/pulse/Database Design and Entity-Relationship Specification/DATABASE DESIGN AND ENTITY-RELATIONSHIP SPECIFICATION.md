@@ -4,7 +4,7 @@
 
 ## 9.1 Database Overview
 
-The **[Project Name] — Social Music & Community Platform** shall use a relational database as the primary persistent storage system.
+The **Pulse — Social Music & Community Platform** shall use a relational database as the primary persistent storage system.
 
 The initial database technology shall be:
 

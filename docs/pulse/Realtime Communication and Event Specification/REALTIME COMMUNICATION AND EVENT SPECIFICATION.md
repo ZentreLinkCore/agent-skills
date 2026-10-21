@@ -4,7 +4,7 @@
 
 ## 7.1 Realtime System Overview
 
-The **[Project Name] — Social Music & Community Platform** requires realtime communication for features that depend on immediate state updates between connected users.
+The **Pulse — Social Music & Community Platform** requires realtime communication for features that depend on immediate state updates between connected users.
 
 Realtime communication shall be used for:
 

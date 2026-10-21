@@ -4,7 +4,7 @@
 
 ## 10.1 System Architecture Overview
 
-The **[Project Name] — Social Music & Community Platform** shall use a modular, API-first, service-oriented application architecture.
+The **Pulse — Social Music & Community Platform** shall use a modular, API-first, service-oriented application architecture.
 
 The architecture is designed to support:
 
