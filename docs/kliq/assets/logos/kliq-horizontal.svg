@@ -1,62 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 128" width="512" height="128">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" width="860" height="256">
   <title>Kliq — Horizontal Lockup</title>
-  <!-- Symbol scaled and placed on left -->
-  <g transform="translate(16, 8) scale(0.44)">
-    <!-- Left chat pillar & speech bubble with true cut-out dots -->
-    <path fill="#7C3AED" fill-rule="evenodd" d="
-      M 68.9 36
-      C 79.4 36 87.9 44.5 87.9 55
-      L 87.9 148
-      C 93.1 154.5 95.9 162.8 95.9 172
-      C 95.9 186.9 84.3 198.5 69.9 198.5
-      C 66.4 198.5 63.1 197.6 60 196
-      L 47.57 203.176
-      L 50.9 190.748
-      C 46.5 185.7 43.9 179.3 43.9 172
-      C 43.9 162.8 46.7 154.5 51.9 148
-      L 51.9 55
-      C 51.9 44.5 60.4 36 68.9 36 Z
-      M 58.9 172 A 3.5 3.5 0 1 0 58.9 172.01 Z
-      M 68.9 172 A 3.5 3.5 0 1 0 68.9 172.01 Z
-      M 78.9 172 A 3.5 3.5 0 1 0 78.9 172.01 Z
+  
+  <!-- Mark (left side, centered around x=138, y=128) -->
+  <g transform="translate(10, 0)">
+    <path fill="#7C3AED" d="
+      M 128 32
+      C 181 32 224 73 224 124
+      C 224 175 181 216 128 216
+      C 112 216 97 212 83 205
+      L 46 220
+      C 41 222 36 217 38 212
+      L 47 178
+      C 38 162 32 144 32 124
+      C 32 73 75 32 128 32 Z
     "/>
-    <!-- Diagonal Arms -->
-    <rect x="103.9" y="109" width="124" height="38" rx="19" transform="rotate(-45 103.9 128)" fill="#7C3AED"/>
-    <rect x="103.9" y="109" width="124" height="38" rx="19" transform="rotate(45 103.9 128)" fill="#7C3AED"/>
-    <!-- Play Chevron -->
-    <path fill="#06B6D4" d="M 187.9 114 L 212.149 128 L 187.9 142 Z"/>
+    <path fill="#06B6D4" d="
+      M 110 84
+      C 110 76 118 71 126 76
+      L 172 106
+      C 180 111 180 123 172 128
+      L 126 158
+      C 118 163 110 158 110 150 Z
+    "/>
   </g>
 
-  <!-- Wordmark KLIQ in Electric Indigo -->
-  <g fill="#7C3AED">
-    <!-- K -->
-    <rect x="160" y="34" width="14" height="60" rx="7"/>
-    <rect x="178" y="58" width="46" height="14" rx="7" transform="rotate(-45 178 64)"/>
-    <rect x="178" y="58" width="46" height="14" rx="7" transform="rotate(45 178 64)"/>
+  <!-- Wordmark: K L I Q -->
+  <g fill="#0F172A" transform="translate(300, 0)">
+    <!-- Letter K -->
+    <rect x="0" y="68" width="28" height="120" rx="14"/>
+    <path d="
+      M 32 134
+      L 86 76
+      C 91 71 99 71 104 76
+      C 109 81 109 89 104 94
+      L 58 142
+      L 106 186
+      C 111 191 111 199 106 204
+      C 101 209 93 209 88 204
+      L 32 152
+      Z
+    "/>
 
-    <!-- L -->
-    <rect x="236" y="34" width="14" height="60" rx="7"/>
-    <rect x="236" y="80" width="42" height="14" rx="7"/>
+    <!-- Letter L -->
+    <rect x="136" y="68" width="28" height="120" rx="14"/>
+    <path d="
+      M 136 160
+      L 204 160
+      C 212 160 218 166 218 174
+      C 218 182 212 188 204 188
+      L 136 188
+      Z
+    "/>
 
-    <!-- I -->
-    <rect x="304" y="34" width="14" height="60" rx="7"/>
+    <!-- Letter I -->
+    <rect x="246" y="68" width="28" height="120" rx="14"/>
 
-    <!-- Q -->
+    <!-- Letter Q -->
+    <!-- Outer oval & inner cut -->
     <path fill-rule="evenodd" d="
-      M 364 34
-      C 380.569 34 394 47.431 394 64
-      C 394 80.569 380.569 94 364 94
-      C 347.431 94 334 80.569 334 64
-      C 334 47.431 347.431 34 364 34 Z
-      M 364 48
-      C 355.163 48 348 55.163 348 64
-      C 348 72.837 355.163 80 364 80
-      C 372.837 80 380 72.837 380 64
-      C 380 55.163 372.837 48 364 48 Z
+      M 374 68
+      C 416 68 448 94 448 128
+      C 448 142 442 155 432 166
+      L 446 184
+      C 451 190 450 198 444 203
+      C 438 208 430 207 425 201
+      L 412 184
+      C 400 187 387 188 374 188
+      C 332 188 300 162 300 128
+      C 300 94 332 68 374 68 Z
+      M 374 96
+      C 348 96 328 110 328 128
+      C 328 146 348 160 374 160
+      C 400 160 420 146 420 128
+      C 420 110 400 96 374 96 Z
     "/>
-    <rect x="372" y="78" width="26" height="13" rx="6.5" transform="rotate(45 372 78)"/>
   </g>
-
-  <!-- Tagline in Slate -->
-  <text x="160" y="112" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, sans-serif" font-size="11" font-weight="600" letter-spacing="1.5" fill="#64748B">REAL-TIME CHAT &amp; MEDIA SYNC</text>
 </svg>

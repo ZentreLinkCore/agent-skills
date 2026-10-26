@@ -1,35 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Kliq logo</title><rect width="256" height="256" rx="57.6" fill="#0F172A"/><g transform="translate(19.05 19.07) scale(0.851)">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Kliq</title><rect width="256" height="256" rx="57.6" fill="#0B0E17"/><g transform="translate(22.14 23.62) scale(0.827)">
   
-  <!-- Left chat pillar & speech bubble with true cut-out dots -->
-  <path fill="#7C3AED" fill-rule="evenodd" d="
-    M 68.9 36
-    C 79.4 36 87.9 44.5 87.9 55
-    L 87.9 148
-    C 93.1 154.5 95.9 162.8 95.9 172
-    C 95.9 186.9 84.3 198.5 69.9 198.5
-    C 66.4 198.5 63.1 197.6 60 196
-    L 47.57 203.176
-    L 50.9 190.748
-    C 46.5 185.7 43.9 179.3 43.9 172
-    C 43.9 162.8 46.7 154.5 51.9 148
-    L 51.9 55
-    C 51.9 44.5 60.4 36 68.9 36 Z
-    M 58.9 172 A 3.5 3.5 0 1 0 58.9 172.01 Z
-    M 68.9 172 A 3.5 3.5 0 1 0 68.9 172.01 Z
-    M 78.9 172 A 3.5 3.5 0 1 0 78.9 172.01 Z
+  <!-- Speech Bubble Container -->
+  <path fill="#7C3AED" d="
+    M 128 32
+    C 181 32 224 73 224 124
+    C 224 175 181 216 128 216
+    C 112 216 97 212 83 205
+    L 46 220
+    C 41 222 36 217 38 212
+    L 47 178
+    C 38 162 32 144 32 124
+    C 32 73 75 32 128 32 Z
   "/>
-
-  <!-- Upper Diagonal Arm (45 deg) -->
-  <rect x="103.9" y="109" width="124" height="38" rx="19" transform="rotate(-45 103.9 128)" fill="#7C3AED"/>
-
-  <!-- Lower Diagonal Arm (45 deg) -->
-  <rect x="103.9" y="109" width="124" height="38" rx="19" transform="rotate(45 103.9 128)" fill="#7C3AED"/>
-
-  <!-- Forward Media Play Chevron in Cyan-Teal (exact 30 deg equilateral chevron) -->
+  <!-- Centered Forward Play Button -->
   <path fill="#06B6D4" d="
-    M 187.9 114
-    L 212.149 128
-    L 187.9 142
-    Z
+    M 110 84
+    C 110 76 118 71 126 76
+    L 172 106
+    C 180 111 180 123 172 128
+    L 126 158
+    C 118 163 110 158 110 150 Z
   "/>
 </g></svg>
