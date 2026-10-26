@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Kliq — The K-Play Monogram</title>
+  <!-- Left chat pillar -->
+  <rect x="44" y="36" width="38" height="184" rx="19" fill="#000000"/>
+  <!-- Upper diagonal play arm (-45 deg) -->
+  <rect x="100" y="109" width="150" height="38" rx="19" transform="rotate(-45 100 128)" fill="#000000"/>
+  <!-- Lower diagonal play arm (+45 deg) -->
+  <rect x="100" y="109" width="150" height="38" rx="19" transform="rotate(45 100 128)" fill="#000000"/>
+</svg>

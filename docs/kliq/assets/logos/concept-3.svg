@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Kliq — The Topic Wave</title>
+  <g fill="#000000">
+    <!-- Left vertical hashtag stem -->
+    <rect x="52" y="44" width="32" height="168" rx="16"/>
+    <!-- Central chevron block that forms both a channel hash cross and a play symbol -->
+    <path d="M 112 44 C 120.8 44 128 51.2 128 60 L 128 108 L 176 108 C 184.8 108 192 115.2 192 124 C 192 132.8 184.8 140 176 140 L 128 140 L 128 196 C 128 204.8 120.8 212 112 212 C 103.2 212 96 204.8 96 196 L 96 60 C 96 51.2 103.2 44 112 44 Z"/>
+    <!-- Outer play pulse arc / soundwave -->
+    <path d="M 160 74 C 167 69 176 71 181 78 C 195 97 203 118 203 128 C 203 138 195 159 181 178 C 176 185 167 187 160 182 C 153 177 151 168 156 161 C 167 146 173 134 173 128 C 173 122 167 110 156 95 C 151 88 153 79 160 74 Z"/>
+  </g>
+</svg>
