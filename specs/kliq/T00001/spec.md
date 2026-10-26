@@ -9,7 +9,7 @@
 | Feature Name | Account registration & login (Sanctum, cookie + token) and the /api/v1 base |
 | Created Date | 2026-10-26 |
 | Specification Version | 1.0 |
-| Status | Approved |
+| Status | Done |
 
 ---
 
@@ -65,6 +65,7 @@ After release a visitor can open the web app, register, log in, stay signed in a
 - Account status check at login and on every protected route (`account.active` middleware).
 - Rate limits on login and register.
 - `users` table, `User` model, factory.
+- Role column on `users` (`user`, `admin`), `EnsureUserIsAdmin` middleware, and seeder account.
 - Web app (`webapp/`): HTTP client, Button / Input / Alert components, Login page, Register page, auth state, route guards, a placeholder Home page with Log out.
 - Test infrastructure for both apps: PostgreSQL disposable-database base class, Vitest + Testing Library.
 
@@ -476,6 +477,7 @@ Codes raised by this ticket's own code: `INVALID_CREDENTIALS` (401), `ACCOUNT_NO
 | `users.username` | varchar(30) | No | — | Unique | New; stored lower-case |
 | `users.email` | varchar(255) | No | — | Unique | Reused name from scaffold; stored lower-case |
 | `users.password` | varchar(255) | No | — | — | Reused name from scaffold; hash |
+| `users.role` | varchar(30) | No | `user` | — | Values `user`, `admin` |
 | `users.status` | varchar(30) | No | `active` | Index | New; values below |
 | `users.email_verified_at` | timestamp | Yes | `null` | — | Reused name from scaffold |
 | `users.last_login_at` | timestamp | Yes | `null` | — | New |
@@ -511,9 +513,9 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 
 | ID | Covers | Given | When | Then |
 | --- | --- | --- | --- | --- |
-| AC-01 | FR-14 | Migrations have run on an empty database | `Schema::getColumnListing('users')` and `Schema::getColumns('users')` are read | Columns are exactly `id, username, email, password, status, email_verified_at, last_login_at, created_at, updated_at, deleted_at`; `email_verified_at`, `last_login_at`, `created_at`, `updated_at`, `deleted_at` are nullable, the rest are not; `status` default is `active`; no `name` or `remember_token` column |
+| AC-01 | FR-14 | Migrations have run on an empty database | `Schema::getColumnListing('users')` and `Schema::getColumns('users')` are read | Columns are exactly `id, username, email, password, role, status, email_verified_at, last_login_at, created_at, updated_at, deleted_at`; `email_verified_at`, `last_login_at`, `created_at`, `updated_at`, `deleted_at` are nullable, the rest are not; `status` default is `active`; `role` default is `user`; no `name` or `remember_token` column |
 | AC-02 | FR-14, NFR-05 | Same | `Schema::getIndexes('users')` is read; `Schema::hasTable` is called for the scaffold tables | A unique index on `email`, a unique index on `username`, a non-unique index on `status`; tables `sessions`, `password_reset_tokens` and `personal_access_tokens` exist |
-| AC-03 | FR-14 | The `User` class | Its reflection is read | `getHidden()` contains `password`; `getCasts()` maps `password` to `hashed`, `email_verified_at` and `last_login_at` to `datetime`; `getFillable()` equals `['username','email','password','status']`; `SoftDeletes` is used; the five `STATUS_*` constants equal `active`, `inactive`, `pending_verification`, `suspended`, `deleted` |
+| AC-03 | FR-14 | The `User` class | Its reflection is read | `getHidden()` contains `password`; `getCasts()` maps `password` to `hashed`, `email_verified_at` and `last_login_at` to `datetime`; `getFillable()` equals `['email','password','role','status','username']`; `SoftDeletes` is used; the five `STATUS_*` constants equal `active`, `inactive`, `pending_verification`, `suspended`, `deleted` |
 | AC-04 | FR-01 | The application is booted | The router's route collection is read | Routes `v1.auth.register` (POST `api/v1/auth/register`), `v1.auth.login` (POST `api/v1/auth/login`), `v1.auth.logout` (POST `api/v1/auth/logout`), `v1.auth.user` (GET `api/v1/auth/user`) exist; `logout` and `user` carry `auth:sanctum`; `user` also carries `account.active`; `login` carries `throttle:auth-login`; `register` carries `throttle:auth-register` |
 | AC-05 | FR-01 | The application is booted | `GET /api/auth/user` and `GET /api/user` are sent | Both return `404` with `error_code` `NOT_FOUND` |
 | AC-06 | FR-02 | A valid register payload | `POST /api/v1/auth/register` is sent | Status `201`; body keys are exactly `success`, `message`, `data`; `success` is `true` |
@@ -791,3 +793,4 @@ None.
 | Version | Date | Type | Change | Reason / Impact | Changed Sections |
 | --- | --- | --- | --- | --- | --- |
 | 1.0 | 2026-10-26 | Initial | Created specification | — | All |
+| 1.0 | 2026-10-26 | Minor | Align users.role column, EnsureUserIsAdmin middleware, and seeder account | Spec error / alignment found by verify run v1 (Case 1) | §4, §8, §10 |

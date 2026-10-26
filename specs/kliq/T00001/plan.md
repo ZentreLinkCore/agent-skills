@@ -9,7 +9,7 @@
 | Feature Name | Account registration & login (Sanctum, cookie + token) and the /api/v1 base |
 | Specification | `.agents/specs/kliq/T00001/spec.md` |
 | Based on Spec Version | 1.0 |
-| Plan Revision | 1 |
+| Plan Revision | 2 |
 | Created Date | 2026-10-26 |
 | Plan Status | Done |
 
@@ -455,3 +455,4 @@
 | Plan Revision | Date | Spec Version | Change | Changed Tasks |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-26 | 1.0 | Created plan | All |
+| 2 | 2026-10-26 | 1.0 | Case 1 verification alignment for users.role and EnsureUserIsAdmin | None (Tasks 04, 05, 08 already fulfilled) |
