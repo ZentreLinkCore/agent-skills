@@ -1,78 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 256" width="860" height="256">
-  <title>Kliq — Horizontal Lockup</title>
-  
-  <!-- Mark (left side, centered around x=138, y=128) -->
-  <g transform="translate(10, 0)">
-    <path fill="#7C3AED" d="
-      M 128 32
-      C 181 32 224 73 224 124
-      C 224 175 181 216 128 216
-      C 112 216 97 212 83 205
-      L 46 220
-      C 41 222 36 217 38 212
-      L 47 178
-      C 38 162 32 144 32 124
-      C 32 73 75 32 128 32 Z
-    "/>
-    <path fill="#06B6D4" d="
-      M 110 84
-      C 110 76 118 71 126 76
-      L 172 106
-      C 180 111 180 123 172 128
-      L 126 158
-      C 118 163 110 158 110 150 Z
-    "/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 256" width="880" height="256">
+  <title>Kliq — Horizontal Dark Lockup</title>
+  <rect width="880" height="256" fill="#FFFFFF"/>
+
+  <!-- Symbol on Left -->
+  <g transform="translate(24, 0)">
+    <!-- Stem -->
+    <path d="
+      M 60 48
+      C 60 32 73 20 89 20
+      C 105 20 118 32 118 48
+      L 118 164
+      C 98 162 78 166 60 176
+      Z
+    " fill="#8B5CF6"/>
+
+    <!-- Lower Arm -->
+    <path d="
+      M 104 126
+      C 116 140 132 156 152 178
+      L 194 224
+      C 202 232 210 238 222 238
+      L 230 238
+      C 240 238 246 228 240 218
+      L 180 138
+      C 168 124 152 114 136 108
+      Z
+    " fill="#6D28D9"/>
+
+    <!-- Upper Arm -->
+    <path d="
+      M 88 136
+      C 106 114 130 86 158 56
+      L 200 14
+      C 206 8 216 8 224 14
+      L 240 30
+      C 246 36 246 44 238 52
+      L 160 134
+      C 142 152 122 164 106 170
+      Z
+    " fill="#06B6D4"/>
+
+    <!-- Play Chevron -->
+    <path d="
+      M 182 100
+      C 188 94 198 94 204 100
+      L 234 128
+      C 240 134 240 142 234 148
+      L 204 176
+      C 198 182 188 182 182 176
+      C 176 170 176 160 182 154
+      L 202 138
+      L 182 122
+      C 176 116 176 106 182 100 Z
+    " fill="#22D3EE"/>
+
+    <!-- Bubble -->
+    <path d="
+      M 82 146
+      C 112 146 136 170 136 200
+      C 136 230 112 254 82 254
+      C 71 254 60 250 51 244
+      L 26 264
+      C 20 269 13 266 14 259
+      L 18 238
+      C 8 227 2 214 2 200
+      C 2 170 26 146 56 146
+      L 82 146 Z
+    " fill="#9333EA"/>
+
+    <!-- Dots -->
+    <circle cx="52" cy="198" r="8" fill="#FFFFFF" opacity="0.95"/>
+    <circle cx="74" cy="198" r="8" fill="#FFFFFF" opacity="0.95"/>
+    <circle cx="96" cy="198" r="8" fill="#FFFFFF" opacity="0.95"/>
   </g>
 
-  <!-- Wordmark: K L I Q -->
-  <g fill="#0F172A" transform="translate(300, 0)">
-    <!-- Letter K -->
-    <rect x="0" y="68" width="28" height="120" rx="14"/>
-    <path d="
-      M 32 134
-      L 86 76
-      C 91 71 99 71 104 76
-      C 109 81 109 89 104 94
-      L 58 142
-      L 106 186
-      C 111 191 111 199 106 204
-      C 101 209 93 209 88 204
-      L 32 152
-      Z
-    "/>
-
-    <!-- Letter L -->
-    <rect x="136" y="68" width="28" height="120" rx="14"/>
-    <path d="
-      M 136 160
-      L 204 160
-      C 212 160 218 166 218 174
-      C 218 182 212 188 204 188
-      L 136 188
-      Z
-    "/>
-
-    <!-- Letter I -->
-    <rect x="246" y="68" width="28" height="120" rx="14"/>
-
-    <!-- Letter Q -->
-    <!-- Outer oval & inner cut -->
-    <path fill-rule="evenodd" d="
-      M 374 68
-      C 416 68 448 94 448 128
-      C 448 142 442 155 432 166
-      L 446 184
-      C 451 190 450 198 444 203
-      C 438 208 430 207 425 201
-      L 412 184
-      C 400 187 387 188 374 188
-      C 332 188 300 162 300 128
-      C 300 94 332 68 374 68 Z
-      M 374 96
-      C 348 96 328 110 328 128
-      C 328 146 348 160 374 160
-      C 400 160 420 146 420 128
-      C 420 110 400 96 374 96 Z
-    "/>
+  <!-- Typography on Right -->
+  <g transform="translate(320, 0)">
+    <!-- Wordmark K L I Q -->
+    <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" font-size="108" font-weight="900" letter-spacing="4" fill="#0F172A">KLIQ</text>
+    
+    <!-- Subtitle: SOCIAL HANGOUT & MEDIA -->
+    <text x="4" y="184" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" font-size="20" font-weight="600" letter-spacing="6" fill="#64748B">SOCIAL HANGOUT &amp; MEDIA</text>
   </g>
 </svg>
