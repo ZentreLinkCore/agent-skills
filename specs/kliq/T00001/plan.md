@@ -8,8 +8,8 @@
 | Ticket Number | T00001 |
 | Feature Name | Account registration & login (Sanctum, cookie + token) and the /api/v1 base |
 | Specification | `.agents/specs/kliq/T00001/spec.md` |
-| Based on Spec Version | 1.0 |
-| Plan Revision | 2 |
+| Based on Spec Version | 1.1 |
+| Plan Revision | 3 |
 | Created Date | 2026-10-26 |
 | Plan Status | Done |
 
@@ -42,6 +42,10 @@
 | Sanctum (`config/sanctum.php`, tokens migration) | `backend/composer.json` (absent); `context.md v1 — touched-files §2` | NONE | CREATE (by §9 command 3, `install:api`) |
 | `users` migration | After §9 command 2: `backend/database/migrations/0001_01_01_000000_create_users_table.php` (Laravel 11+ name; verify before editing, and if it differs, edit the migration that creates `users`) | Scaffold file | EXTEND — a second `create_users_table` would duplicate the scaffold's `users` table |
 | `User` model, `UserFactory`, `DatabaseSeeder` | `backend/app/Models/User.php`, `backend/database/factories/UserFactory.php`, `backend/database/seeders/DatabaseSeeder.php` after §9 command 2 | Scaffold files | EXTEND — they already model `users`; only the columns change |
+| `EnsureUserIsAdmin`, `admin` alias (v1.1) | Read 2026-10-28: `backend/app/Http/Middleware/EnsureUserIsAdmin.php:12-20`, `backend/bootstrap/app.php:24-27`; `php artisan route:list --path=api` (no route uses it) | Exists (commit `004ac1f`) | REUSE — matches FR-16 as written; no change |
+| `AdminGuard`, `LoadingScreen` (v1.1) | `ls webapp/src/module/auth/guards/` and read `AdminGuard.tsx:6-23` (2026-10-28) | Exist (commit `3029c86`) | REUSE — matches FR-16; only its test is completed |
+| Dev server and axios `baseURL` switch (v1.1) | Read 2026-10-28: `webapp/vite.config.ts:20-31`, `webapp/app/axios/axiosInstance.ts:4-8` | Exist | REUSE — match D-22; only the `.env.example` files and the CORS default change |
+| Home app shell (v1.1) | Read 2026-10-28: `webapp/src/module/home/pages/HomePage.tsx` (1,949 lines; `isPlaying` at :35, admin dialog at :1867-1949) | Exists | EXTEND — two edits for FR-17 (idle player, dialog text); the theme pass is verify v2 Finding #9 |
 | `ApiResponse`, `ApiException`, `AssignRequestId`, `EnsureAccountIsActive` | `backend/app/` (absent); generic names `Response`, `Envelope`, `Middleware` in `context.md v1 — touched-files §2: same search → no match` | NONE | CREATE — no envelope, exception or middleware of this kind exists |
 | `Handler`, `Query` base classes; `RegisterHandler`, `LoginHandler`, `LogoutHandler`, `GetCurrentUserQuery`, `AuthController`, `RegisterRequest`, `LoginRequest` | `backend/app/Handlers`, `backend/app/Queries`, `backend/app/Http` (absent); `context.md v1 — touched-files §2` | NONE | CREATE — `backend.md` §1 requires the base classes; none exist in Kliq |
 | `routes/api.php`, `bootstrap/app.php`, `AppServiceProvider`, `config/cors.php`, `config/sanctum.php`, `.env.example`, `phpunit.xml` | Scaffold files after §9 commands 2–4 | Scaffold files | EXTEND — one orchestrator, one bootstrap file, one provider; `routes/api.php` is replaced to remove the sample route |
@@ -142,6 +146,25 @@
 | 81 | `webapp/app/routes.test.tsx` | Create | TASK-21 | FR-13 |
 | 82 | `backend/tests/Feature/Api/RouteMapTest.php` | Create | TASK-22 | FR-01 |
 | 83 | `backend/tests/Feature/Auth/AuthFlowTest.php` | Create | TASK-22 | FR-04, FR-05 |
+| 84 | `backend/app/Models/User.php` | Modify | TASK-24 | FR-14, FR-16 |
+| 85 | `backend/tests/Unit/UserModelTest.php` | Modify | TASK-24 | FR-14, FR-16 |
+| 86 | `backend/tests/Unit/GetCurrentUserQueryTest.php` | Modify | TASK-24 | FR-06, FR-16 |
+| 87 | `backend/tests/Feature/Auth/CurrentUserEndpointTest.php` | Modify | TASK-24 | FR-06 |
+| 88 | `backend/tests/Feature/Auth/RegisterEndpointTest.php` | Modify | TASK-24 | FR-03, FR-16 |
+| 89 | `backend/tests/Feature/Auth/UsersSchemaTest.php` | Modify | TASK-24 | FR-14 |
+| 90 | `backend/database/seeders/DatabaseSeeder.php` | Modify | TASK-25 | FR-16 |
+| 91 | `backend/tests/Feature/Auth/DatabaseSeederTest.php` | Create | TASK-25 | FR-16 |
+| 92 | `backend/tests/Feature/Auth/AdminAccessTest.php` | Modify | TASK-25, TASK-26 | FR-16 |
+| 93 | `backend/app/Providers/AppServiceProvider.php` | Modify | TASK-26 | FR-16 |
+| 94 | `backend/.env.example` | Modify | TASK-27 | FR-09 |
+| 95 | `backend/config/cors.php` | Modify | TASK-27 | FR-09 |
+| 96 | `backend/tests/Feature/Api/DevTopologyTest.php` | Create | TASK-27 | FR-09 |
+| 97 | `webapp/.env.example` | Modify | TASK-28 | FR-10 |
+| 98 | `webapp/app/axios/http.test.ts` | Modify | TASK-28 | FR-10 |
+| 99 | `webapp/app/devTopology.test.ts` | Create | TASK-28 | FR-10 |
+| 100 | `webapp/src/module/auth/guards/guards.test.tsx` | Modify | TASK-29 | FR-16 |
+| 101 | `webapp/src/module/home/pages/HomePage.tsx` | Modify | TASK-30 | FR-17 |
+| 102 | `webapp/src/module/home/pages/HomePage.test.tsx` | Modify | TASK-30 | FR-17 |
 
 ---
 
@@ -261,6 +284,38 @@
   - **Depends on:** TASK-11, TASK-12
   - **Done when:** `php artisan test --filter LogoutEndpointTest` passes.
 
+- [x] **TASK-24 — Role contract: `role` not mass-assignable, role assertions (v1.1)**
+  - **Files:** `backend/app/Models/User.php` (Modify), `backend/tests/Unit/UserModelTest.php` (Modify), `backend/tests/Unit/GetCurrentUserQueryTest.php` (Modify), `backend/tests/Feature/Auth/CurrentUserEndpointTest.php` (Modify), `backend/tests/Feature/Auth/RegisterEndpointTest.php` (Modify), `backend/tests/Feature/Auth/UsersSchemaTest.php` (Modify)
+  - **Change:** `User::$fillable` becomes `['username', 'email', 'password', 'status']` (remove `'role'`; D-21). `GetCurrentUserQuery` already returns the eight keys of FR-06: no change. Factories are unguarded, so `User::factory()->admin()` keeps working; any test that sets a role on `new User([...])` switches to `forceFill(['role' => …])`.
+  - **Test:** `UserModelTest` — fillable sorted equals `['email','password','status','username']`; `ROLE_USER` / `ROLE_ADMIN`; `isAdmin()` on `(new User)->forceFill(['role' => 'user'])` is `false`, with `'admin'` `true` (AC-03). `GetCurrentUserQueryTest` — add the `admin` case: eight keys, `role` `admin`, `is_admin` `true` (AC-41). `CurrentUserEndpointTest` — `data.user` keys are exactly the eight of AC-26, with `role` `user`, `is_admin` `false` (AC-40). `RegisterEndpointTest` — the AC-23 payload adds `'role' => 'admin'`, and the stored row has `role` `user`. `UsersSchemaTest` — a non-unique index on `role` (AC-02).
+  - **Covers:** FR-06, FR-14, FR-16, AC-02, AC-03, AC-23, AC-40, AC-41
+  - **Depends on:** TASK-05, TASK-11
+  - **Done when:** `cd backend && php artisan test --filter "UserModelTest|GetCurrentUserQueryTest|CurrentUserEndpointTest|RegisterEndpointTest|UsersSchemaTest"` passes and `grep -n "'role'" backend/app/Models/User.php` prints nothing.
+
+- [x] **TASK-25 — Seeder creates no row (v1.1)**
+  - **Files:** `backend/database/seeders/DatabaseSeeder.php` (Modify), `backend/tests/Feature/Auth/DatabaseSeederTest.php` (Create), `backend/tests/Feature/Auth/AdminAccessTest.php` (Modify)
+  - **Change:** `DatabaseSeeder::run()` creates no row: remove the `User::updateOrCreate(...)` call and the now-unused `User` import (D-21). Delete `AdminAccessTest::test_softdev_account_seeded_with_admin_rights` and its `DatabaseSeeder` import. Also closes the backend half of verify v2 Finding #1.
+  - **Test:** `DatabaseSeederTest` (extends `DisposableDatabaseTestCase`): `$this->seed()`, then `assertDatabaseCount('users', 0)` (AC-68).
+  - **Covers:** FR-16, AC-68
+  - **Depends on:** TASK-24
+  - **Done when:** `php artisan test --filter "DatabaseSeederTest|AdminAccessTest"` passes and `grep -rniE "softdev|admin123" backend/app backend/database backend/routes` prints nothing.
+
+- [x] **TASK-26 — Admin middleware is the only enforcement; no Gate (v1.1)**
+  - **Files:** `backend/app/Providers/AppServiceProvider.php` (Modify), `backend/tests/Feature/Auth/AdminAccessTest.php` (Modify)
+  - **Change:** In `AppServiceProvider::boot()`, delete the `Gate::define('access-admin', …)` block and the `Gate` and `User` imports it alone uses (D-20). `EnsureUserIsAdmin` stays as it is (FR-16). In `AdminAccessTest`, delete `test_access_admin_gate_evaluates_correctly` and the `Gate` import. The setUp test route (`auth:sanctum`, `account.active`, `admin`) stays.
+  - **Test:** `AdminAccessTest` — per AC-67, with bearer tokens from `createToken`: a `user` gets `403` with `error_code` `FORBIDDEN_ADMIN_ACCESS` and `message` "Access denied. Administrator privileges required."; an `admin` gets `200`; no credentials get `401` `UNAUTHENTICATED`.
+  - **Covers:** FR-16, AC-67, EC-18
+  - **Depends on:** TASK-25
+  - **Done when:** `php artisan test --filter AdminAccessTest` passes and `grep -rnE "access-admin|Gate::" backend/app` prints nothing.
+
+- [x] **TASK-27 — Dev topology, backend config (v1.1)**
+  - **Files:** `backend/.env.example` (Modify), `backend/config/cors.php` (Modify), `backend/tests/Feature/Api/DevTopologyTest.php` (Create)
+  - **Change:** `.env.example`: `APP_URL=http://kliq.test`, `FRONTEND_URL=http://localhost:3010`, `SANCTUM_STATEFUL_DOMAINS=localhost:3010`, `CORS_ALLOWED_ORIGINS=http://localhost:3010` (spec §14, D-22). `config/cors.php:22`: default `'http://localhost:3010'`. `phpunit.xml` keeps its own `localhost:5173` test origin. Also closes the backend half of verify v2 Finding #6 under spec v1.1.
+  - **Test:** `DevTopologyTest` (extends `DisposableDatabaseTestCase`): parse `base_path('.env.example')` and assert the four values; then `config(['sanctum.stateful' => ['localhost:3010']])`, create an active user, and `withHeaders(['Origin' => 'http://localhost:3010'])->postJson('/api/v1/auth/login', ['email' => …, 'password' => …])` returns `200` and sets `kliq_session` (AC-72).
+  - **Covers:** FR-09, AC-72, EC-21
+  - **Depends on:** TASK-07, TASK-12
+  - **Done when:** `php artisan test --filter "DevTopologyTest|CorsTest"` passes.
+
 ---
 
 ## 6. Phase 3 — Frontend Integration
@@ -332,6 +387,30 @@
   - **Depends on:** TASK-18, TASK-19, TASK-20
   - **Done when:** `cd webapp && npm test` exits `0`, `npm run typecheck` and `npm run lint` exit `0`.
 
+- [x] **TASK-28 — Dev topology, web config (v1.1)**
+  - **Files:** `webapp/.env.example` (Modify), `webapp/app/axios/http.test.ts` (Modify), `webapp/app/devTopology.test.ts` (Create)
+  - **Change:** `webapp/.env.example` holds the single line `VITE_API_BASE_URL=http://kliq.test` (remove `VITE_BACKEND_URL`; spec §14). `vite.config.ts` and `axiosInstance.ts` already match D-22: no change. Also closes the web half of verify v2 Finding #6 under spec v1.1.
+  - **Test:** `http.test.ts` — AC-52 adds the development case: `vi.stubEnv('MODE', 'development')`, `vi.resetModules()`, re-import `./axiosInstance`, expect `defaults.baseURL` to be `''`; `vi.unstubAllEnvs()` afterwards. `devTopology.test.ts` (`// @vitest-environment node`) — call the default export of `vite.config.ts` with `{ mode: 'development', command: 'serve' }` and assert `server.port` `3010`, `server.strictPort` `true`, and `server.proxy` keys `/api` and `/sanctum`; read `.env.example` with `node:fs` and assert a non-empty `VITE_API_BASE_URL=` line and no `VITE_BACKEND_URL` (AC-73). If `tsc -b` rejects importing `vite.config.ts` from the app project, read the config's text with `node:fs` instead.
+  - **Covers:** FR-10, AC-52, AC-73
+  - **Depends on:** TASK-14
+  - **Done when:** `cd webapp && npm test -- app/` passes and `npm run typecheck` exits `0`.
+
+- [x] **TASK-29 — `AdminGuard` (v1.1)**
+  - **Files:** `webapp/src/module/auth/guards/guards.test.tsx` (Modify)
+  - **Change:** None to `AdminGuard.tsx`: built in commit `3029c86`, it matches FR-16. Complete its test.
+  - **Test:** `guards.test.tsx` — the four AC-71 cases with `AdminGuard` as a layout route: `loading` → "Loading…" with role `status`; `unauthenticated` → `/login` with `state.from.pathname` equal to the guarded path; authenticated with `is_admin` `false` → `/`; with `is_admin` `true` → the child renders.
+  - **Covers:** FR-16, AC-71, EC-20
+  - **Depends on:** TASK-18
+  - **Done when:** `cd webapp && npm test -- src/module/auth/guards` passes.
+
+- [x] **TASK-30 — Home app shell per FR-17 (v1.1)**
+  - **Files:** `webapp/src/module/home/pages/HomePage.tsx` (Modify), `webapp/src/module/home/pages/HomePage.test.tsx` (Modify)
+  - **Change:** `isPlaying` starts `false` (`useState(false)`, line 35), so the 1-second interval runs only after play (NFR-11). In the admin dialog, replace the "Backend API Target: `http://kliq.test`" and "PostgreSQL port 5432 • Sanctum cookie authentication" lines with one static line that names no host, URL, port or database (for example "Admin tools arrive with the admin dashboard."); keep the "Done" control. No other change: the light / dark pass is verify v2 Finding #9 (`/webkit-fix`).
+  - **Test:** `HomePage.test.tsx` — AC-62 (badge absent when `is_admin` is `false`, present with text "Admin" when `true`; Log out → `/login`); AC-69 (`http` mocked: no call; the five nav clicks show their headings; with Parties open and fake timers, `04:18` is unchanged after 3 s); AC-70 (admin: dialog heading "Kliq Administrator Control Center", no `kliq.test`, `localhost`, `http`, `5432`, `PostgreSQL`; non-admin: no `role="dialog"`).
+  - **Covers:** FR-17, NFR-11, AC-62, AC-69, AC-70
+  - **Depends on:** TASK-21
+  - **Done when:** `cd webapp && npm test -- src/module/home` passes and `grep -nE "kliq\.test|5432|PostgreSQL" webapp/src/module/home/pages/HomePage.tsx` prints nothing.
+
 ---
 
 ## 7. Phase 4 — Validation
@@ -353,6 +432,13 @@
   - **Depends on:** TASK-21, TASK-22
   - **Done when:** every command above exits `0`, `grep -rl JsonResource backend/app` prints nothing, and each of MT-01 to MT-07 is recorded.
 
+- [x] **TASK-31 — Full run and manual walk (v1.1)**
+  - **Files:** None — manual
+  - **Change:** Run `cd backend && php artisan test` (whole suite) and `./vendor/bin/pint --test` when present; `cd webapp && npm test && npm run typecheck && npm run lint` (no `npm run build`: no v1.1 task changes the bundle config); the AC-68 `grep`; the AC-64 commands. With §9 command 9 running, walk MT-01, MT-07 and MT-08 from spec §12; a scenario that needs a browser the session does not have is recorded as `not run — needs a browser`.
+  - **Covers:** SC-01, AC-64, AC-65, AC-66, AC-68, AC-74
+  - **Depends on:** TASK-24 to TASK-30, and verify v2 Findings #1 to #5 and #9 fixed by `/webkit-fix` (the AC-68 `grep` also covers `LoginPage.tsx`)
+  - **Done when:** every command exits `0`, the AC-68 `grep` prints nothing, and MT-01, MT-07 and MT-08 are each recorded.
+
 ---
 
 ## 8. Acceptance Walk
@@ -360,8 +446,8 @@
 | AC | Exercised By | Command / Steps | Task |
 | --- | --- | --- | --- |
 | AC-01 | Automated | `cd backend && php artisan test --filter UsersSchemaTest` | TASK-04 |
-| AC-02 | Automated | `cd backend && php artisan test --filter UsersSchemaTest` | TASK-04 |
-| AC-03 | Automated | `cd backend && php artisan test --filter UserModelTest` | TASK-05 |
+| AC-02 | Automated | `cd backend && php artisan test --filter UsersSchemaTest` | TASK-04, TASK-24 (`role` index) |
+| AC-03 | Automated | `cd backend && php artisan test --filter UserModelTest` | TASK-05, TASK-24 (v1.1 fillable, role constants) |
 | AC-04 | Automated | `cd backend && php artisan test --filter RouteMapTest` | TASK-22 |
 | AC-05 | Automated | `cd backend && php artisan test --filter RouteMapTest` | TASK-22 |
 | AC-06 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` and `--filter ApiResponseTest` | TASK-10 |
@@ -381,10 +467,10 @@
 | AC-20 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` | TASK-10 |
 | AC-21 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` | TASK-10 |
 | AC-22 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` (no `token` key) and `--filter AuthFlowTest` (cookie replay `401`) | TASK-10 |
-| AC-23 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` | TASK-10 |
+| AC-23 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` | TASK-10, TASK-24 (`role` in the body) |
 | AC-24 | Automated | `cd backend && php artisan test --filter RegisterHandlerTest` | TASK-10 |
 | AC-25 | Automated | `cd backend && php artisan test --filter RegisterEndpointTest` | TASK-10 |
-| AC-26 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` (cookie flags also MT-02) | TASK-12 |
+| AC-26 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` (cookie flags also MT-02; the v1.1 eight keys are already asserted at `LoginEndpointTest.php:54`) | TASK-12 |
 | AC-27 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` and `--filter AuthFlowTest` (also MT-05) | TASK-12 |
 | AC-28 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` | TASK-12 |
 | AC-29 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` (also MT-06) | TASK-12 |
@@ -398,8 +484,8 @@
 | AC-37 | Automated | `cd backend && php artisan test --filter LogoutEndpointTest` and `--filter AuthFlowTest` | TASK-13 |
 | AC-38 | Automated | `cd backend && php artisan test --filter LogoutEndpointTest` | TASK-13 |
 | AC-39 | Automated | `cd backend && php artisan test --filter LogoutEndpointTest` | TASK-13 |
-| AC-40 | Automated | `cd backend && php artisan test --filter CurrentUserEndpointTest` | TASK-11 |
-| AC-41 | Automated | `cd backend && php artisan test --filter GetCurrentUserQueryTest` | TASK-11 |
+| AC-40 | Automated | `cd backend && php artisan test --filter CurrentUserEndpointTest` | TASK-11, TASK-24 (eight keys) |
+| AC-41 | Automated | `cd backend && php artisan test --filter GetCurrentUserQueryTest` | TASK-11, TASK-24 (`admin` case) |
 | AC-42 | Automated | `cd backend && php artisan test --filter AccountActiveMiddlewareTest` (also MT-06) | TASK-08 |
 | AC-43 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` (also MT-04) | TASK-12 |
 | AC-44 | Automated | `cd backend && php artisan test --filter LoginEndpointTest` | TASK-12 |
@@ -410,7 +496,7 @@
 | AC-49 | Automated | `cd backend && php artisan test --filter CorsTest` (also MT-02) | TASK-07 |
 | AC-50 | Automated | `cd backend && php artisan test --filter CorsTest` | TASK-07 |
 | AC-51 | Manual | The `grep` loop in TASK-07 and TASK-23 prints nothing | TASK-07 |
-| AC-52 | Automated | `cd webapp && npm test -- app/axios/http.test.ts` | TASK-14 |
+| AC-52 | Automated | `cd webapp && npm test -- app/axios/http.test.ts` | TASK-14, TASK-28 (development case) |
 | AC-53 | Automated | `cd webapp && npm test -- app/axios/http.test.ts` | TASK-14 |
 | AC-54 | Automated | `cd webapp && npm test -- app/axios/axiosApiErrors.test.ts` | TASK-14 |
 | AC-55 | Automated | `cd webapp && npm test -- app/axios/axiosApiErrors.test.ts` | TASK-14 |
@@ -420,11 +506,19 @@
 | AC-59 | Automated | `cd webapp && npm test -- src/module/auth/guards` | TASK-18 |
 | AC-60 | Automated | `cd webapp && npm test -- src/module/auth/pages/LoginPage` (also MT-01, MT-04) | TASK-19 |
 | AC-61 | Automated | `cd webapp && npm test -- src/module/auth/pages/RegisterPage` (also MT-03) | TASK-20 |
-| AC-62 | Automated | `cd webapp && npm test -- src/module/home` | TASK-21 |
+| AC-62 | Automated | `cd webapp && npm test -- src/module/home` | TASK-21, TASK-30 (badge) |
 | AC-63 | Automated | `cd webapp && npm test -- app/routes.test.tsx` | TASK-21 |
 | AC-64 | Manual | `test ! -d backend/app/Domain && test ! -d backend/app/Http/Resources && ! grep -rl JsonResource backend/app` | TASK-23 |
 | AC-65 | Automated | `cd backend && php artisan test` and `cd webapp && npm test` | TASK-03 |
-| AC-66 | Manual | MT-07 | TASK-23 |
+| AC-66 | Manual | MT-07 | TASK-23, TASK-31 |
+| AC-67 | Automated | `cd backend && php artisan test --filter AdminAccessTest` | TASK-26 |
+| AC-68 | Automated + Manual | `cd backend && php artisan test --filter DatabaseSeederTest`; `grep -rniE "softdev\|admin123" backend/app backend/database backend/routes webapp/src webapp/app` prints nothing | TASK-25, TASK-31 |
+| AC-69 | Automated | `cd webapp && npm test -- src/module/home` | TASK-30 |
+| AC-70 | Automated | `cd webapp && npm test -- src/module/home` | TASK-30 |
+| AC-71 | Automated | `cd webapp && npm test -- src/module/auth/guards` | TASK-29 |
+| AC-72 | Automated | `cd backend && php artisan test --filter DevTopologyTest` | TASK-27 |
+| AC-73 | Automated | `cd webapp && npm test -- app/devTopology.test.ts` | TASK-28 |
+| AC-74 | Manual | MT-08 | TASK-31 |
 
 ---
 
@@ -440,8 +534,10 @@
 | 6 | `npm create vite@latest webapp -- --template react-ts`, then `cd webapp && npm install && npm install react-router-dom axios tailwindcss @tailwindcss/vite` | Before TASK-02 | `rm -rf webapp` before any task has run |
 | 7 | `cp webapp/.env.example webapp/.env`, and merge the new keys of `backend/.env.example` into `backend/.env` | After TASK-02 (web) and after TASK-07 (backend) | Restore the previous `.env` files |
 | 8 | `cd backend && php artisan migrate` (the dev database `kliq`) | After TASK-04 | `php artisan migrate:rollback` |
-| 9 | `cd backend && php artisan serve` and, in another terminal, `cd webapp && npm run dev` (MT-01 to MT-07) | After TASK-21 | Stop both processes |
+| 9 | Serve the API (Herd at `http://kliq.test`, or `cd backend && php artisan serve`) and, in another terminal, `cd webapp && npm run dev` (`:3010`; MT-01 to MT-08) | After TASK-21 | Stop both processes |
 | 10 | Optional: add a `kliq` row to `.agents/rules/core/project-gate.md` and create `.agents/config/kliq.yml`. This ticket changes neither; without them the version step runs in `recommend` mode | Any time before the version step of `/webkit-implement` | Delete the row and the file |
+| 11 | Merge the v1.1 values into the local `.env` files: `backend/.env` gets `APP_URL`, `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS` from `backend/.env.example`; `webapp/.env` gets `VITE_API_BASE_URL` | After TASK-27 and TASK-28 | Restore the previous `.env` files |
+| 12 | On every database where `db:seed` ran, retire the demo admin, whose password `admin123` was published: `cd backend && php artisan tinker --execute="App\Models\User::withTrashed()->where('email', 'softdev@gmail.com')->forceDelete();"`, or set a new password instead of deleting it | Now, and before any shared deployment | None for the delete; promote a real account with `forceFill(['role' => 'admin'])` when one is needed (D-21) |
 
 ---
 
@@ -456,3 +552,4 @@
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-26 | 1.0 | Created plan | All |
 | 2 | 2026-10-26 | 1.0 | Case 1 verification alignment for users.role and EnsureUserIsAdmin | None (Tasks 04, 05, 08 already fulfilled) |
+| 3 | 2026-10-28 | 1.1 | Spec v1.1 (Major): appended tasks for the role contract, no seeded account, no Gate, the `:3010` dev topology (backend and web), `AdminGuard` and the Home app shell, plus a v1.1 full run; Reuse Map, File Change Map (rows 84–102), Acceptance Walk (AC-67 to AC-74) and §9 commands 9, 11, 12 updated. Ticked tasks unchanged | TASK-24 to TASK-31 (new) |
