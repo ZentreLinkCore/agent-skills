@@ -1,0 +1,87 @@
+# Task Tracker — User Profile Basics
+
+## Metadata
+
+| Field | Value |
+| --- | --- |
+| Ticket | T00002 (kliq) |
+| Feature | User Profile Basics |
+| Branch | `T00002` |
+| Spec | [spec.md](./spec.md) — version 1.0, status Approved |
+| Plan | [plan.md](./plan.md) — revision 1, status Done |
+| Last Updated | 2026-10-28 by `/webkit-implement` |
+
+---
+
+## 1. Progress
+
+| Stage | File | Last Run | Result |
+| --- | --- | --- | --- |
+| Specify | spec.md · plan.md | 2026-10-28 | Spec v1.0 Approved · plan rev 1, 18 tasks |
+| Implement | plan.md | 2026-10-28 | 18/18 tasks |
+| Verify | verify.md | — | — |
+| Code review | code-review.md | — | — |
+| Design review | design-review.md | — | — |
+| Fix | — | — | — |
+
+**Done:** 18/18 tasks · 0/0 required findings fixed
+
+**Next step:** `/webkit-verify T00002`
+
+---
+
+## 2. Plan Tasks
+
+### Preparation
+
+- [x] TASK-01 — Create `profiles` table migration and schema test
+
+### Backend
+
+- [x] TASK-02 — Create `Profile` model and configure `User` relationship
+- [x] TASK-03 — Extend `RegisterHandler` to create profile record inside transaction
+- [x] TASK-04 — Create `GetProfileQuery` with defensive lazy creation
+- [x] TASK-05 — Create `UpdateProfileRequest` validation rules
+- [x] TASK-06 — Create `UpdateProfileHandler` with XSS sanitization
+- [x] TASK-07 — Create `GetPublicProfileQuery` supporting ID and username
+- [x] TASK-08 — Create `ProfileController`
+- [x] TASK-09 — Register profile and users routes
+- [x] TASK-10 — Create feature test suites for profile endpoints
+
+### Frontend Integration
+
+- [x] TASK-11 — Create profile module types and API client
+- [x] TASK-12 — Create `ProfileCard` component
+- [x] TASK-13 — Create `EditProfileModal` component
+- [x] TASK-14 — Create `PublicProfileModal` component
+- [x] TASK-15 — Integrate `ProfileCard` and `EditProfileModal` into `SettingsView.tsx`
+- [x] TASK-16 — Integrate `PublicProfileModal` into `HomePage.tsx`
+- [x] TASK-17 — Update `ProfileFooter.tsx` with real display name
+
+### Validation
+
+- [x] TASK-18 — Full test suite verification and acceptance walk
+
+---
+
+## 3. Findings to Fix
+
+None yet.
+
+**Optional, not scheduled:** None
+
+---
+
+## 4. Waiting On
+
+- User commands:
+  1. `cd backend && php artisan migrate` (applies `2026_10_28_160000_create_profiles_table.php` and `2026_10_28_173000_add_avatar_path_to_profiles_table.php` on the development database).
+  2. `cd backend && php artisan storage:link` (creates public storage symlink for uploaded avatars).
+
+---
+
+## 5. Run Log
+
+- 2026-10-28 · `/webkit-implement T00002` · Implemented 18/18 tasks (backend + webapp profile module) · plan Done
+- 2026-10-28 · `/webkit-specify T00002` · Created spec v1.0 and plan rev 1 (18 tasks, 21 files) from context.md v1 · spec Approved, plan Ready
+
