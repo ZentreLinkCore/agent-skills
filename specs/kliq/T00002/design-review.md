@@ -17,7 +17,7 @@ Generated: 2026-10-29
 | Design Sources Read | `.agents/rules/conditional/ui-design.md`, `webapp/src/index.css:7–33` (@theme tokens), `webapp/src/components/ui/Button.tsx`, `webapp/src/components/ui/Alert.tsx` |
 | Reviewer Role | Senior Designer Review |
 | Review Date | 2026-10-29 |
-| Review Run | v1.0 — initial design review of T00002 pull request diff |
+| Review Run | v1.1 — fix pass 2026-10-29 by /webkit-fix: Findings #1–#4 fixed + MEI #1–#3 applied at user direction; not re-reviewed |
 
 ---
 
@@ -25,9 +25,11 @@ Generated: 2026-10-29
 
 ### Overall Design Fit
 
-APPROVED WITH COMMENTS
+APPROVED (after fix pass v1.1)
 
 ### Summary
+
+Fix pass v1.1 (2026-10-29): Findings #1–#4 fixed by /webkit-fix and confirmed by their own scenarios. MEI #1–#3 applied at user direction.
 
 The profile module fits the Kliq design language well — consistent use of `kliq-surface`, `kliq-elevated`, `kliq-border` tokens, the shared `Button`/`Alert`/`Modal` components, and the signature `from-blue-600 to-violet-600` gradient on avatar initials and the admin badge. The single worst visual problem is an interactive "Open Admin Panel" `<div>` in `SettingsView.tsx` that carries `role="presentation"`, which hides it from keyboard users and screen readers in a screen that is otherwise accessibility-conscious.
 
@@ -71,7 +73,7 @@ None.
   +   Open Admin Panel
   + </Button>
   ```
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: replaced `<div role="presentation">` with `<Button type="button">` (SettingsView.tsx:157). Test: webapp/src/module/home/components/SettingsView.test.tsx (renders Open Admin Panel as a keyboard-accessible button when isAdmin is true).
 
 #### Finding #2
 
@@ -84,7 +86,7 @@ None.
 - **Recommendation:**
   - Line 170: `text-rose-500 hover:text-rose-400` → `text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300`
   - Line 241: `text-rose-400` → `text-rose-600 dark:text-rose-400`
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: add dark: counterparts to rose text colors (EditProfileModal.tsx:170,241). Test: webapp/src/module/profile/components/EditProfileModal.test.tsx (bio validation error uses dark-mode-safe rose class).
 
 ### LOW
 
@@ -97,7 +99,7 @@ None.
 - **What the User Sees:** When focusing a floating-label `<Input>` in dark mode, the label turns slightly dim blue rather than the sharper `blue-400`/`blue-300` shade a dark surface needs.
 - **Authority:** `ui-design.md §1` — "every color class has its `dark:` counterpart"; WCAG 2.1 SC 1.4.3.
 - **Suggestion:** `peer-focus:text-blue-500` → `peer-focus:text-blue-500 dark:peer-focus:text-blue-400`
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: add dark:peer-focus:text-blue-400 floating label color (Input.tsx:97). Test: webapp/src/components/ui/ui.test.tsx (floating Input label has dark-mode peer-focus class for contrast).
 
 #### Finding #4
 
@@ -108,7 +110,7 @@ None.
 - **What the User Sees:** Clicking the avatar triggers the overlay fade correctly, but the clickable div's focus ring snaps on rather than fading in — inconsistent with sibling interactive elements.
 - **Authority:** `ui-design.md §1` — "Micro-transitions on interactive cards and buttons (`transition duration-200 hover:scale-[1.01]`)".
 - **Suggestion:** Add `transition duration-200` to the avatar clickable div's className alongside the existing `cursor-pointer hover:opacity-90 transition-opacity` pattern (merge or replace `transition-opacity` with `transition duration-200`).
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: add transition duration-200 and ring-0 hover:ring-2 to avatar wrapper (ProfileCard.tsx:94). Test: webapp/src/module/profile/components/ProfileCard.test.tsx (avatar wrapper has transition class for smooth focus-ring animation).
 
 ### INFO
 
@@ -183,11 +185,9 @@ None detected in this scope. The `index.css` @theme block is self-consistent; th
 
 ### READY TO MERGE
 
-**Conditions:** No CRITICAL or HIGH findings.
-
-**Optional before merge (MEDIUM):**
-1. Finding #1 — Replace `<div role="presentation">` with `<Button>` for the Open Admin Panel control.
-2. Finding #2 — Add `dark:` counterparts to `text-rose-500` / `text-rose-400` in `EditProfileModal.tsx`.
+**Conditions:** All findings (#1, #2, #3, #4) fixed in fix pass v1.1. Modern Enhancement Ideas (#1, #2, #3) implemented.
 
 <!-- Run history -->
-<!-- v1.0 — 2026-10-29 · initial design review · 0 CRITICAL · 0 HIGH · 2 MEDIUM · 2 LOW -->
+<!-- - v1.0 — 2026-10-29 · initial design review · 0 CRITICAL · 0 HIGH · 2 MEDIUM · 2 LOW -->
+<!-- - v1.1 — 2026-10-29 · fix pass by /webkit-fix · Findings #1–#4 fixed + MEI #1–#3 applied · APPROVED (after fix pass v1.1) -->
+

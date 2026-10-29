@@ -9,7 +9,7 @@
 | Branch | `T00002` |
 | Spec | [spec.md](./spec.md) — version 1.0, status Done |
 | Plan | [plan.md](./plan.md) — revision 1, status Done |
-| Last Updated | 2026-10-29 by `/webkit-design-review` |
+| Last Updated | 2026-10-29 by `/webkit-fix` |
 
 ---
 
@@ -21,12 +21,12 @@
 | Implement | plan.md | 2026-10-28 | 18/18 tasks |
 | Verify | verify.md | 2026-10-29 | v1.0 — ✅ PASS (31/31 ACs MET) |
 | Code review | code-review.md | 2026-10-29 | v1.1 — APPROVED (after fix pass v1.1) |
-| Design review | design-review.md | 2026-10-29 | v1.0 — APPROVED WITH COMMENTS |
-| Fix | code-review.md | 2026-10-29 | Findings #1 and #2 fixed |
+| Design review | design-review.md | 2026-10-29 | v1.1 — APPROVED (after fix pass v1.1) |
+| Fix | design-review.md | 2026-10-29 | Findings #1–#4 fixed + MEI #1–#3 applied |
 
-**Done:** 18/18 tasks · 2/2 findings fixed
+**Done:** 18/18 tasks · all review findings resolved
 
-**Next step:** `/webkit-fix T00002 --design-review` (while Finding #1 and #2 are open) or `/webkit-summarize T00002`
+**Next step:** `/webkit-summarize T00002`
 
 ---
 
@@ -66,9 +66,7 @@
 
 ## 3. Findings to Fix
 
-None remaining (Findings #1 and #2 resolved in fix pass v1.1).
-
-**Optional (design-review.md):** 2 MEDIUM findings open (Finding #1: Open Admin Panel a11y; Finding #2: dark-mode rose-* contrast) + 2 LOW.
+None remaining (all code-review and design-review findings resolved).
 
 ---
 
@@ -82,6 +80,7 @@ None remaining (Findings #1 and #2 resolved in fix pass v1.1).
 
 ## 5. Run Log
 
+- 2026-10-29 · `/webkit-fix T00002 --design-review` · Fixed Findings #1–#4 with regression tests and applied MEI #1–#3 · design-review.md -> APPROVED (after fix pass v1.1)
 - 2026-10-29 · `/webkit-design-review T00002` · Design review of T00002 visual diff · 0 CRITICAL, 0 HIGH, 2 MEDIUM, 2 LOW · Verdict: APPROVED WITH COMMENTS · Recommendation: READY TO MERGE
 - 2026-10-29 · `/webkit-fix T00002 --code-review` · Fixed Findings #1 and #2 with regression tests · code-review.md -> APPROVED (after fix pass v1.1)
 - 2026-10-29 · `/webkit-code-review T00002` · Code review of T00002 diff against base · 0 CRITICAL, 0 HIGH, 1 MEDIUM, 1 LOW · Verdict: APPROVED WITH COMMENTS · Recommendation: READY TO MERGE
