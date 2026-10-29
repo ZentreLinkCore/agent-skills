@@ -80,6 +80,7 @@ None remaining (all code-review and design-review findings resolved).
 
 ## 5. Run Log
 
+- 2026-10-29 · `/webkit-summarize T00002` · summary.md v1.0 (46 files, 9 decisions, 0 open items) · spec Done
 - 2026-10-29 · `/webkit-fix T00002 --design-review` · Fixed Findings #1–#4 with regression tests and applied MEI #1–#3 · design-review.md -> APPROVED (after fix pass v1.1)
 - 2026-10-29 · `/webkit-design-review T00002` · Design review of T00002 visual diff · 0 CRITICAL, 0 HIGH, 2 MEDIUM, 2 LOW · Verdict: APPROVED WITH COMMENTS · Recommendation: READY TO MERGE
 - 2026-10-29 · `/webkit-fix T00002 --code-review` · Fixed Findings #1 and #2 with regression tests · code-review.md -> APPROVED (after fix pass v1.1)
