@@ -8,7 +8,7 @@
 | Branch | `T00002` (backend: base `origin/main`, 24 files changed, +1567/-30 lines; webapp: base `origin/main`, 21 files changed, +2083/-123 lines) |
 | Reviewer Role | Senior Developer Review |
 | Review Date | 2026-10-29 |
-| Review Run | v1.0 — initial code review of T00002 pull request diff |
+| Review Run | v1.1 — fix pass 2026-10-29 by /webkit-fix: Findings #1–#2 fixed; not re-reviewed |
 
 ---
 
@@ -16,9 +16,11 @@
 
 ### Overall Code Quality
 
-APPROVED WITH COMMENTS
+APPROVED (after fix pass v1.1)
 
 ### Summary
+
+Fix pass v1.1 (2026-10-29): Findings #1 and #2 fixed by /webkit-fix and confirmed by their own scenarios.
 
 The implementation is well-engineered, following Kliq architecture conventions (thin controllers, Query/Handler pattern, FormRequest validation, and decoupled React profile modules). All tests pass with zero lint or typecheck warnings; no CRITICAL or HIGH findings were identified, making this change ready to merge with minor improvements noted.
 
@@ -64,7 +66,7 @@ None.
 - **Line:** 49
 - **Issue:** `UploadedFile::store()` returns `string|false`. In the event of a disk write failure or permission issue on the storage disk, `$storedPath` will be `false`, which would attempt to update `avatar_path` with a boolean value instead of aborting the transaction.
 - **Recommendation:** Add a check `if ($storedPath === false) { throw new ApiException('Unable to save avatar file.', 'STORAGE_WRITE_ERROR', 500); }` before updating the profile record.
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: throw ApiException on false return from store() (UploadAvatarHandler.php:51-53). Test: backend/tests/Feature/Profile/AvatarUploadTest.php (test_upload_avatar_handler_throws_when_storage_fails).
 
 ### LOW
 
@@ -75,7 +77,7 @@ None.
 - **Line:** 107
 - **Issue:** `EditProfileForm` hardcodes `isOpen={true}` on the `<Modal>` element because the parent wrapper `EditProfileModal` guards with `if (!isOpen) return null;`. Passing `isOpen={isOpen}` down explicitly ensures the modal component lifecycle remains declarative.
 - **Suggestion:** Pass `isOpen={isOpen}` from props to the inner `<Modal>` component.
-- **Resolution:** Open
+- **Resolution:** ✅ FIXED — 2026-10-29, /webkit-fix: pass isOpen={isOpen} prop to EditProfileForm and Modal (EditProfileModal.tsx:107,280). Test: webapp/src/module/profile/components/EditProfileModal.test.tsx (does not render modal dialog when isOpen is false).
 
 ### INFO
 
@@ -97,3 +99,4 @@ None.
 ### READY TO MERGE
 
 **Conditions:** No CRITICAL or HIGH findings.
+

@@ -9,7 +9,7 @@
 | Branch | `T00002` |
 | Spec | [spec.md](./spec.md) — version 1.0, status Done |
 | Plan | [plan.md](./plan.md) — revision 1, status Done |
-| Last Updated | 2026-10-29 by `/webkit-verify` |
+| Last Updated | 2026-10-29 by `/webkit-fix` |
 
 ---
 
@@ -20,11 +20,11 @@
 | Specify | spec.md · plan.md | 2026-10-28 | Spec v1.0 Approved · plan rev 1, 18 tasks |
 | Implement | plan.md | 2026-10-28 | 18/18 tasks |
 | Verify | verify.md | 2026-10-29 | v1.0 — ✅ PASS (31/31 ACs MET) |
-| Code review | code-review.md | 2026-10-29 | v1.0 — APPROVED WITH COMMENTS |
+| Code review | code-review.md | 2026-10-29 | v1.1 — APPROVED (after fix pass v1.1) |
 | Design review | design-review.md | — | — |
-| Fix | — | — | — |
+| Fix | code-review.md | 2026-10-29 | Findings #1 and #2 fixed |
 
-**Done:** 18/18 tasks · 0/0 required findings fixed
+**Done:** 18/18 tasks · 2/2 findings fixed
 
 **Next step:** `/webkit-summarize T00002` (or `/webkit-design-review T00002`)
 
@@ -66,9 +66,7 @@
 
 ## 3. Findings to Fix
 
-None yet.
-
-**Optional, not scheduled:** 2 findings from code-review.md (Finding #1: store() error check; Finding #2: modal isOpen prop)
+None remaining (Findings #1 and #2 resolved in fix pass v1.1).
 
 ---
 
@@ -82,6 +80,7 @@ None yet.
 
 ## 5. Run Log
 
+- 2026-10-29 · `/webkit-fix T00002 --code-review` · Fixed Findings #1 and #2 with regression tests · code-review.md -> APPROVED (after fix pass v1.1)
 - 2026-10-29 · `/webkit-code-review T00002` · Code review of T00002 diff against base · 0 CRITICAL, 0 HIGH, 1 MEDIUM, 1 LOW · Verdict: APPROVED WITH COMMENTS · Recommendation: READY TO MERGE
 - 2026-10-29 · `/webkit-verify T00002` · Verified spec v1.0 against T00002 branch · 31/31 ACs MET, 0 blockers, 0 required fixes · Status: ✅ PASS · Recommendation: READY FOR MERGE
 - 2026-10-28 · `/webkit-implement T00002` · Implemented 18/18 tasks (backend + webapp profile module) · plan Done
