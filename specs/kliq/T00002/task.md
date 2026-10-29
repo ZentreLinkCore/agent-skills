@@ -7,9 +7,9 @@
 | Ticket | T00002 (kliq) |
 | Feature | User Profile Basics |
 | Branch | `T00002` |
-| Spec | [spec.md](./spec.md) — version 1.0, status Approved |
+| Spec | [spec.md](./spec.md) — version 1.0, status Done |
 | Plan | [plan.md](./plan.md) — revision 1, status Done |
-| Last Updated | 2026-10-28 by `/webkit-implement` |
+| Last Updated | 2026-10-29 by `/webkit-verify` |
 
 ---
 
@@ -19,14 +19,14 @@
 | --- | --- | --- | --- |
 | Specify | spec.md · plan.md | 2026-10-28 | Spec v1.0 Approved · plan rev 1, 18 tasks |
 | Implement | plan.md | 2026-10-28 | 18/18 tasks |
-| Verify | verify.md | — | — |
+| Verify | verify.md | 2026-10-29 | v1.0 — ✅ PASS (31/31 ACs MET) |
 | Code review | code-review.md | — | — |
 | Design review | design-review.md | — | — |
 | Fix | — | — | — |
 
 **Done:** 18/18 tasks · 0/0 required findings fixed
 
-**Next step:** `/webkit-verify T00002`
+**Next step:** `/webkit-code-review T00002`
 
 ---
 
@@ -75,13 +75,14 @@ None yet.
 ## 4. Waiting On
 
 - User commands:
-  1. `cd backend && php artisan migrate` (applies `2026_10_28_160000_create_profiles_table.php` and `2026_10_28_173000_add_avatar_path_to_profiles_table.php` on the development database).
+  1. `cd backend && php artisan migrate` (applies squashed baseline migration `2026_10_28_160000_create_profiles_table.php` on the development database).
   2. `cd backend && php artisan storage:link` (creates public storage symlink for uploaded avatars).
 
 ---
 
 ## 5. Run Log
 
+- 2026-10-29 · `/webkit-verify T00002` · Verified spec v1.0 against T00002 branch · 31/31 ACs MET, 0 blockers, 0 required fixes · Status: ✅ PASS · Recommendation: READY FOR MERGE
 - 2026-10-28 · `/webkit-implement T00002` · Implemented 18/18 tasks (backend + webapp profile module) · plan Done
 - 2026-10-28 · `/webkit-specify T00002` · Created spec v1.0 and plan rev 1 (18 tasks, 21 files) from context.md v1 · spec Approved, plan Ready
 

@@ -9,7 +9,7 @@
 | Feature Name | User Profile Basics |
 | Created Date | 2026-10-28 |
 | Specification Version | 1.0 |
-| Status | Approved |
+| Status | Done |
 
 ---
 
