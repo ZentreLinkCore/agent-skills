@@ -20,13 +20,13 @@
 | Specify | spec.md · plan.md | 2026-10-28 | Spec v1.0 Approved · plan rev 1, 18 tasks |
 | Implement | plan.md | 2026-10-28 | 18/18 tasks |
 | Verify | verify.md | 2026-10-29 | v1.0 — ✅ PASS (31/31 ACs MET) |
-| Code review | code-review.md | — | — |
+| Code review | code-review.md | 2026-10-29 | v1.0 — APPROVED WITH COMMENTS |
 | Design review | design-review.md | — | — |
 | Fix | — | — | — |
 
 **Done:** 18/18 tasks · 0/0 required findings fixed
 
-**Next step:** `/webkit-code-review T00002`
+**Next step:** `/webkit-summarize T00002` (or `/webkit-design-review T00002`)
 
 ---
 
@@ -68,7 +68,7 @@
 
 None yet.
 
-**Optional, not scheduled:** None
+**Optional, not scheduled:** 2 findings from code-review.md (Finding #1: store() error check; Finding #2: modal isOpen prop)
 
 ---
 
@@ -82,6 +82,7 @@ None yet.
 
 ## 5. Run Log
 
+- 2026-10-29 · `/webkit-code-review T00002` · Code review of T00002 diff against base · 0 CRITICAL, 0 HIGH, 1 MEDIUM, 1 LOW · Verdict: APPROVED WITH COMMENTS · Recommendation: READY TO MERGE
 - 2026-10-29 · `/webkit-verify T00002` · Verified spec v1.0 against T00002 branch · 31/31 ACs MET, 0 blockers, 0 required fixes · Status: ✅ PASS · Recommendation: READY FOR MERGE
 - 2026-10-28 · `/webkit-implement T00002` · Implemented 18/18 tasks (backend + webapp profile module) · plan Done
 - 2026-10-28 · `/webkit-specify T00002` · Created spec v1.0 and plan rev 1 (18 tasks, 21 files) from context.md v1 · spec Approved, plan Ready
