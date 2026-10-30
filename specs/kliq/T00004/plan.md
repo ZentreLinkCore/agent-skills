@@ -16,7 +16,7 @@ Based on Spec Version: 1.0
 | Feature Name | Realtime Delivery Foundation |
 | Specification | `.agents/specs/kliq/T00004/spec.md` |
 | Based on Spec Version | 1.0 |
-| Plan Revision | 1 |
+| Plan Revision | 2 |
 | Created Date | 2026-10-29 |
 | Plan Status | Done |
 
@@ -97,11 +97,11 @@ Based on Spec Version: 1.0
 
 - [x] **TASK-02 — Declare realtime environment variables in env examples**
   - **Files:** `backend/.env.example` (Modify), `webapp/.env.example` (Modify)
-  - **Change:** In `backend/.env.example`, ensure `BROADCAST_CONNECTION=pusher`, add `PUSHER_APP_KEY=`, `PUSHER_APP_SECRET=`, `PUSHER_APP_ID=`, `PUSHER_APP_CLUSTER=mt1`, `REVERB_APP_KEY=`, `REVERB_APP_SECRET=`, `REVERB_APP_ID=`, `REVERB_HOST=127.0.0.1`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`. In `webapp/.env.example`, add `VITE_BROADCAST_CONNECTION=pusher`, `VITE_PUSHER_APP_KEY=`, `VITE_PUSHER_APP_CLUSTER=mt1`, `VITE_REVERB_APP_KEY=`, `VITE_REVERB_HOST=localhost`, `VITE_REVERB_PORT=8080`, `VITE_REVERB_SCHEME=http`.
+  - **Change:** In `backend/.env.example`, ensure `BROADCAST_CONNECTION=pusher`, add `PUSHER_APP_KEY=`, `PUSHER_APP_SECRET=`, `PUSHER_APP_ID=`, `PUSHER_APP_CLUSTER=mt1`, `REVERB_APP_KEY=`, `REVERB_APP_SECRET=`, `REVERB_APP_ID=`, `REVERB_HOST=127.0.0.1`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`. In `webapp/.env.example`, preserve `VITE_API_BASE_URL` per AC-73 invariant (realtime configuration served via `/api/v1/broadcasting/config`).
   - **Test:** None — documentation/env templates.
   - **Covers:** FR-01, FR-04
   - **Depends on:** None
-  - **Done when:** Both `.env.example` files contain all required realtime variables.
+  - **Done when:** Both `.env.example` files contain valid environment configuration.
 
 - [x] **TASK-03 — Create broadcasting configuration file**
   - **Files:** `backend/config/broadcasting.php` (Create)
@@ -282,5 +282,6 @@ Based on Spec Version: 1.0
 
 | Plan Revision | Date | Spec Version | Change | Changed Tasks |
 | --- | --- | --- | --- | --- |
+| 2 | 2026-10-30 | 1.0 | Align TASK-02 with AC-73 single-source-of-truth topology (Case 1) | TASK-02 |
 | 1 | 2026-10-29 | 1.0 | Created plan | All |
 

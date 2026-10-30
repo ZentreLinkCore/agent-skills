@@ -15,7 +15,7 @@ Feature: Realtime Delivery Foundation
 | Feature Name | Realtime Delivery Foundation |
 | Created Date | 2026-10-29 |
 | Specification Version | 1.0 |
-| Status | In Review |
+| Status | Done |
 
 ---
 
@@ -525,11 +525,11 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
   - Post-commit dispatch: `MessageSent` must be dispatched after `DB::transaction()` commits (already established in `SendMessageHandler.php`).
 - **Config / environment:**
   - Backend: `BROADCAST_CONNECTION`, `PUSHER_APP_KEY`, `PUSHER_APP_SECRET`, `PUSHER_APP_ID`, `PUSHER_APP_CLUSTER`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_APP_ID`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`.
-  - Frontend: `VITE_BROADCAST_CONNECTION`, `VITE_PUSHER_APP_KEY`, `VITE_PUSHER_APP_CLUSTER`, `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, `VITE_REVERB_SCHEME`.
+  - Frontend: `VITE_API_BASE_URL` (only key in `webapp/.env.example` per AC-73 topology); broadcast settings resolved dynamically from backend endpoint `GET /api/v1/broadcasting/config` with local fallback. Vite dev server proxies `/api` to backend.
 - **Deployment / rollback:**
   - Deploy: Install `pusher/pusher-php-server` and `npm install` for `laravel-echo` & `pusher-js`. Configure environment keys.
   - Rollback: Revert `BROADCAST_CONNECTION=null` or `log`; clients continue operating via standard REST requests.
-- **Review findings:** N/A — not yet reviewed.
+- **Review findings:** code-review v1 #1 — WebSocket connection must disconnect on user logout (closeEcho() on logout / unauthorized) -> fixed 2026-10-30; code-review v1 #2 — attachment preview object URLs must be revoked on submit -> fixed 2026-10-30.
 
 ---
 
@@ -563,5 +563,7 @@ None. All technical choices are resolved through existing codebase conventions, 
 
 | Version | Date | Type | Change | Reason / Impact | Changed Sections |
 | --- | --- | --- | --- | --- | --- |
+| 1.0 | 2026-10-30 | Minor | Review findings recorded — /webkit-fix T00004 --code-review (run v1): #1–#2 | Applied fixes for socket lifecycle on logout and object URL revocation on submit | §14 |
+| 1.0 | 2026-10-30 | Minor | Clarify frontend realtime config resolution via /api/v1/broadcasting/config preserving AC-73 invariant | Spec error found by verify run v1 (Case 1) | §14 |
 | 1.0 | 2026-10-29 | Initial | Created specification | Base specification for Realtime Delivery Foundation | All |
 
