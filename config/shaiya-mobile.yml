@@ -1,0 +1,34 @@
+# Per-project settings for Shaiya Mobile Client
+# Versioning procedure: .agents/rules/conditional/versioning.md
+
+versioning:
+  mode: auto                 # auto | recommend | off
+
+  targets:
+    - name: shaiya-mobile
+      repo: shaiya-mobile
+      paths:
+        - Assets/
+        - Packages/
+        - ProjectSettings/
+      ignore_paths:
+        - Library/
+        - Temp/
+        - Obj/
+        - Build/
+        - Builds/
+        - Logs/
+        - UserSettings/
+        - MemoryCaptures/
+      version:
+        - { file: ProjectSettings/ProjectSettings.asset, key: bundleVersion }
+      build_numbers:
+        - { file: ProjectSettings/ProjectSettings.asset, key: Android:bundleVersionCode, type: integer, initial: 1 }
+      changelog: CHANGELOG.md
+      warnings:
+        - >-
+          Unity bundleVersion increments require a clean build or updated Android APK/AAB bundle.
+          Ensure all .meta files match added or moved assets.
+      after_release:
+        - >-
+          Check network packet protocol compatibility with Shaiya server backend (sdev.dll hooks).

@@ -9,8 +9,9 @@ One kit, several codebases whose **database conventions are incompatible**: the 
 | `vue`, `pinia`, `vue-router` | `<source-path>` (Vue): Vue 3 | `.agents/specs/subhrms/` |
 | `react`, `react-dom`, `react-router-dom` | `<source-path>` (React): React 19 | `.agents/specs/scaleup/` |
 | none; `backend/` (Laravel) + `mobapp/` (Expo) | `<source-path>` (Expo) | `.agents/specs/queuemic/` |
+| `Assets/`, `ProjectSettings/`, or `shaiya-mobile/` | `shaiya-mobile` (Unity 3D / C# Mobile) | `.agents/specs/shaiya-mobile/` |
 
-Tells: (React) has `app/Models/Organization.php` and `.agents/blueprint/scaleup/`; (Vue) has `app/Models/Employee.php` and payroll content. (Expo) has no recorded profile: follow its sibling files and `conditional/mobile.md`, `realtime.md`. **State the project before generating anything**, then read only its sections of any rule.
+Tells: (React) has `app/Models/Organization.php` and `.agents/blueprint/scaleup/`; (Vue) has `app/Models/Employee.php` and payroll content. (Expo) has no recorded profile: follow its sibling files and `conditional/mobile.md`, `realtime.md`. `shaiya-mobile` has `Assets/Scripts/`, `ProjectSettings/ProjectSettings.asset`, or `.agents/specs/shaiya-mobile/`: follow `conditional/mobile-game.md`, `ui-design.md`, and `database.md`. **State the project before generating anything**, then read only its sections of any rule.
 
 ## 2. The differences that bite
 

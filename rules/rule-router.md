@@ -15,6 +15,7 @@ The always-on set is loaded once. Add only the rows your task or diff matches, a
 | Web frontend | `frontend.md`, then `frontend-vue.md` or `frontend-react.md`; `testing.md` |
 | Styling, tokens, dark mode, layout | `ui-design.md` |
 | React Native / Expo | `mobile.md`, `frontend.md`, `testing.md` |
+| Unity Mobile Game / C# / Shaiya Mobile Client | `mobile-game.md`, `ui-design.md`, `testing.md`, `database.md` |
 | Broadcast events, channels, Echo clients | `realtime.md` |
 | Payroll, timekeeping, leave, statutory math ((Vue)) | `payroll.md` |
 | Lists, dashboards, query loops, large data | `performance.md` |
@@ -31,6 +32,10 @@ The always-on set is loaded once. Add only the rows your task or diff matches, a
 | `*.vue`, `resources/views/web/**` in (Vue) | `frontend.md`, `frontend-vue.md`; `ui-design.md` for templates and classes |
 | `*.tsx` / `*.ts` in `resources/views/web/` in (React) | `frontend.md`, `frontend-react.md`; `ui-design.md` for JSX and classes |
 | `resources/views/mobapp/**`, `mobapp/**` | `mobile.md` |
+| `Assets/**`, `Packages/**`, `ProjectSettings/**` | `mobile-game.md` |
+| `Assets/Scripts/**`, `*.cs` (mobile client) | `mobile-game.md`, `code-quality.md` |
+| `Assets/UI/**`, `Assets/Prefabs/UI/**` | `mobile-game.md`, `ui-design.md` |
+| `Data/Export/**`, `*.sqlite`, `*.json` (game data) | `mobile-game.md`, `database.md` |
 | `app/Events/**`, `routes/channels.php`, `config/broadcasting.php`, `**/echo.ts` | `realtime.md` |
 | `tests/**`, `*.test.ts(x)` | `testing.md` |
 | `resources/css/theme.css` | `ui-design.md` |
