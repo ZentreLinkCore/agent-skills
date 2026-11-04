@@ -7,9 +7,9 @@
 | Ticket | T00007 (shaiya-mobile) |
 | Feature | Character Creation & Deletion |
 | Branch | `T00007` |
-| Spec | [spec.md](./spec.md) — version 1.0, status Draft |
-| Plan | [plan.md](./plan.md) — revision 1, status In Progress |
-| Last Updated | 2026-11-02 by `/webkit-implement` |
+| Spec | [spec.md](./spec.md) — version 1.2, status Draft |
+| Plan | [plan.md](./plan.md) — revision 3, status In Progress |
+| Last Updated | 2026-11-04 by `/webkit-specify` |
 
 ---
 
@@ -17,16 +17,16 @@
 
 | Stage | File | Last Run | Result |
 | --- | --- | --- | --- |
-| Specify | spec.md · plan.md | 2026-11-01 | Spec v1.0 Draft · plan rev 1, 16 tasks |
-| Implement | plan.md | 2026-11-02 | 15/16 tasks (TASK-15 automated suites green: 205/205 EditMode, 110/110 PlayMode; awaiting MT-01/MT-02 visual walk) |
+| Specify | spec.md · plan.md | 2026-11-04 | Spec v1.2 Draft (Major: no faction step; the account's faction from T00018) · plan rev 3, 20 tasks |
+| Implement | plan.md | 2026-11-02 | 15/20 tasks (revs 2–3 added TASK-17 – TASK-20; TASK-15's suites must re-run after them) |
 | Verify | verify.md | — | — |
 | Code review | code-review.md | — | — |
 | Design review | design-review.md | — | — |
 | Fix | — | — | — |
 
-**Done:** 15/16 tasks · 0/0 required findings fixed
+**Done:** 15/20 tasks · 0/0 required findings fixed
 
-**Next step:** `/webkit-verify T00007`
+**Next step:** `/webkit-implement T00007` for TASK-17 – TASK-20, after plan §9 step 0 (T00005's refactor, T00017 and T00018 merged into `main`, then `main` merged into `T00007`). Then TASK-15, then `/webkit-verify T00007`.
 
 ---
 
@@ -53,6 +53,10 @@
 - [x] TASK-11 — Creation scene and build settings
 - [x] TASK-12 — Create entry points on the select screen
 - [x] TASK-13 — Delete affordance and typed confirmation
+- [ ] TASK-17 — Port the creation screen to authored prefabs (rev 2)
+- [ ] TASK-18 — Delete confirmation as a Popup variant (rev 2)
+- [ ] TASK-19 — Wire the action row's Create and Delete (rev 2) — waits on T00017 (A-07)
+- [ ] TASK-20 — Creation starts at race from the account's faction (rev 3) — waits on T00018 (A-08)
 
 ### Validation
 
@@ -72,7 +76,10 @@ None yet.
 
 ## 4. Waiting On
 
-- MT-01 and MT-02 — Interactive Editor Play Mode visual gate (`TASK-15` manual half): open `Login.unity` in `d:\ShaiyaServer\shaiya-mobile-T00007`, verify all four race models (`Human`, `Elf`, `Vail`, `Deatheye`) appear upright, scaled and centred on the preview stage, and create/enter/delete a character against `EmbeddedDemoServer`. Automated halves of `TASK-15` (`EditMode` 205/205, `PlayMode` 110/110) and Build Settings registration of `Assets/Scenes/CharacterCreate.unity` are complete
+- Plan §9 step 0 (rev 2) — T00005's editor-first refactor and T00017 merged into `main`, then `main` merged into `T00007`. Until then the branch builds its UI with `ScreenUi`, which T00005's refactor removed, so it does not compile on the new base. Blocks TASK-17 – TASK-19
+- A-07 — T00017 (Character Select redesign, spec v1.0 Draft) authors the action row's Create and Delete; TASK-19 wires them
+- A-08 — T00018 (faction selection, spec v1.0 Draft) provides `GameClient.AccountFaction`; TASK-20 reads it
+- MT-01 and MT-02 now run after TASK-17 – TASK-19, on the ported UI. Earlier notes: — Interactive Editor Play Mode visual gate (`TASK-15` manual half): open `Login.unity` in `d:\ShaiyaServer\shaiya-mobile-T00007`, verify all four race models (`Human`, `Elf`, `Vail`, `Deatheye`) appear upright, scaled and centred on the preview stage, and create/enter/delete a character against `EmbeddedDemoServer`. Automated halves of `TASK-15` (`EditMode` 205/205, `PlayMode` 110/110) and Build Settings registration of `Assets/Scenes/CharacterCreate.unity` are complete
 - Q-01 — Real opcode values for character create and delete — blocks MT-05 only; implementation proceeds on the provisional block (spec D-02)
 - Q-02 — Real create-packet field order and width, and whether it carries fields beyond slot/faction/race/class/name — blocks MT-05; affects spec §8 structs
 - Q-03 — Real faction, race and class ids and the valid combination matrix — blocks the final contents of `character-options.json` and AC-22 against a live server
@@ -86,6 +93,18 @@ None yet.
 
 ## 5. Activity Log
 
+- 2026-11-04 · `/webkit-specify` (from T00018, faction selection) · **Spec v1.2, Major.**
+  - The owner moved the faction choice to the account, right after server selection (T00018 D-02). Creation drops its faction step, offers the races of `GameClient.AccountFaction`, and sends that faction (D-13).
+  - Faction ids become 0 / 1. AC-03, AC-07, AC-13, AC-17 and AC-22 were rewritten; AC-27 and EC-08 were added.
+  - A-08: T00018 must land first.
+  - **Plan rev 3** appends TASK-20. Ticked tasks are unchanged.
+  - Spec Draft; plan In Progress, 15/20.
+- 2026-11-04 · `/webkit-specify` (from T00017, Character Select redesign) · **Spec v1.1, Major.**
+  - The owner moved creation and deletion onto the redesigned roster's action-row Create and Delete. The empty card, "+ Create" card and long-press are retired (D-11). AC-01, AC-02 and AC-10 were rewritten.
+  - T00005's refactor retired `ScreenUi`, so the UI is re-authored as prefabs (D-12, NFR-04). `DeleteCharacterPopup` and `CharacterOptionButton.prefab` are new in §8.
+  - A-07: T00017 must land first.
+  - **Plan rev 2** appends TASK-17 – TASK-19 and §9 step 0 (the merge). Ticked tasks are unchanged.
+  - Spec Draft; plan In Progress, 15/19.
 - 2026-11-02 · `/webkit-implement T00007` · Implemented TASK-01..TASK-14 and TASK-16 in worktree `shaiya-mobile-T00007` on branch `T00007` (`bundleVersion` 0.6.0 → 0.7.0, `AndroidBundleVersionCode` 6 → 7); EditMode 205/205 and PlayMode 110/110 passed with 0 new project-script warnings · 15/16 tasks (`TASK-15` awaiting MT-01/MT-02 interactive Editor walk)
 - 2026-11-01 · `/webkit-specify T00007 character creation flow` · Created spec v1.0 and plan rev 1 (16 tasks, 21 files) from context.md v1; four scope decisions taken by the requester and recorded as D-01 (no gender/appearance in v1), D-02 (provisional wire values, T00005 precedent), D-03 (create + delete), D-04 (`character-options.json`) · spec Draft
 - 2026-11-01 · `/webkit-context T00007 …` · Mapped the ticket: context.md v1, dependency-map.md, touched-files.md · no spec yet
