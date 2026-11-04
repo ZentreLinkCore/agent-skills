@@ -145,11 +145,12 @@ All three come from work sitting **uncommitted** in the working tree on top of `
 
 **No Open Question remains.** All six were resolved on 2026-10-31 into spec D-08 to D-13, and every BLOCKED marker is gone. 26 of 26 tasks are executable.
 
-- **Committed and pushed 2026-11-04** to `origin/T00005` (`f761ae6..bfd5445`):
+- **Committed and pushed 2026-11-04** to `origin/T00005` (`f761ae6..0035090`):
   - `6bf6a65` chore(unity): TMP fallback asset;
   - `2431807` chore(unity): device simulator definitions;
   - `197d7ee` feat(ui): redesign art;
   - `bfd5445` refactor(ui): editor-first screens + Remember Me + server-list fixes + T00017 roster column; Login and CharacterSelect ticked in the scene list.
+  - `0035090` fix(ui): keep the owner's Character Select removals (Back deleted; blank rank badge, Name and Title), which the roster setup had undone.
   `shaiya-mobile.slnx` (IDE project order) was left uncommitted. The Editor session's `LoginScreen.prefab` (13:19) and `CharacterSlot.prefab` (13:21) edits went in with `bfd5445`: the second was re-authored by T00017 TASK-12, the first was not reviewed separately.
 
 - **Upstream tickets have landed** â€” corrected 2026-10-31. T00002 is **21/21 Done** and T00003 is **28/28, plan Done**; both are merged to `main`, and `Assets/Scripts/UI/State/IPlayerStateProvider.cs` exists. A-01 and A-02 said "Draft, 0 tasks", stale since 2026-10-25. **T00005 has no blocking upstream dependency.**

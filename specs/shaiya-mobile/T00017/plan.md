@@ -269,7 +269,7 @@ None.
 
 - [x] **TASK-12 — Character cards on the empty slots; old roster parts out; Back top-right** (rev 2)
   - **Files:** Modify:
-    - prefabs: `CharacterSidePanel.prefab` (`Slots` / `EmptySlots` / `CharacterSlots`, gap 23), `CharacterSlot.prefab` (437 × 126, neutral card, values-only labels as fractions of the art), `CharacterSelectionUI.prefab` (`CharacterPreview`, `CharacterInformation`, `RosterSlots` removed; `slotContainer` → `CharacterSlots`; `maxSlots` 5; BackBtn top-right 126 × 126);
+    - prefabs: `CharacterSidePanel.prefab` (`Slots` / `EmptySlots` / `CharacterSlots`, gap 23), `CharacterSlot.prefab` (437 × 126, neutral card, values-only labels as fractions of the art), `CharacterSelectionUI.prefab` (`CharacterPreview`, `CharacterInformation`, `RosterSlots` removed; `slotContainer` → `CharacterSlots`; `maxSlots` 5; BackBtn deleted, as the owner removed it);
     - scene: `CharacterSelect.unity` (no removals);
     - code: `CharacterSlotView.cs` (values only);
     - tests: `CharacterSelectionLayoutTests.cs`, `CharacterSidePanelTests.cs`, `ScreenPrefabTests.cs`, `ScreenPrefabRuntimeTests.cs`.
@@ -286,7 +286,7 @@ None.
       - the art floor drops 54 → 31;
       - `information` is optional.
     - `ScreenPrefabRuntimeTests`: the name binds onto the side column.
-    - `ScreenTouchTargetTests.CharacterSelectScreen_*` now passes: Back is 48 dp and the gaps are 23.
+    - `ScreenTouchTargetTests.CharacterSelectScreen_*` now passes: the gaps are 23, and the undersized Back is gone.
   - **Covers:** FR-01, FR-07, D-14
   - **Done when:** both suites are green except the known HUD and Login touch failures
 
