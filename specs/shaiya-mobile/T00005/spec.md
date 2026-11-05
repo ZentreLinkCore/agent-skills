@@ -89,6 +89,7 @@ A player launches the app, enters credentials, and reaches character select agai
 - Account registration and password reset — out of the client's scope.
 - A host or port editor in a **release** build — the override is development-only (D-14). A release build takes host and ports from the `NetworkConfig` asset and shows no gear button.
 - Player-editable **ports** — the modal edits the host only (D-15). `LoginPort` and `GamePort` stay in `NetworkConfig` at D-08's 30800 / 30810.
+- The parts of the 2026-11-04 editor-first UI brief (`refactor-implementation.md`) that have no counterpart in these screens — a toast notification, a 3D Character Select environment with lighting and character spawn points, server selection hosted in the Login scene, and a Remember Me that persists the account — are new behavior for their own specification. D-16 covers only the restructuring of what already existed.
 
 ---
 
@@ -289,10 +290,14 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 
 | Name | Path | Status | Responsibility |
 | --- | --- | --- | --- |
-| `Login` scene | `Assets/Scenes/Login.unity` | New | Account and password entry, connection status |
-| `CharacterSelect` scene | `Assets/Scenes/CharacterSelect.unity` | New | Server list and character list |
-| `LoginScreen` | `Assets/Scripts/UI/Screens/LoginScreen.cs` | New | Binds the login form to `LoginClient`; in development builds also hosts the gear button and the "SERVER CONNECTION" modal (FR-09) |
-| `CharacterSelectScreen` | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | New | Binds the server and character lists to `GameClient` |
+| `Login` scene | `Assets/Scenes/Login.unity` | New | Account and password entry, connection status. Holds the `ScreenCanvas` prefab, an `EventSystem` and the `LoginScreen` prefab (D-16) |
+| `CharacterSelect` scene | `Assets/Scenes/CharacterSelect.unity` | New | Server list and character list. Holds the `ScreenCanvas` prefab, an `EventSystem`, the cathedral atmosphere layer and the `CharacterSelectionUI` prefab (D-16) |
+| `LoginScreen` | `Assets/Scripts/UI/Screens/LoginScreen.cs` on `Assets/Prefabs/UI/Login/LoginScreen.prefab` | New | Binds the authored login form to `LoginClient`; in development builds opens `ServerConfigPopup` (FR-09); hands over to Character Select through `LoadingOverlay` |
+| `ServerConfigPopup` | `Assets/Scripts/UI/Screens/ServerConfigPopup.cs` on `Assets/Prefabs/UI/Login/ServerConfigPopup.prefab` (variant of `Common/Popup.prefab`) | New | The FR-09 "SERVER CONNECTION" modal: validates, persists and clears the host override |
+| `CharacterSelectScreen` | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` on `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | New | Binds the server and character lists to `GameClient`; spawns one server row per server and one `CharacterSlot` per character, nothing else |
+| Server selection | `Assets/Prefabs/UI/Login/ServerSelection.prefab`, `ServerRowView.cs` | New | Server card, scrolling list, the row template the screen clones, ENTER |
+| Character selection | `CharacterSelectionView.cs`; `CharacterSlot.prefab` + `CharacterSlotView.cs`; `CharacterInformation.prefab` + `CharacterInformationView.cs`; `CharacterActions.prefab` + `CharacterActionsView.cs`; `EmptyRosterPopup.prefab` (prefabs in `Assets/Prefabs/UI/CharacterSelect/`) | New | Roster column, the selected character's information, the action row, the no-characters popup |
+| Shared screen parts | `Assets/Prefabs/UI/Common/{ScreenCanvas,GlassCard,Popup,LoadingOverlay}.prefab`; `PopupController.cs`, `ScreenTransition.cs`, `PlateButton.cs`; sprites in `Assets/UI/Screens/` | New | 1920 × 1080 / match 0.5 canvas with backdrop and `SafeArea`; the one glass card; the popup base; the scene-change bridge; idle / active plate buttons; the screens' panel art as sprite assets |
 | `StatusHud` | `Assets/Prefabs/UI/Hud/StatusHud.prefab` | Reused | Displays live resources; unchanged by this ticket |
 
 **State**
@@ -559,7 +564,8 @@ than being a runtime flag someone can set.
 
 ## 14. Implementation Notes
 
-- **Conventions to follow:** `conditional/mobile-game.md` §1, §2.C, §2.D, §2.E; `core/security-baseline.md`; `conditional/realtime.md`; `conditional/code-quality.md`.
+- **Conventions to follow:** `conditional/mobile-game.md` §1, §2.B (Prefab-First), §2.C, §2.D, §2.E; `core/security-baseline.md`; `conditional/realtime.md`; `conditional/code-quality.md`.
+- **UI architecture (D-16):** the Login and Character Select layout is authored in the Editor, as the prefabs §8 Frontend lists, and the prefab is the only source of truth. A screen script binds `[SerializeField]` references, holds state and talks to the clients; it never constructs a control, draws a sprite, or creates a canvas or an `EventSystem`. The only things instantiated at runtime are authored prefabs: a server row per server, a `CharacterSlot` per character, and `LoadingOverlay` per scene change. No authored sprite, rect or object is overwritten or replaced at runtime, except state the screen owns (plate art by `interactable`, row and slot selection, the backdrop per state, layout-group positions). Nothing generates or re-bakes these prefabs from code. `ScreenPrefabTests` enforces this, including a source scan of `Assets/Scripts/UI/Screens/`.
 - **Do not change:** `Server Files/PSM_Client/Bin/ps_*.exe`, `sdev.dll`, `sdev-login.dll`, `sdev-db.dll` (changing a hook breaks the live desktop client and every connected player); `Server Files/PSM_Client/Bin/Config/` (production configuration, and it carries DB account names); `Server Files/PSM_Client/Bin/Data/`; `Server Files/PSM_Server/`; `Shaiya Core Client/` (the desktop client must keep connecting unchanged); `Database/*.bak`; `Assets/Scripts/Data/**` (T00001); `Assets/Scripts/Input/**`, `Core/**` (T00002); `Assets/Scripts/UI/Cards/**` and `Hud/**` (T00003 — AC-26 requires this ticket to add a provider, not edit a card); `Assets/Scripts/Combat/**`, `Entities/**` (T00006); `Tools/`, `tools/`, `graphify-out/`, `.agents/specs/shaiya-mobile/ROADMAP.md`.
 - **Known pitfalls:** Unity APIs may only be touched on the main thread — every socket callback must cross `MainThreadDispatcher`, and a direct `Debug.Log` from the socket thread will throw or crash intermittently. iOS IL2CPP strips and AOT-compiles: a reflection-based serialiser passes in the Editor and fails on device, which is why FR-03 is hand-written and MT-04 is a device test. A `length` field read from the wire must be bounds-checked *before* it is used to size anything (AC-07) — this is the classic remote allocation attack. `data` arriving split across TCP reads is the normal case, not an edge case; a reader that assumes one read equals one packet will work on loopback and fail on a real network. Reconnecting without clearing `WorldState` silently duplicates every visible entity. The server configs show `ServerPort` blank for all three daemons, so the ports are compiled into the binaries and cannot be read from configuration.
 - **Config / environment:** `NetworkConfig` holds host, ports and the framing descriptor, defaulting to `127.0.0.1`, login `30800`, game `30810` (D-08) and A-03’s framing layout (D-09). **A host or port is never assigned in source** (D-04): the only runtime override is FR-09's development-build `PlayerPrefs` key, and it covers the host alone. No new package is required beyond T00002's set. A device build needs Android and iOS network permissions (Android `INTERNET` is default; iOS requires no entry for outbound TCP).
@@ -597,8 +603,9 @@ than being a runtime flag someone can set.
     a warning → fixed 2026-11-01 (device-verified only by MT-05)
   - code-review v1 #4 — a token the server rejects ends the session on every path, not only on reconnect
     → fixed 2026-11-01
-  - code-review v1 #5 — screens build their UI at runtime only; nothing writes to a scene in edit mode
-    → fixed 2026-11-01
+  - code-review v1 #5 — ~~screens build their UI at runtime only;~~ nothing writes to a scene in edit mode
+    → fixed 2026-11-01. The struck half was superseded on 2026-11-04 by D-16 (screens are authored prefabs; see
+    **UI architecture** above). The edit-mode half still holds.
   - code-review v1 #6 — all UI text uses TextMeshPro, the project's stack → fixed 2026-11-01
   - code-review v1 #7 — credentials outside ASCII are refused with a reason, never silently transliterated
     → fixed 2026-11-01
@@ -609,7 +616,9 @@ than being a runtime flag someone can set.
     this ticket has → fixed 2026-11-01
   - verify v2 #1 (corollary) — a screen's `BuildUi` runs from `OnEnable`, which fires on `AddComponent`, so it
     must not call `NetworkSessionManager.EnsureInstance()`; the composition root is resolved in `Start`, or a
-    real session manager is stood up inside every test that builds the screen → fixed 2026-11-01
+    real session manager is stood up inside every test that builds the screen → fixed 2026-11-01. Since D-16
+    the `OnEnable` work is `BindUi`, and tests mount the screen prefabs instead of adding the component; the rule
+    is unchanged.
   - verify v2 #3 — generated assets that §8 marks "unchanged by this ticket" stay reverted, and the
     `Assets/Editor` prefab builders are not re-run on a feature branch: they rebuild from new `GameObject`s,
     so every run rewrites every `fileID` → fixed 2026-11-01
@@ -621,7 +630,9 @@ than being a runtime flag someone can set.
     → fixed 2026-11-01; closed by verify v3 once spec v1.2 authorised the override
   - design-review v1 #1 — every interactive rect is sized through `CanvasMetrics.Dp()`, never in raw
     canvas units: one dp is 2.625 units, so a control written as "48" is 18 dp. Neighbours stay at least
-    8 dp apart (`mobile-game.md` §2.B) → fixed 2026-11-01
+    8 dp apart (`mobile-game.md` §2.B) → fixed 2026-11-01. Since D-16 the sizes are entered in the prefab, in
+    canvas units: the floor is 126 units (`CanvasMetrics.Dp(48)`) and the gap 21 units, and
+    `ScreenTouchTargetTests` measures every control a player can touch
   - design-review v1 #2 — no user-facing text is drawn straight onto background art; it gets a surface
     (`CardPalette.LoginScrim`) so its contrast is a property of the palette, not of the artwork behind it
     → fixed 2026-11-01
@@ -629,6 +640,14 @@ than being a runtime flag someone can set.
     **removed at compile time** (`#if DEVELOPMENT_BUILD || UNITY_EDITOR`), never decided by a runtime read
     such as `Debug.isDebugBuild`: §13 requires a release binary not to contain those branches at all
     → fixed 2026-11-01
+  - investigation (T00019 report, fixed on this branch) — a scene places its screen prefab **whole**: it
+    may override properties, but never removes a GameObject or component from the instance. A removal
+    nulls the prefab's references in that scene only, so `CharacterSelect.unity`'s deleted `StatusPanel`
+    made `ShowServers` throw before the first server row. `ScreenPrefabTests.TheScene_RemovesNothingFromItsScreenPrefab`
+    guards both scenes → fixed 2026-11-04
+  - investigation (T00016 report, fixed on this branch) — the Remember Me check box must reference its
+    rounded-corner art; a sliced `Image` with no sprite renders as white squares
+    (`ScreenPrefabTests.NoSlicedImage_IsMissingItsSprite`, `TheRememberMeToggle_WearsItsRoundedArt`) → fixed 2026-11-04
 
 ---
 
@@ -665,6 +684,7 @@ than being a runtime flag someone can set.
 | D-13 | A test server is stood up by **restoring the seven `.bak` files** in `Database/`, not by recovering the `RECOVERY_PENDING` MDF | Repairing `PS_GameDefs_Data.mdf` in place; treating MT-01 as unreachable | Resolves Q-06. `Database/PS_GameDefs.bak` (12.5 MB, 2026-06-20) and six siblings are intact, and `Installation Guide.txt:56` documents RESTORE DATABASE as the normal setup path -- so the stuck MDF is a discardable artifact, not the only copy. MT-01 becomes achievable; it still gates nothing, because D-06's fake server carries all 26 tasks |
 | D-14 | The server host override is **development-only**: the gear button, the modal and the stored override exist only under the compile-time symbols `DEVELOPMENT_BUILD \|\| UNITY_EDITOR`, and in those builds D-10's guard also accepts the RFC 1918 private ranges | Shipping the modal in release with D-10 absolute (the feature then never works); an in-UI "send my password in cleartext" opt-in; trusting private ranges in every build | Ticket owner decision, 2026-11-01. FR-09 exists to let a test device reach a development PC, which D-10 forbids while `PassThroughCipher` is the only cipher — so without a decision the feature is dead code. Confining both the modal and the relaxation to development builds satisfies the real need and leaves §13 untouched where it matters: a shipped build has no host editor and no widened guard. The alternatives each weaken release security — an opt-in prompt is clicked through, and a hostile Wi-Fi network *is* a private LAN. The relaxation is compiled out, not a runtime flag |
 | D-15 | The modal edits the **host only**; `LoginPort` and `GamePort` stay in `NetworkConfig` | Editing and persisting both ports; persisting the login port and deriving the game port as login + 10 | Ticket owner decision, 2026-11-01. D-08 established the ports from `updater.ini` as facts about this server build, not as per-player settings, so a port field invites drift from a value that is already known. It also removes the half-done behaviour that shipped on the branch, where the login port was editable in memory but never persisted and the game port was never touched at all. The login + 10 relationship is an inference about the server, not something this repository evidences, so it is not encoded |
+| D-16 | The Login and Character Select screens are **authored in the Editor**: nested prefabs under `Assets/Prefabs/UI/{Common,Login,CharacterSelect}/` are the only source of the layout. Screen scripts bind, hold state and spawn only server rows, character slots and the scene-change overlay, all from authored prefabs (§14 UI architecture) | Prefabs baked from C# fallback builders (`ScreenPrefabBuilder`, the state on 2026-11-03); building the screens in code at runtime (code-review v1 #5); keeping a code fallback for headless tests | Ticket owner request, 2026-11-04 (`refactor-implementation.md`, carried out by `/webkit-refactor`, `refactor.md` v1). With C# as the source, every Editor change was lost. Re-running the builder overwrote the prefab. `ScreenImageSkin` re-drew 78 sprites on `Awake`. An unwired prefab made the screen destroy the authored roster and rebuild it on every visit. The test fallback is dropped too, although `mobile-game.md` §2.B allows one, because the builders it needs are the code that kept overwriting the prefabs; the tests mount the real prefabs instead |
 
 ### Open Questions
 
@@ -698,3 +718,5 @@ than being a runtime flag someone can set.
 | 1.2 | 2026-11-01 | Minor | Review findings recorded — /webkit-fix T00005 --design-review (run v1): #1 and #2 (HIGH) fixed, #3 (MEDIUM) fixed at the user's request | Bookkeeping only: no requirement changed. The touch-target and contrast rules were already `mobile-game.md` §2.B and WCAG AA; this records that the screens now meet them | §14 |
 | 1.2 | 2026-11-01 | Minor | **Status In Review → Approved** on the ticket owner's instruction | Approval of specification v1.2 as it stands. v1.2 was a Major change (FR-09, the development host override) and was set to In Review pending this approval; the owner approved it verbally for the implement run on 2026-11-01 and has now confirmed it for the document. No requirement, acceptance criterion or decision changed, and the version is unchanged | Metadata |
 | 1.2 | 2026-11-01 | Minor | **Status Approved → Done** — ticket closed. TASK-24 and TASK-25 were retired (plan revision 4) rather than completed: neither was ever attempted, because this machine has no iOS build module and no elevated shell. Their manual scenarios stay tracked in `verify.md` §6 | Closure bookkeeping. No requirement, acceptance criterion or decision changed. **AC-10 remains UNVERIFIED** — its device half is MT-04 in `verify.md` §6 — which verify v4's ✅ PASS (1 AC pending manual check) already accounts for | Metadata |
+| 1.2 | 2026-11-04 | Minor | Screens re-described as **Editor-authored prefabs** (D-16). §8 Frontend lists the prefabs and view components the screens now consist of. §14 gains the UI architecture rule and §2.B among the conventions, and strikes the superseded half of code-review v1 #5. §4 Not Included names the parts of the editor-first brief that are new behavior | `/webkit-refactor` (`refactor.md` v1, 2026-11-04) moved the layout out of code, so §8 (two scripts, no prefabs) and §14 ("screens build their UI at runtime only") no longer described the code. Minor because this is a correction of implementation detail: no flow, requirement, contract, acceptance criterion or data model changed, and the plan is unaffected. Two first-visit differences in `refactor.md` §5 (Back button present on the first roster visit; no stale roster chrome over the first server list) are not decided here, because the spec describes neither state; they await the owner's confirmation | 4, 8, 14, 15 |
+| 1.2 | 2026-11-04 | Minor | Review findings recorded — /webkit-fix T00019 --investigation, applied on this branch: the scene must not remove parts of its screen prefab (server list restored). Also records the T00016 Remember Me fix already on this branch | Bookkeeping only: no requirement changed. Both fixes restore what §8 Frontend and D-16 already describe | §14 |

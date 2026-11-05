@@ -8,10 +8,10 @@
 | Ticket Number | T00007 |
 | Feature Name | Character Creation & Deletion |
 | Specification | `.agents/specs/shaiya-mobile/T00007/spec.md` |
-| Based on Spec Version | 1.0 |
-| Plan Revision | 1 |
+| Based on Spec Version | 1.2 |
+| Plan Revision | 3 |
 | Created Date | 2026-11-01 |
-| Plan Status | In Progress — 15/16 tasks complete; TASK-15 automated suites green (205/205 EditMode, 110/110 PlayMode), awaiting interactive Editor Play Mode visual walk (MT-01, MT-02); spec §15 holds Q-01…Q-05 (non-blocking per D-02) |
+| Plan Status | In Progress — 15/20 tasks complete. Rev 2 (spec v1.1) added TASK-17 – TASK-19; rev 3 (spec v1.2) adds TASK-20. All four wait on §9 step 0 (T00005's refactor, T00017 and T00018 merged into `main`, then `main` merged into `T00007`); TASK-15 runs after them. Spec §15 holds Q-01…Q-05 (non-blocking per D-02) |
 
 ---
 
@@ -25,8 +25,8 @@
 | HTTP client | N/A — framed TCP, `NetworkConfig.Framing`, not HTTP |
 | State | Screen-local fields on `CharacterCreateScreen`; the character list is server state fetched by `GameClient.RequestCharacterListAsync` (spec D-08). No store |
 | Database conventions | N/A — the client opens no database connection (`conditional/mobile-game.md` §2.C) |
-| Design system | `Assets/Scripts/UI/Screens/ScreenUi.cs` — runtime builders, not authored prefabs |
-| Reference implementation | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (screen shape, `_busy` guard, async handler) with `Assets/Scripts/Network/GameClient.cs:129-160` (request/response pattern) |
+| Design system | Rev 2: editor-authored prefabs under `Assets/Prefabs/UI/` (T00005 D-16), with `PopupController`, `PlateButton`, `CardPalette`, `CanvasMetrics`. ~~`ScreenUi` runtime builders~~ — retired by T00005's refactor (spec D-12) |
+| Reference implementation | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (screen shape, `_busy` guard, async handler) with `Assets/Scripts/Network/GameClient.cs:129-160` (request/response pattern). Rev 2: `ServerConfigPopup.cs` + `Assets/Prefabs/UI/Login/ServerConfigPopup.prefab` (a component on a `Popup.prefab` variant); `LoginScreen.cs` + `LoginScreen.prefab` (a screen bound by `[SerializeField]`); `Assets/Tests/PlayMode/UI/ScreenPrefabs.cs` `Mount<T>` (mounting a prefab in a test) |
 | Checks | Unity Editor console: 0 errors, 0 new warnings from project scripts. `node .agents/scripts/check-changed.mjs` does not apply — no JS bundle in this project |
 | Tests | Unity Test Framework — `Unity.exe -runTests -projectPath shaiya-mobile -testPlatform EditMode` and `-testPlatform PlayMode`. Runner exists; no setup task needed. Integration fixture: `FakeShaiyaServer` (`Assets/Tests/Shared/FakeShaiyaServer.cs`) via `NetFixture` (`Assets/Tests/PlayMode/Network/NetFixture.cs:13`) |
 | Versioning | `conditional/versioning.md` with `.agents/config/shaiya-mobile.yml` (mode `auto`): `ProjectSettings/ProjectSettings.asset` `bundleVersion` 0.6.0 → 0.7.0, `Android:bundleVersionCode` +1, `CHANGELOG.md` entry |
@@ -41,8 +41,11 @@
 | 3D preview of a character | `grep -rn "RenderTexture\|preview" Assets/Scripts/UI/` → no match (context.md v1) | NONE | **CREATE** `CharacterPreviewStage.cs` — `CharacterSelectScreen` draws 2D portrait frames only (`:236-245`) |
 | Race / class / faction definitions | `grep -rn "enum Race\|enum Faction\|enum ClassType" Assets/Scripts Assets/Editor` → no match; `sqlite3 gamedefs.db .tables` → `item_defs, mob_defs, product_defs, skill_defs` | NONE | **CREATE** `CharacterOptionsTable.cs` + `character-options.json` — no race or class source exists (spec D-04) |
 | Resource-loaded data table pattern | `Assets/Scripts/Network/OpcodeTable.cs:45-51` | `OpcodeTable.LoadFromResources()` | **REUSE** as the shape `CharacterOptionsTable` copies |
-| UI widget builders | `grep -n "public static" Assets/Scripts/UI/Screens/ScreenUi.cs` | `CreateFrostedCard:227`, `CreatePillInputAt:347`, `CreatePillButton:398`, `CreateShaiyaButton:451`, `CreateTextAt:303`, `EnsureRoot:22` | **REUSE** — the whole screen vocabulary |
-| Screen shape and busy guard | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs:70,122,131,242` | `EnsureCanvas`, `SetRowsInteractable`, `_busy`, `ClearRows` | **REUSE** the pattern in the new screen |
+| ~~UI widget builders~~ | `grep -n "public static" Assets/Scripts/UI/Screens/ScreenUi.cs` | `CreateFrostedCard:227`, `CreatePillInputAt:347`, `CreatePillButton:398`, `CreateShaiyaButton:451`, `CreateTextAt:303`, `EnsureRoot:22` | ~~**REUSE**~~ — rev 2: `ScreenUi.cs` no longer exists (`ls Assets/Scripts/UI/Screens/`, 2026-11-04); replaced by authored prefabs (spec D-12) |
+| Screen shape and busy guard | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs:70,122,131,242` | `EnsureCanvas`, `SetRowsInteractable`, `_busy`, `ClearRows` | **REUSE** the `_busy` guard. Rev 2: `EnsureCanvas` / `ClearRows` are gone with T00005's refactor |
+| Popup with its own logic (rev 2) | `ls Assets/Scripts/UI/Screens/` → `PopupController.cs`, `ServerConfigPopup.cs`; `ls Assets/Prefabs/UI/Common/` → `Popup.prefab` | `ServerConfigPopup` on a `Popup.prefab` variant; `ScreenPrefabTests.EveryPopup_IsAVariantOfTheCommonPopup` | **REUSE** the pattern for `DeleteCharacterPopup` |
+| Action-row buttons (rev 2) | `grep -n "SerializeField" Assets/Scripts/UI/Screens/CharacterActionsView.cs` | `create`, `changeFaction`, `ready`, `delete`, `settings` with getters | **REUSE** `Create` and `Delete` (T00017 authors them) |
+| Prefab test helpers (rev 2) | `grep -n "public void" Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | `EveryScreenPart_IsAPrefabAsset`, `EveryInspectorReference_IsWired`, `TheScene_RunsThePrefabs_OnOneCanvasWithOneEventSystem`, `TheScreenScripts_BuildNoUiInCode` | **EXTEND** with the new prefabs and scene |
 | Create / delete opcodes | `cat Assets/Scripts/Network/OpcodeTable.cs` → 13 names, none for create/delete | NONE | **EXTEND** `OpcodeNames` + `opcodes.json` (spec D-10) |
 | Create / delete packet types | `grep -n "RegisteredTypes" Assets/Scripts/Network/PacketSerializer.cs:164-170` → 12 types | NONE | **EXTEND** `PacketSerializer` |
 | Request/response client method | `grep -n "public .*(" Assets/Scripts/Network/GameClient.cs` → `RequestCharacterListAsync:129`, `EnterCharacterAsync:141` | `SendAndWait` pattern | **EXTEND** `GameClient` with two methods on the same pattern |
@@ -80,6 +83,25 @@
 | 19 | `Assets/Tests/PlayMode/Art/CharacterPreviewStageTests.cs` **(new)** | Create | TASK-08 | FR-03, NFR-02, NFR-03 |
 | 20 | `ProjectSettings/ProjectSettings.asset` | Modify | TASK-16 | — |
 | 21 | `CHANGELOG.md` | Modify | TASK-16 | — |
+| 22 | `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` | Modify | TASK-17 | NFR-04, D-12 |
+| 23 | `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` **(new)** | Create | TASK-17 | FR-02, FR-06, NFR-04 |
+| 24 | `Assets/Prefabs/UI/CharacterCreate/CharacterOptionButton.prefab` **(new)** | Create | TASK-17 | FR-02 |
+| 25 | `Assets/Scenes/CharacterCreate.unity` | Modify | TASK-17 | NFR-04 |
+| 26 | `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` | Modify | TASK-17 | FR-06 |
+| 27 | `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | Modify | TASK-17, TASK-18 | NFR-04 |
+| 28 | `Assets/Scripts/UI/Screens/DeleteCharacterPopup.cs` **(new)** | Create | TASK-18 | FR-05, D-09 |
+| 29 | `Assets/Prefabs/UI/CharacterSelect/DeleteCharacterPopup.prefab` **(new)** | Create | TASK-18 | FR-05 |
+| 30 | `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | Modify | TASK-18 | FR-05 |
+| 31 | `Assets/Tests/PlayMode/UI/DeleteCharacterPopupTests.cs` **(new)** | Create | TASK-18 | FR-05 |
+| 32 | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-19 | FR-01, FR-05 |
+| 33 | `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` | Modify | TASK-19 | FR-01 |
+| 34 | `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` | Modify | TASK-19, TASK-20 | FR-01, FR-04, FR-05 |
+| 35 | `Assets/Resources/Game/character-options.json` | Modify | TASK-20 | FR-02, D-13 |
+| 36 | `Assets/Tests/EditMode/Data/CharacterOptionsTableTests.cs` | Modify | TASK-20 | FR-02 |
+| 37 | `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` | Modify | TASK-20 | FR-02, FR-04, D-13 |
+| 38 | `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` | Modify | TASK-20 | FR-02 |
+| 39 | `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` | Modify | TASK-20 | FR-02 |
+| 40 | `Assets/Tests/EditMode/Network/CharacterCreatePacketTests.cs` | Modify | TASK-20 | FR-07 |
 
 ---
 
@@ -206,6 +228,64 @@
   - **Depends on:** TASK-05, TASK-12
   - **Done when:** The modal gates on exact match and a confirmed delete removes the character from the refreshed list
 
+- [ ] **TASK-17 — Port the creation screen to authored prefabs** (rev 2)
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Create); `Assets/Prefabs/UI/CharacterCreate/CharacterOptionButton.prefab` (Create); `Assets/Scenes/CharacterCreate.unity` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+  - **Change:**
+    - **Script.** Replace the `ScreenUi` / `EnsureCanvas` / `ClearRows` construction with `[SerializeField]` references: the faction, race and class row containers, `CharacterOptionButton` prefab, name `TMP_InputField`, Create, Back and status label. Only option buttons are instantiated, into their rows (spec D-12). TASK-09 / TASK-10's option state machine, name gating, result mapping and `_busy` guard are kept as built.
+    - **Prefabs.** Author both per spec §8 Frontend, 48 dp targets, inside `ScreenCanvas`'s safe area.
+    - **Scene.** `CharacterCreate.unity` carries one EventSystem, a `ScreenCanvas` instance and the screen instance, as `Login.unity` and `CharacterSelect.unity` do; `CharacterPreviewStage` and its camera stay.
+  - **Test:**
+    - `CharacterCreateScreenTests` mounts the prefab instead of building the screen; every existing case keeps its assertion.
+    - `ScreenPrefabTests`: both prefabs join `EveryScreenPart_IsAPrefabAsset` and `EveryInspectorReference_IsWired`; `TheScene_RunsThePrefabs_OnOneCanvasWithOneEventSystem` gains a `CharacterCreate` case; `TheScreenScripts_BuildNoUiInCode` covers `CharacterCreateScreen.cs`.
+  - **Covers:** FR-02, FR-03, FR-06, NFR-04, D-12, AC-03, AC-04, AC-13, AC-14, AC-25
+  - **Depends on:** §9 step 0
+  - **Done when:** both test files green; `grep -rn "ScreenUi" Assets/` finds nothing
+
+- [ ] **TASK-18 — Delete confirmation as a Popup variant** (rev 2)
+  - **Files:** `Assets/Scripts/UI/Screens/DeleteCharacterPopup.cs` (Create); `Assets/Prefabs/UI/CharacterSelect/DeleteCharacterPopup.prefab` (Create); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Tests/PlayMode/UI/DeleteCharacterPopupTests.cs` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+  - **Change:**
+    - **Component.** `DeleteCharacterPopup : MonoBehaviour` on a variant of `Popup.prefab`, as `ServerConfigPopup` is, with `[SerializeField]` `PopupController popup`, `TMP_InputField confirmField`, `TMP_Text message`.
+    - **`Open(string characterName)`.** The title names the character, the field is cleared, and Delete (primary) is non-interactable.
+    - **Gating.** `confirmField.onValueChanged` enables Delete only when `string.Equals(text, name, StringComparison.Ordinal)` (spec D-09).
+    - **Actions.** Delete raises `event Action? Confirmed`; Cancel (secondary) closes and raises nothing; `ShowError(string)` keeps it open with the message; `SetBusy(bool)` locks its controls.
+    - **Nesting.** `CharacterSelectionUI.prefab` nests the popup, closed.
+  - **Test:**
+    - `DeleteCharacterPopupTests`, mounted with `ScreenPrefabs.Mount<T>`: `Open("Aeloria")` names it with Delete non-interactable (AC-10); `aeloria` keeps it non-interactable (AC-11); `Aeloria` enables it; Cancel closes without `Confirmed`; `ShowError` keeps it open.
+    - `ScreenPrefabTests`: the prefab joins `EveryPopup_IsAVariantOfTheCommonPopup` and `EveryInspectorReference_IsWired`.
+  - **Covers:** FR-05, D-09, D-12, AC-10, AC-11
+  - **Depends on:** §9 step 0
+  - **Done when:** both test files green
+
+- [ ] **TASK-19 — Wire the action row's Create and Delete** (rev 2)
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify)
+  - **Change:**
+    - **Field.** + `[SerializeField] DeleteCharacterPopup? deletePopup`, wired in `CharacterSelectionUI.prefab`.
+    - **Create.** In `ShowCharacters`, `CharacterActionsView.Create` becomes interactable with 0 or more characters (replacing T00017 FR-06's disabled state). Its `onClick` loads `NetworkSessionManager.CharacterCreateSceneName` through the `LoadScene` seam.
+    - **Delete.** `CharacterActionsView.Delete` is interactable only while a character is selected; `SelectCharacter` updates it. Its `onClick` calls `deletePopup.Open(selected.Name)`.
+    - **Confirm.** `Confirmed` sets `_busy`, locks the popup, and sends `GameClient.DeleteCharacterAsync(selected.Id)`. `Ok` closes the popup and refreshes via `RequestCharacterListAsync`. Any other result calls `ShowError` with spec §8's mapped message.
+    - **Busy and roster.** Busy locks both buttons. No `Character_Create` card, per-card delete affordance or long-press is added (spec D-11).
+  - **Test:**
+    - `LoginFlowTests`: `EmptyCharacterList_ShowsNoCharacters` keeps `"No characters"` and adds AC-01's assertions; a 3-character case for AC-02 (Create requests `CharacterCreate` through the seam; no `Character_Create` object).
+    - `CharacterCreateFlowTests`: the delete cases open the popup through the action row's Delete (AC-10, AC-12) instead of v1.0's card affordance.
+  - **Covers:** FR-01, FR-05, D-11, AC-01, AC-02, AC-10, AC-12
+  - **Depends on:** TASK-18; T00017 merged (spec A-07)
+  - **Done when:** both PlayMode files green; `grep -rn "Character_Create" Assets/Scripts` finds nothing
+
+- [ ] **TASK-20 — Creation starts at race from the account's faction** (rev 3)
+  - **Files:** `Assets/Resources/Game/character-options.json` (Modify); `Assets/Tests/EditMode/Data/CharacterOptionsTableTests.cs` (Modify); `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/Network/CharacterCreatePacketTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify)
+  - **Change:**
+    - **Data.** Faction ids `1` / `2` become `0` (Light) / `1` (Fury) (spec §8 Data, D-13).
+    - **Script.** Remove the faction step: no faction row, no `_selectedFaction`. At start, read `GameClient.AccountFaction` (T00018) and fill the race row with `CharacterOptionsTable.RacesOf((byte)faction)`. With no faction, show no options, set the status to "Choose a faction first", leave Create non-interactable and Back interactable (AC-27). Send `CreateCharacterRequest.Faction` = the account's faction.
+    - **Prefab.** Delete the faction row and its `[SerializeField]` reference, after TASK-17's port.
+  - **Test:**
+    - `CharacterOptionsTableTests`: the shipped file parses with ids 0 / 1.
+    - `CharacterCreateScreenTests`: a Light account sees only Light's races and no faction row (AC-03); a null faction gives AC-27's state.
+    - `CharacterCreatePacketTests`: AC-17 with `Faction = 0`.
+    - `CharacterCreateFlowTests`: with the fake's `Faction = Fury`, the create frame carries `Faction == 1` (AC-07).
+  - **Covers:** FR-02, FR-04, D-13, AC-03, AC-07, AC-17, AC-22, AC-27
+  - **Depends on:** TASK-17; T00018 merged (spec A-08)
+  - **Done when:** the four test files green; `ScreenPrefabTests.EveryInspectorReference_IsWired` still green
+
 ---
 
 ## 7. Phase 4 — Validation
@@ -226,7 +306,7 @@
   - **Change:** Run both suites in full. Then walk MT-01 and MT-02 from spec §12 in the Editor: every race's model appears upright, correctly scaled and centred on the stage, and a character can be created, entered and deleted without restarting Play Mode. A green suite does not substitute for MT-01 (spec §12 note, `investigation.md` §9).
   - **Test:** The suites themselves, plus the recorded MT-01 / MT-02 outcome
   - **Covers:** AC-05, AC-06, AC-20, AC-21, AC-26, SC-07
-  - **Depends on:** TASK-14
+  - **Depends on:** TASK-14, TASK-17, TASK-18, TASK-19, TASK-20 (rev 2 / rev 3: the suites and MT-01 / MT-02 run on the ported UI, after the faction step is removed)
   - **Done when:** `-testPlatform EditMode` and `-testPlatform PlayMode` both report 100% pass with 0 new project-script warnings, and MT-01 and MT-02 are recorded as passed with what was seen
 
 - [x] **TASK-16 — Version bump and changelog**
@@ -243,18 +323,18 @@
 
 | AC | Exercised By | Command / Steps | Task |
 | --- | --- | --- | --- |
-| AC-01 | Automated | PlayMode — `LoginFlowTests.EmptyCharacterList_*` | TASK-12 |
-| AC-02 | Automated | PlayMode — `LoginFlowTests` populated-list case | TASK-12 |
-| AC-03 | Automated | EditMode — `CharacterOptionsTableTests` faction filter | TASK-03 |
+| AC-01 | Automated | PlayMode — `LoginFlowTests.EmptyCharacterList_*` | TASK-19 (rev 2; was TASK-12) |
+| AC-02 | Automated | PlayMode — `LoginFlowTests` populated-list case | TASK-19 (rev 2; was TASK-12) |
+| AC-03 | Automated | EditMode — `CharacterOptionsTableTests` faction filter · `CharacterCreateScreenTests` account-faction case (rev 3) | TASK-03, TASK-20 |
 | AC-04 | Automated | EditMode — `CharacterOptionsTableTests` class filter | TASK-03 |
 | AC-05 | Automated | PlayMode — `CharacterPreviewStageTests` prefab identity | TASK-08 |
 | AC-06 | Automated | PlayMode — `CharacterPreviewStageTests` 20-switch case | TASK-08 |
-| AC-07 | Automated | PlayMode — `CharacterCreateFlowTests` frame assertion | TASK-14 |
+| AC-07 | Automated | PlayMode — `CharacterCreateFlowTests` frame assertion (`Faction == 1` from the account, rev 3) | TASK-14, TASK-20 |
 | AC-08 | Automated | PlayMode — `CharacterCreateFlowTests` refresh-from-server case | TASK-14 |
 | AC-09 | Automated | PlayMode — `CharacterCreateFlowTests` `SlotFull` case | TASK-14 |
-| AC-10 | Automated | PlayMode — `CharacterCreateFlowTests` delete modal case | TASK-14 |
-| AC-11 | Automated | PlayMode — `CharacterCreateFlowTests` case-sensitivity case | TASK-14 |
-| AC-12 | Automated | PlayMode — `CharacterCreateFlowTests` delete round trip | TASK-14 |
+| AC-10 | Automated | PlayMode — `DeleteCharacterPopupTests` open case · `CharacterCreateFlowTests` delete modal case | TASK-18, TASK-19 (rev 2; was TASK-14) |
+| AC-11 | Automated | PlayMode — `DeleteCharacterPopupTests` case-sensitivity case · `CharacterCreateFlowTests` | TASK-18 (rev 2), TASK-14 |
+| AC-12 | Automated | PlayMode — `CharacterCreateFlowTests` delete round trip | TASK-19 (rev 2; was TASK-14) |
 | AC-13 | Automated | EditMode — `CharacterCreateScreenTests` short-name case | TASK-10 |
 | AC-14 | Automated | EditMode — `CharacterCreateScreenTests` invalid-character and truncation cases | TASK-10 |
 | AC-15 | Automated | PlayMode — `CharacterCreateFlowTests` `NameTaken` case | TASK-14 |
@@ -269,6 +349,7 @@
 | AC-24 | Automated | EditMode — `CharacterCreatePacketTests` undefined code; `CharacterCreateScreenTests` message mapping | TASK-04, TASK-10 |
 | AC-25 | Automated | EditMode — `CharacterOptionsTableTests` missing-resource case | TASK-03 |
 | AC-26 | Automated | Both suites in full | TASK-15 |
+| AC-27 | Automated | EditMode — `CharacterCreateScreenTests` unknown-faction case | TASK-20 |
 
 ---
 
@@ -276,6 +357,7 @@
 
 | Order | Command / Action | When | Rollback |
 | --- | --- | --- | --- |
+| 0 | Rev 2 / rev 3. Once T00005's editor-first refactor, T00017 and T00018 are merged into `main`, merge `main` into `T00007`. `opcodes.json` and `OpcodeNames.All` then hold both tickets' entries (775 – 778 and 779 – 782): keep both. **Conflicts:** take `main`'s `CharacterSelectScreen.cs`, `CharacterSelectionUI.prefab` and `LoginFlowTests.cs`, because TASK-18 / TASK-19 redo TASK-12 / TASK-13's `ScreenUi` work. Keep `T00007`'s `CharacterCreateScreen.cs` for TASK-17 to port. Recompute `bundleVersion` and `CHANGELOG.md` from the new base (`conditional/versioning.md`). The project does not compile between this merge and TASK-17 | Before TASK-17 | `git merge --abort` before committing; `git revert -m 1 <merge>` after |
 | 1 | In Unity: **File → Build Settings** → add `Assets/Scenes/CharacterCreate.unity` to Scenes In Build | After TASK-11 | Remove the scene from the list |
 | 2 | `Unity.exe -runTests -projectPath shaiya-mobile -testPlatform EditMode` | After TASK-15 | N/A — read-only |
 | 3 | `Unity.exe -runTests -projectPath shaiya-mobile -testPlatform PlayMode` | After TASK-15 | N/A — read-only |
@@ -289,3 +371,5 @@
 | Revision | Date | Spec Version | Change | Tasks Affected |
 | --- | --- | --- | --- | --- |
 | 1 | 2026-11-01 | 1.0 | Created plan | All |
+| 2 | 2026-11-04 | 1.1 | Spec v1.1 (D-11, D-12): entry points move to T00017's action row; the `ScreenUi` UI is ported to authored prefabs. Appended TASK-17 – TASK-19; TASK-15 now depends on them; §1, §2, §3, §8 and §9 step 0 updated. Ticked TASK-09, TASK-12 and TASK-13 stay as built on `origin/T00007`, and their UI is superseded by the new tasks | TASK-15, TASK-17, TASK-18, TASK-19 |
+| 3 | 2026-11-04 | 1.2 | Spec v1.2 (D-13): the faction step leaves creation; the account's faction (T00018) filters races; faction ids become 0 / 1. Appended TASK-20; TASK-15 now depends on it; §3, §8 (AC-03, AC-07, AC-27) and §9 step 0 updated. Ticked TASK-02, TASK-03 and TASK-09 stay as built; TASK-20 supersedes their faction step | TASK-15, TASK-20 |

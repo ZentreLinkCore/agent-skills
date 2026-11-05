@@ -9,7 +9,7 @@
 | Branch | `T00005` |
 | Spec | [spec.md](./spec.md) — version **1.2**, status **Done** |
 | Plan | [plan.md](./plan.md) — revision **4**, status **Done** (26 ticked, 2 retired) |
-| Last Updated | 2026-11-01 by `/webkit-specify` (ticket closed) |
+| Last Updated | 2026-11-04 by `/webkit-fix` (T00019's server-list fix applied on this branch) |
 
 ---
 
@@ -17,17 +17,17 @@
 
 | Stage | File | Last Run | Result |
 | --- | --- | --- | --- |
-| Specify | spec.md · plan.md | 2026-11-01 | Spec **v1.2 Done** · plan rev **4 Done** — 26 ticked, TASK-24/25 retired |
+| Specify | spec.md · plan.md | 2026-11-04 | Spec **v1.2 Done** (Minor 2026-11-04: D-16, screens are Editor-authored prefabs) · plan rev **4 Done**, unaffected — 26 ticked, TASK-24/25 retired |
 | Implement | plan.md | 2026-11-01 | **26/26 buildable tasks** · TASK-27/28 (FR-09) done · TASK-24/25 retired — never attempted, no iOS module and no elevated shell |
 | Verify | [verify.md](./verify.md) | 2026-11-01 | **v4 full** — ✅ **PASS** (1 AC pending manual check) · **36/37 AC met** · 0 findings open · **READY FOR MERGE** |
 | Code review | [code-review.md](./code-review.md) | 2026-11-01 | v1.1 — ✅ **APPROVED** (after fix pass v1.1) · all 10 findings closed |
 | Design review | [design-review.md](./design-review.md) | 2026-11-01 | v1.1 — ✅ **APPROVED** (after fix pass v1.1) · all 3 findings closed |
 | Investigation | [investigation.md](./investigation.md) | 2026-11-01 | v1.1 — ⚠ PROBABLE ROOT CAUSE · prefab/TMP churn split into two mechanisms; A proven and prepared, **awaiting one commit by the user** |
-| Fix | verify.md · code-review.md · investigation.md | 2026-11-01 | v1 #1–#13 · code-review #1–#10 · v2 #1/#3 + Improvements #3–#6 · **v3 #4 fixed** · investigation §7 step 1 prepared, not committed |
+| Fix | verify.md · code-review.md · investigation.md · T00016 / T00019 reports | 2026-11-04 | v1 #1–#13 · code-review #1–#10 · v2 #1/#3 + Improvements #3–#6 · v3 #4 fixed · investigation §7 step 1 prepared, not committed · **T00016 Remember Me and T00019 server list fixed on this branch, uncommitted** |
 
 **Done:** **TICKET CLOSED** — 26 tasks ticked, 2 retired · verify v4 ✅ PASS · code-review ✅ APPROVED · design-review ✅ APPROVED · every finding across all four reports closed · EditMode **184/184**, PlayMode **101/101** (285 tests, 0 failures) · branch pushed, 3 commits · 13/13 verify v1 · 10/10 code-review · **verify v2: 2 of 3 findings closed, 4 of 6 improvements fixed** · EditMode **183/183**, PlayMode **99/99**
 
-**Next step:** open the merge request — branch `T00005` is pushed (`gh` is not installed here). The seven manual checks (MT-01 to MT-07) remain outstanding and are tracked in `verify.md` §6; run them when an iOS device, a phone and an elevated shell are available.
+**Next step:** `/webkit-code-review T00005` — the branch now carries the editor-first refactor (`refactor.md` v1) and the T00017 roster column (`bfd5445`), which no review has seen; the merge request follows it. The seven manual checks (MT-01 to MT-07) remain outstanding in `verify.md` §6.
 
 > **Ticket closed 2026-11-01.** All five closing conditions hold: verify v4 ✅ PASS (full run), no CRITICAL/HIGH open in any report, every task ticked **or retired**, no Open Questions, and spec Status `Approved` → `Done`. **TASK-24 and TASK-25 were retired, not completed** — neither was ever attempted, because this machine had no iOS build module and no administrator shell. Their seven manual scenarios (MT-01 to MT-07) remain outstanding and are tracked in [verify.md](./verify.md) §6 Manual Verification. **AC-10 remains UNVERIFIED** until MT-04 runs. No follow-up ticket was opened: the next free number is reserved by the ROADMAP for Combat / World Scene.
 
@@ -145,6 +145,14 @@ All three come from work sitting **uncommitted** in the working tree on top of `
 
 **No Open Question remains.** All six were resolved on 2026-10-31 into spec D-08 to D-13, and every BLOCKED marker is gone. 26 of 26 tasks are executable.
 
+- **Committed and pushed 2026-11-04** to `origin/T00005` (`f761ae6..0035090`):
+  - `6bf6a65` chore(unity): TMP fallback asset;
+  - `2431807` chore(unity): device simulator definitions;
+  - `197d7ee` feat(ui): redesign art;
+  - `bfd5445` refactor(ui): editor-first screens + Remember Me + server-list fixes + T00017 roster column; Login and CharacterSelect ticked in the scene list.
+  - `0035090` fix(ui): keep the owner's Character Select removals (Back deleted; blank rank badge, Name and Title), which the roster setup had undone.
+  `shaiya-mobile.slnx` (IDE project order) was left uncommitted. The Editor session's `LoginScreen.prefab` (13:19) and `CharacterSlot.prefab` (13:21) edits went in with `bfd5445`: the second was re-authored by T00017 TASK-12, the first was not reviewed separately.
+
 - **Upstream tickets have landed** â€” corrected 2026-10-31. T00002 is **21/21 Done** and T00003 is **28/28, plan Done**; both are merged to `main`, and `Assets/Scripts/UI/State/IPlayerStateProvider.cs` exists. A-01 and A-02 said "Draft, 0 tasks", stale since 2026-10-25. **T00005 has no blocking upstream dependency.**
 - **Three wire facts are still unobserved**, by design rather than by blockage: the framing widths, the opcode values and the cipher. D-09 puts the first two in `NetworkConfig.Framing` and `Assets/Resources/Network/opcodes.json`, and D-10 keeps credentials off the wire under the pass-through cipher unless the host is loopback. A capture later edits data, not code â€” no spec version, no plan revision.
 - **Before TASK-25 only:** restore the seven `Database/*.bak` files and start the six services (D-13). This gates MT-01 and nothing else.
@@ -159,6 +167,13 @@ All three come from work sitting **uncommitted** in the working tree on top of `
 
 ## 5. Activity Log
 
+- 2026-11-04 · `/webkit-fix T00019 --investigation`, applied on this branch at the owner's request (no new branch) · **Server selection restored.**
+  - **Cause:** an interactive Editor save at 13:39 had removed five parts of the `CharacterSelectionUI` instance in `CharacterSelect.unity` (`StatusPanel`, `RosterSlots`, `CharacterPreview`, `BackBtn`, `CharacterInformation`). `ShowServers` threw at `CharacterSelectScreen.cs:113` before listing any server.
+  - **Fix:** the removals were reverted; the scene's other overrides were kept.
+  - **New tests:** `ScreenPrefabTests.TheScene_RemovesNothingFromItsScreenPrefab` (EditMode, both scenes) and server-list asserts in `ScreenPrefabRuntimeTests.TheCharacterSelectScene_SwitchesItsAuthoredBackdrop`. Both failed first.
+  - **Suites:** EditMode **258/258**; PlayMode **105/108**, the same three failures as before the fix (`HudAllocationTests.AC18_*`, `ScreenTouchTargetTests.CharacterSelectScreen_*` / `LoginScreen_*`).
+  - **Records:** spec §14 gains the "a scene never removes parts of its screen prefab" rule and the T00016 rule, plus a §16 Minor row. No version bump: unshipped. Uncommitted
+- 2026-11-04 · `/webkit-specify T00005` · **Minor, spec stays v1.2 Done.** The spec is aligned with the 2026-11-04 `/webkit-refactor` run (`refactor.md` v1), which moved the Login and Character Select layout out of code into Editor-authored prefabs. **D-16** records that decision. §8 Frontend now lists the prefabs and view components. §14 gains a UI architecture rule (screens bind authored prefabs and build no UI; the runtime instantiates only server rows, character slots and the scene-change overlay) and §2.B among the conventions; the superseded half of code-review v1 #5 ("screens build their UI at runtime only") is struck, not deleted. §4 Not Included names the brief's new-behavior items (toast, 3D environment and spawn points, server selection in the Login scene, Remember Me persistence). Plan rev 4 unaffected: no task added, ticked or edited. **Not decided here:** `refactor.md` §5's two first-visit differences, which the spec describes neither way; they await the owner's confirmation · spec v1.2 Done, plan rev 4 Done
 - 2026-11-01 · `/webkit-specify T00005` · **TICKET CLOSED.** TASK-24 and TASK-25 retired (plan rev 3 → 4, struck through rather than deleted), then spec Status Approved → Done and Plan Status → Done. The two tasks were **never attempted**: an iOS IL2CPP device build needs a build module this machine does not have, and the live-server stack needs an elevated shell this session did not have. They were retired as a scope decision by the owner, not ticked — AC-10 stays UNVERIFIED, and the seven manual scenarios stay tracked in verify.md §6. **No follow-up ticket was allocated**: I first opened T00008 and the owner corrected me — `ROADMAP.md:32` reserves it for Combat / World Scene. The folder was removed and every reference stripped; ticket numbers here are reserved in the ROADMAP ahead of their folders, so a disk scan alone is not enough to allocate one. Closing conditions re-checked and all five hold
 - 2026-11-01 · `/webkit-specify T00005` · **Spec Status In Review → Approved** on the owner's instruction (§16 Minor row; Specification Version unchanged at 1.2). v1.2 had been In Review since its Major change added FR-09. No requirement, acceptance criterion or decision changed; `plan.md` untouched, because a Status flip affects no task. Four of the five ticket-closing conditions now hold — only TASK-24 and TASK-25 remain, and both need hardware
 - 2026-11-01 · `/webkit-fix T00005 --design-review` (incl. MEDIUM) · **All 3 findings fixed · design-review.md → ✅ APPROVED (after fix pass v1.1).** **#1:** both screens re-laid out through `CanvasMetrics.Dp()` — gear/inputs/Exit/Back/server rows at 48 dp, primary actions at 56 dp, neighbours 30 units (11.4 dp) apart, login card 560×580 → 600×880, server modal → 620×790, badge and gear moved to the left margin because a full-height card would otherwise clip the canvas. **#2:** the character-select status label now sits on a `LoginScrim` panel at **19.45:1** instead of 2.04:1 on bare art. **#3:** 11 named `CardPalette` login tokens; inline literals 69 → 47; the three dark surfaces opted into `CardPaletteContrastTests` while `LoginAccent` was deliberately left out (it carries a dark label, not white). New `ScreenTouchTargetTests` walks every `Selectable` the screens build and asserts both the size and the gap rule; it **failed first**, reproducing the review's dp figures exactly. EditMode **184/184**, PlayMode 99 → **101/101**. **Modern Enhancement Ideas were NOT applied** — the rule marks them never-applied; Ideas #2 and #3 are new behaviour for `/webkit-specify`, and Idea #1's substance landed only because protocol §6 required a regression test. Three self-corrections to the test along the way (world-vs-canvas units, modal interaction boundary, a `LoadScene` self-destruct); the 48 dp and 8 dp thresholds were never touched. No version bump — unshipped branch work · spec §14 +2 rules, §16 Minor row
