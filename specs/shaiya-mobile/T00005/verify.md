@@ -5,17 +5,26 @@
 | Field | Value |
 | --- | --- |
 | Ticket | T00005 (shaiya-mobile) |
-| Branch | `T00005` (base `902516d`, 1 commit `8079acb`, 142 files committed + 19 uncommitted working-tree entries, all of them T00005's own) |
-| Specification File | [spec.md](./spec.md) — version 1.2, status **In Review** |
-| Verification Date | 2026-11-01 |
-| Verification Run | v4 — full run, the merge gate. Supersedes the scoped v3/v3.1: AC-01–AC-29, AC-31 and AC-32 were last graded in v2.1 and are re-graded here against the current code, including the twice-changed `LoginClient.cs` guard |
+| Branch | `T00005` (base `c8182c3` on `origin/main`, where T00005's network client merged as 0.6.0 in PR #8; 12 commits `84a4bdb`…`997e30f` plus the uncommitted working tree; 327 files changed, `.meta` excluded) |
+| Specification File | [spec.md](./spec.md) — version 1.3, status **In Review** (the owner confirmed it for the 2026-11-06 implement run; the document was not flipped) |
+| Verification Date | 2026-11-06 |
+| Verification Run | v5.2 — fix pass 2026-11-06 by /webkit-fix: Finding #7 already resolved by the §14 amendment; not re-reviewed. (v5.1: Findings #5 and #6 fixed. v5: full run against spec v1.3, every AC, FR, flow, edge case and §13 rule re-graded) |
 
 **Implementation Scope**
 
-- **Frontend:** `Assets/Scripts/UI/Screens/{LoginScreen,CharacterSelectScreen,NetworkSessionManager,ScreenUi,AssemblyInfo}.cs`, `UI.Screens.asmdef`, `Assets/Scenes/{Login,CharacterSelect}.unity`, `Assets/Resources/UI/Login/*.png` (18 files).
-- **Backend:** `Assets/Scripts/Network/` — `AsyncSocketClient`, `MainThreadDispatcher`, `PacketReader`, `PacketWriter`, `PacketSerializer`, `IPacketCipher`, `OpcodeTable`, `NetworkConfig` (+ `BuildMode`), `SessionStore`, `PlatformSecureStorage`, `ReconnectPolicy`, `LoginClient`, `GameClient`, `State/{PlayerState,WorldState,ServerPlayerStateProvider}.cs`, `Network.asmdef`, `Assets/Plugins/iOS/ShaiyaKeychain.m`.
-- **Database:** None — the client never connects to MSSQL (§8 Database). Verified: no migration, no connection string, no SQL anywhere under `Assets/Scripts/`.
-- **Other:** `Assets/Resources/Network/opcodes.json`; `Assets/Tests/Shared/` + 15 test files under `Assets/Tests/{EditMode,PlayMode}/Network/`; `CHANGELOG.md`; `ProjectSettings/{EditorBuildSettings,ProjectSettings}.asset`. One deliberate non-T00005 entry: the TMP fallback asset upgrade awaiting its own commit ([investigation.md](./investigation.md) §9).
+- **Frontend:**
+  - `Assets/Scripts/UI/Screens/`: 23 files, including the editor-first `LoginScreen`, `CharacterSelectScreen` and `NetworkSessionManager`, and the new `ServerConfigPopup`, `TextEntryPopup`, `NameColorPopup`, `RosterFields`, `MapNameTable`, `CharacterSidePanelView`, `CharacterDaisPreview`, `WeaponMount` and `WeaponModelTable`.
+  - `Assets/Scripts/UI/{CardPalette,CathedralAtmosphereEffect,FitHeightToParent}.cs` and `UI/State/CharacterProfile.cs`.
+  - 15 new prefabs under `Assets/Prefabs/UI/{Common,Login,CharacterSelect}/`, and **8 modified T00003 prefabs** (Finding #5).
+  - Scenes `Login.unity` and `CharacterSelect.unity`; 20 sprites under `Assets/UI/Screens/`; 134 PNGs under `Assets/Resources/UI/`.
+- **Backend:** `Assets/Scripts/Network/{PacketSerializer,GameClient,OpcodeTable}.cs` and `Assets/Resources/Network/opcodes.json` (FR-10, FR-11). Every other `Network/` file is unchanged since the base.
+- **Database:** None in the client. No SQL or connection string exists under `Assets/Scripts/`. `tools/DevServer/` reads the local `shaiya-mssql` database in its own process, read-only (D-18).
+- **Other:**
+  - Tests: 30 files under `Assets/Tests/`.
+  - `Assets/Editor/AssetPipeline/` (7) and `Assets/Scripts/Formats/` (3).
+  - `ProjectSettings/` (6) and `Packages/manifest.json`, `packages-lock.json`.
+  - `tools/`: DevServer (2), `asset-extractor` (1), `data-extractor` (1), and an untracked `unity-mcp-server.sh`.
+  - `tests/DataBridge.Tests/DataParityTests.cs`, and `CHANGELOG.md` (0.7.0).
 
 ---
 
@@ -23,11 +32,21 @@
 
 ### Overall Status
 
-✅ PASS (1 AC pending manual check)
+✅ PASS (1 AC pending manual check) (after fix pass v5.2)
 
 ### Summary
 
-The implementation matches spec v1.2. All nine functional requirements have enforcement at a cited `file:line`, all seven edge cases have real handling, every §13 security rule holds, and 36 of 37 acceptance criteria are met by tests reproduced in this run — **EditMode 184/184, PlayMode 99/99, 283 tests, 0 failures**. AC-10 remains the single UNVERIFIED criterion: its device half needs an IL2CPP build that this machine cannot produce. All four findings from earlier runs were re-tested from scratch rather than trusted, and all four hold. No new finding of any severity.
+Fix pass v5.2 (2026-11-06): Finding #7 was found already resolved by /webkit-fix. §14 now carries the owner's exception for the work it named, and the branch matches that list. No BLOCKER or REQUIRED FIX remains open.
+
+Fix pass v5.1 (2026-11-06): Findings #5 and #6 were fixed by /webkit-fix and confirmed by their own scenarios: a regression test that failed before and passes now, and an empty diff against the base. Finding #7 stays open by the owner's decision, pending a `/webkit-specify` amendment of §14.
+
+Spec v1.3's behaviour is fully implemented. All eleven FRs, five flows, ten edge cases and every §13 rule have enforcement at a cited `file:line`. 44 of 45 acceptance criteria are met by tests reproduced in this run (EditMode **402/402**, PlayMode **115/115**, 0 failures). AC-10 stays UNVERIFIED on its IL2CPP device half.
+
+Three REQUIRED FIX findings come from what else the branch carries, not from the feature, and each breaks a rule written into spec §14:
+
+- **Finding #5:** eight T00003 prefabs were rewritten by a builder re-run. This is v2's Finding #3 regressed, and four of the eight carry real changes.
+- **Finding #6:** two `tools/` projects were edited against §14's do-not-change list. One edit hardcodes a database password.
+- **Finding #7:** other tickets' work and unrelated packages ride on this branch, against verify v1 #13's rule.
 
 ---
 
@@ -35,166 +54,154 @@ The implementation matches spec v1.2. All nine functional requirements have enfo
 
 | Specification Area | Status | Notes |
 | --- | --- | --- |
-| Scope | PASS | Every §4 Included component exists at its §8 path (all 15 `Network/` files checked individually). Nothing in Not Included was built: a negative grep for Item Mall purchase, combat/entity sync, chat, party, guild, trade, mail, gateway, registration and password reset returns nothing. |
-| User Flow | PASS | Flow 1 steps 1–5 and all six failure paths; Flow 2's two steps plus unknown-opcode and oversize-frame paths; Flow 3's three steps and three failure paths; Flow 4's five steps and three failure paths. Each is covered by a PlayMode test (`LoginFlowTests`, `ReconnectTests`, `StateBridgeTests`, `HostModalTests`), all green. |
-| Functional Requirements | PASS | FR-01 `AsyncSocketClient.cs:291` (dispose-once via `Interlocked.Exchange`) · FR-02 `PacketReader.cs:74` · FR-03 zero reflection/emit/LINQ under `Network/` (negative grep + `PacketSerializerTests` static scan) · FR-04 `IPacketCipher.cs:37` · FR-05 all three rejection messages in `LoginClient`/`GameClient` · FR-06 `SessionStore` has no password API · FR-07 `ReconnectPolicy.cs:13-14` · FR-08 `ServerPlayerStateProvider.cs:29` · FR-09 `NetworkConfig.cs:132`. |
-| Non-functional Requirements | PASS | NFR-01 (no plaintext credential path; bounds-checked lengths) · NFR-02 (`Int32BitsToSingle` at `PacketSerializer.cs:138`; 0.5 ms drain budget at `AsyncSocketClient.cs:26`, both proven by `ReceiveAllocationTests` at zero tolerance and `DrainBudgetTests`) · NFR-03 (`FramingDescriptor`, 65,535 cap) · NFR-04 (opcodes in one JSON, cipher behind one interface, host/ports in `NetworkConfig`) · NFR-05 (`GameClient.cs:224`). |
-| Technical Design | PASS | All 15 §8 `Network/` components, both scenes, both screens and `FakeShaiyaServer` exist at their specified paths. The Reused row holds: `Assets/Scripts/UI/State/IPlayerStateProvider.cs` is implemented, not copied. Both new scenes are registered in `EditorBuildSettings`. |
-| Acceptance Criteria | PASS | **36/37 met.** Only AC-10 is UNVERIFIED — its IL2CPP device half (§6 MT-04); its static half is proven. Manual device checks remain for AC-18/AC-19 (MT-05) and AC-33/AC-36/AC-37 (MT-06, MT-07), but each of those has passing automated coverage per §12. |
-| Edge Cases | PASS | EC-01 `PacketReader.cs:8` + `IPacketCipher.cs:39` · EC-02 `LoginClient.cs:140` + `CharacterSelectScreen.cs:22,185` · EC-03 `GameClient.cs:22,273` + `LoginScreen.cs:184` · EC-04 `GameClient.cs:19,92` + `AsyncSocketClient.cs:85` · EC-05 `GameClient.cs:277,282` · EC-06 `NetworkConfig.cs:112` → `LoginScreen.cs:265` · EC-07 `NetworkConfig.cs:102` → `NetworkSessionManager.cs:101`. |
-| Security Requirements | PASS | Every §13 rule re-checked this run; see §4. |
+| Scope | PASS (fixed: Finding #6; resolved: Finding #7) | Every §4 Included item exists, the v1.3 additions included: `CharacterListEntry` fields at `PacketSerializer.cs:21-57`, the edit exchanges at `GameClient.cs:154-178`, and `tools/DevServer/dev_server.py`. Nothing in Not Included was built: a negative grep finds no Item Mall purchase, combat or entity sync, chat, party, guild, trade, mail, gateway, registration or password reset. The branch also carries out-of-scope work (Finding #7, open by the owner's decision). The `tools/` changes §14 forbids were restored (Finding #6, fixed in v5.1). |
+| User Flow | PASS | **Flow 1:** steps 1–5 and all six failure paths (`LoginFlowTests`, green). **Flow 2** (`StateBridgeTests`) and **Flow 3** (`ReconnectTests`, `SessionManagerWiringTests`). **Flow 4** (`HostModalTests`, `HostOverrideTests`). **Flow 5**, new: step 1 opens "CHANGE NAME" prefilled and limited to 30 (`CharacterSelectScreen.cs:482`); steps 2–3 at `:485-489`; step 4 at `:497-504`; step 5 at `:514-522`; the three failure paths at `:526-558` and `TextEntryPopup.ConfirmAsync`, proven end to end by `ARefusedEdit_LeavesTheCharacterUnchanged_AndThePopupOpen`. The header buttons are wired at `:318` → `:462-467`. |
+| Functional Requirements | PASS | FR-01 `AsyncSocketClient.cs:291` (`Interlocked.Exchange` dispose-once) · FR-02 `PacketReader.cs:74` · FR-03 no reflection, emit or LINQ on the path (`SerialisationPath_ReferencesNoReflectionEmitOrLinq`; the only `GetType()` in `Network/` is a log line in a catch, `GameClient.cs:125`) · FR-04 `IPacketCipher.cs:37-39` · FR-05 the three rejection messages (`GameClient.cs:19-22`, `LoginClient.cs` `LoginMessages`) · FR-06 `SessionStore` has no password API · FR-07 `ReconnectPolicy.cs:13-14`, `GameClient.cs:300-322` · FR-08 `ServerPlayerStateProvider.cs:29` · FR-09 `NetworkConfig.cs:132` · **FR-10** layout and sentinels at `PacketSerializer.cs:23-56, 271-272, 349-353`, with the "not known, never displayed" rule at `RosterFields.cs:24-27` and `CharacterDaisPreview.cs:82-88` (unknown race → dais hidden) · **FR-11** `GameClient.cs:154-178` (`Unreachable` at `:177`, via `SendAndWait` `:192-214`), validation and messages at `CharacterSelectScreen.cs:526-558`, display changed only on `Ok` (`:486-489, 501-504, 519-522`). |
+| Non-functional Requirements | PASS | NFR-01 · NFR-02: `Int32BitsToSingle` at `PacketSerializer.cs:209`; drain budget 0.5 ms at `AsyncSocketClient.cs:26` (`ReceiveAllocationTests`, `DrainBudgetTests` green) · NFR-03 (65,535 cap, `PacketReader.cs:74`) · NFR-04 (opcodes in one JSON, now 19 entries, all provisional) · NFR-05 (`GameClient.cs:251-254`). |
+| Technical Design | PASS (fixed: Finding #5) | Every §8 component exists at its path, including the v1.3 rows (`CharacterEditResult`, the edit packets, `EmbeddedDemoServer` extended inside `#if UNITY_EDITOR` at `NetworkSessionManager.cs:175-384`, the dev server). Both wire layouts match §8 field by field: entry `u32 · 32-byte ASCII · u8 · u8 u8 u16 u32 u32 u8 u8 u8` = 52 bytes; edits `u32 + 32-byte ASCII` / `u32 + u32` → `u8`. **FAIL:** §8's `StatusHud` row ("Reused — unchanged by this ticket") does not hold (Finding #5). |
+| Acceptance Criteria | PASS | **44/45 met.** UNVERIFIED: AC-10, the IL2CPP device half (§6, MT-04); its static half is proven. Each of the remaining 44 has a passing test in this run. AC-33's badge clause passes by reading the code, not by a test (Improvement #8). Manual halves remain for AC-18/19 (MT-05), AC-33/36/37 (MT-06, MT-07) and AC-39/44 (MT-08), each with automated coverage. |
+| Edge Cases | PASS | EC-01 to EC-07 as v4, at current lines. **EC-08:** sentinel → placeholder (`RosterFields.cs:24-27`; `Fill_LeavesWhatTheEntryDoesNotCarryToThePlaceholder`; `AnUnknownRace_HidesTheDais(255)`). **EC-09:** the popups refuse re-entry (`TextEntryPopup.ConfirmAsync`, `NameColorPopup.cs:103-113`) and `SendAndWait` refuses a second exchange (`GameClient.cs:203`). **EC-10:** exact messages, nothing changed on screen (the new PlayMode test; the dev server answers 3 = NotAllowed, probe below). |
+| Security Requirements | PASS (fixed: Finding #6) | Every §13 client rule holds (§4). `tools/data-extractor/Program.cs`, with its hardcoded database password, is restored to the base (Finding #6). |
 
 ---
 
 ## 3. Findings
 
-**No new finding of any severity.** All four findings below were closed in earlier runs; this full run re-tested each
-from scratch rather than trusting its `✅ FIXED` line, and all four hold:
+**Earlier findings, re-tested from scratch rather than trusted:**
 
-| Finding | Re-test in run v4 | Result |
+| Finding | Re-test in run v5 | Result |
 | --- | --- | --- |
-| #1 — `UI.Screens` did not compile | Both suites built and ran (283 tests); `Tests.EditMode` and `Tests.PlayMode` both reference `UI.Screens`, so neither could run if it were broken | Holds |
-| #2 — unspecified host override | `grep -rn 'Config\.Host\s*=\s*"[0-9]' Assets/Scripts/` → nothing; `CompositionRoot_AssignsNoHardcodedHostAddress` green; the feature is authorised by spec v1.2 §4/§8/FR-09 | Holds |
-| #3 — prefab `fileID` churn | `git status --short -- Assets/Prefabs Assets/Scenes/Bootstrap.unity` → empty, after ten Unity runs across this session | Holds |
-| #4 — widening not compiled out | `NetworkConfig.cs:132` carries `#if DEVELOPMENT_BUILD || UNITY_EDITOR`; neither `Debug.isDebugBuild` nor `Application.isEditor` appears in `BuildMode`; `BuildMode_IsCompiledOut_NotDecidedAtRuntime` green | Holds |
-
+| #1 (v2) — `UI.Screens` did not compile | Both suites built and ran in this run (517 tests), and both test assemblies reference `UI.Screens` | Holds |
+| #2 (v2) — hardcoded host | `grep -rn 'Config\.Host\s*=\s*"[0-9]' Assets/Scripts/` → nothing; `NetworkConfigTests` green | Holds |
+| #3 (v2) — prefab `fileID` churn in eight T00003 prefabs | `git diff c8182c3 -- Assets/Prefabs/UI/{Cards,Hud}/… CombatActionWheel HUDCanvas VirtualJoystick` → all eight differ again | **Does not hold → Finding #5** |
+| #4 (v3) — host-override widening not compiled out | `NetworkConfig.cs:132` `#if DEVELOPMENT_BUILD \|\| UNITY_EDITOR`; `HostOverrideTests` green | Holds |
 
 ### BLOCKER
 
-#### Finding #1
-
-- **Category:** BLOCKER
-- **Location:** `shaiya-mobile/Assets/Scripts/UI/Screens/LoginScreen.cs:72, 193, 194, 217, 219, 222`
-- **Specification Reference:** §6 FR-05 Login and character select flow; §10 Acceptance Criteria — AC-13, AC-14, AC-15, AC-16, AC-17, AC-30, AC-31
-- **Problem:** `LoginScreen` reads a field named `_sessionManager` in six statements (nine references). No such field, property or local is declared anywhere in the class, the file, or the project — the class is `public sealed class LoginScreen : MonoBehaviour` at line 15, not `partial`, and `grep -rn "_sessionManager" Assets/Scripts/` returns only these six use sites and no declaration. The `UI.Screens` assembly therefore fails to compile, and with it the login screen, the character-select screen, the composition root, and every PlayMode test.
-- **Expected Behavior:** FR-05 requires `LoginScreen` to bind the login form to `LoginClient` and `CharacterSelectScreen` to bind the server and character lists to `GameClient`; AC-13 to AC-17 each require that flow to run against the fake server.
-- **Actual Behavior:** Compiled this run with the project's own Roslyn invocation — `dotnet csc.dll @Library/Bee/artifacts/1900b0aE.dag/UI.Screens.rsp` (481 lines, the exact reference set Unity uses) — producing nine errors:
-  `LoginScreen.cs(72,30): error CS0103: The name '_sessionManager' does not exist in the current context`, repeated at `(72,56)`, `(193,34)`, `(193,60)`, `(194,31)`, `(194,57)`, `(217,25)`, `(219,25)`, `(222,29)`.
-  `Library/ScriptAssemblies/UI.Screens.dll` is stale: built `2026-11-01 15:51:10`, while `LoginScreen.cs` was last written `2026-11-01 16:11:59`. The same Roslyn invocation on `Network.rsp`, `Tests.Shared.rsp` and `Tests.EditMode.rsp` produces **zero** errors, so the defect is confined to this one file. `Tests.PlayMode.rsp:445` carries `-r:".../UI.Screens.ref.dll"`, so the whole PlayMode suite fails to build as a consequence.
-- **Impact:** The feature does not run at all. A player build cannot be produced; the Login and CharacterSelect scenes have no working component; AC-13 to AC-17, AC-30 and AC-31 cannot pass; and the 94-test PlayMode suite that proves AC-01 to AC-03 and AC-21 to AC-28 cannot be compiled, let alone run. Every manual scenario (MT-01 to MT-05) is blocked behind it.
-- **Required Action:** In `Assets/Scripts/UI/Screens/LoginScreen.cs`, declare the field the six sites expect and populate it. Add `private NetworkSessionManager? _sessionManager;` beside `_client` and `_session` (line 17-19), and assign it in `Start()` where the manager is already resolved — `var mgr = NetworkSessionManager.EnsureInstance(); _sessionManager = mgr;` at line 40 — and in `Initialize(...)` if that path must also reach it. Note that `BuildUi()` runs from `OnEnable()` (line 29-33), which fires **before** `Start()`, so line 72's read happens while the field is still null; the existing `_sessionManager != null ? … : "Shaiya Core"` ternaries already handle that, but the server badge will then show the fallback text rather than the host. Either resolve the manager inside `BuildUi()` instead, or re-run the badge update from `Start()`. Then recompile and re-run both suites.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: declared `_sessionManager` and `_serverBadgeText`, resolved the manager in `Start()` after `Initialize` and restated the badge through a new `RefreshServerBadge(host)` (`LoginScreen.cs:17-30, 40-46, 174-181`). The manager is deliberately **not** resolved in `BuildUi()`: `OnEnable` fires on `AddComponent`, so doing so would stand up a real `NetworkSessionManager` inside every PlayMode test that builds this screen with its own client. Test: the compile itself is the scenario — `dotnet csc.dll @Library/Bee/artifacts/1900b0aE.dag/UI.Screens.rsp` went from 9 × `error CS0103` to 0 errors, and `Tests.PlayMode` builds again. Full suites, previously impossible to run: EditMode **175/175**, PlayMode **95/95**, both 0 failed.
+None.
 
 ### REQUIRED FIX
 
-#### Finding #2
+#### Finding #5
 
 - **Category:** REQUIRED FIX
-- **Location:** `shaiya-mobile/Assets/Scripts/UI/Screens/NetworkSessionManager.cs:79-89`; `shaiya-mobile/Assets/Scripts/UI/Screens/LoginScreen.cs:75-79, 174-238`
-- **Specification Reference:** §14 Implementation Notes — Config / environment; §15 D-04; §7 NFR-04; §8 Frontend (Login scene responsibility); §4 Not Included
-- **Problem:** An unspecified server-host configuration feature was added. `NetworkSessionManager.Init()` overwrites `Config.Host` from `PlayerPrefs.GetString("Shaiya_ServerHost")` and, failing that, hardcodes `Config.Host = "192.168.1.20"` on any mobile platform whose config host is loopback. `LoginScreen` adds a gear button and a "SERVER CONNECTION" modal that writes that preference and mutates `Config.Host` and `Config.LoginPort` at runtime.
-- **Expected:** §14 Config/environment: "`NetworkConfig` holds host, ports and the framing descriptor, defaulting to `127.0.0.1`, login `30800`, game `30810`". D-04 puts the endpoint in configuration "so that discovery stays out of the source". NFR-04 requires protocol details isolated so a wire change touches one layer. §8 Frontend gives the Login scene exactly "Account and password entry, connection status" — no host editor. No FR, AC or plan task describes a player-editable host.
-- **Actual:** `NetworkSessionManager.cs:88` — `Config.Host = "192.168.1.20";` — a private LAN address compiled into the composition root, applied to **every** mobile build that ships with the default config. Two consequences follow. First, the endpoint now lives in code again, which is the exact state D-04 was written to prevent. Second, because `Cipher` is `PassThroughCipher` (`NetworkSessionManager.cs:92`) and `192.168.1.20` is not loopback, `LoginClient.cs:105-106` refuses before the socket opens and the player sees "Secure connection unavailable" — so on a real device login can never succeed, and the message names no cause. The modal at `LoginScreen.cs:212-235` lets the player type any host and reach the same dead end.
-- **Required Action:** Remove the hardcoded fallback at `NetworkSessionManager.cs:85-89` and let `Assets/Resources/Network/NetworkConfig` carry the host, per D-04. If a device-time host override is genuinely wanted, it is a requirement change and belongs in the spec first (`/webkit-specify`) — it is not an implementation detail, because §13 Transport Confidentiality and D-10 both reason about which host the client may reach. Either delete the `PlayerPrefs` path and `LoginScreen.ShowServerConfigModal` (lines 174-238) together with the gear button (lines 75-79), or stop and specify them. If they are kept in any form, the "Secure connection unavailable" path must explain that no cipher is configured, so the dead end is legible.
-- **Resolution:** ✅ FIXED — **re-tested and closed by verify run v3, 2026-11-01.** The finding had two halves. The code half was applied on 2026-11-01 (`Config.Host = "192.168.1.20"` removed; default back in the `NetworkConfig` asset per D-04 and §14), re-confirmed this run: `grep -rn 'Config\.Host\s*=\s*"[0-9]' Assets/Scripts/` returns nothing, and `NetworkConfigTests.CompositionRoot_AssignsNoHardcodedHostAddress` passes (EditMode 183/183). The spec half closed on 2026-11-01 when `/webkit-specify` raised the spec to **v1.2**, adding FR-09, Flow 4, AC-33–AC-37, EC-06, EC-07 and D-14/D-15, so the `Shaiya_ServerHost` override and the Login-screen host modal are now authorised by §4 and §8 Frontend rather than unspecified. The deviation this finding named no longer exists. Note that the mechanism §13 requires for the build gating is a **separate, still-open** issue — Finding #4.
-#### Finding #3
+- **Location:** `shaiya-mobile/Assets/Prefabs/UI/Cards/{CharacterSheetCard,ItemMallCard}.prefab`, `Assets/Prefabs/UI/{CombatActionWheel,HUDCanvas,VirtualJoystick}.prefab`, `Assets/Prefabs/UI/Hud/{QuickPotionBar,SideUtilityBar,StatusHud}.prefab`. All eight were introduced by commit `84a4bdb` ("temp fixed", 2026-11-03), which also added the `Assets/Editor/ScreenPrefabBuilder.cs` that `bfd5445` later deleted.
+- **Specification Reference:** §8 Technical Design — Frontend, `StatusHud` row ("Reused — unchanged by this ticket"); §14 Review findings — verify v1 #12 and verify v2 #3 ("generated assets that §8 marks unchanged stay reverted, and the `Assets/Editor` prefab builders are not re-run on a feature branch").
+- **Problem:** v2's Finding #3 has regressed. The same eight prefabs that fix pass v2.1 restored on 2026-11-01 were rewritten again by a builder re-run, and this time four of them carry **real changes**, not only new ids. Merging T00005 would change T00003's HUD and cards without T00003's review.
+- **Expected:** These assets are identical to the base; T00005 adds screens and network code and does not touch T00003's HUD.
+- **Actual:** All eight are committed and pushed with symmetric diffs (159/509/808/305/334/280/1,191/4 lines). Comparing each file with the base after masking ids (≥ 5-digit numbers):
+  - **Ids only:** `CharacterSheetCard`, `ItemMallCard`, `HUDCanvas`, `VirtualJoystick`.
+  - **Real changes:**
+    - `TouchScaleFeedback.m_Target` goes from `{fileID: 0}` to a set reference on 24 buttons: 12 in `CombatActionWheel`, 8 in `QuickPotionBar`, 4 in `SideUtilityBar`. Which transform each press scales has changed.
+    - `StatusHud`: **PortraitFrame loses its sprite** (`m_Sprite` → `{fileID: 0}`) and becomes a raycast target (`m_RaycastTarget: 0 → 1`). The `Level` placeholder text changes from `1` to `70`.
+- **Required Action:** Restore the eight files to the base in their own commit: `git checkout c8182c3 -- 'Assets/Prefabs/UI/Cards/CharacterSheetCard.prefab' 'Assets/Prefabs/UI/Cards/ItemMallCard.prefab' 'Assets/Prefabs/UI/CombatActionWheel.prefab' 'Assets/Prefabs/UI/HUDCanvas.prefab' 'Assets/Prefabs/UI/Hud/QuickPotionBar.prefab' 'Assets/Prefabs/UI/Hud/SideUtilityBar.prefab' 'Assets/Prefabs/UI/Hud/StatusHud.prefab' 'Assets/Prefabs/UI/VirtualJoystick.prefab'`, committed as `chore(unity): restore the T00003 prefabs re-serialised by 84a4bdb`. Then confirm `git diff --stat c8182c3 -- Assets/Prefabs/UI/Cards Assets/Prefabs/UI/Hud Assets/Prefabs/UI/CombatActionWheel.prefab Assets/Prefabs/UI/HUDCanvas.prefab Assets/Prefabs/UI/VirtualJoystick.prefab` is empty, and re-run both suites. If the owner wants any of the four real changes (the press-scale targets, or the PortraitFrame sprite), they are T00003 work with their own review, not part of this branch. Do not re-run `Assets/Editor/{CardUIPrefabBuilder,HudStyleBuilder,ScaffoldBuilder}.cs` on this branch.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: all eight prefabs restored to `c8182c3` with `git restore --source=c8182c3 --worktree`, after the owner confirmed none of the four real changes was theirs. Nothing was staged or committed.
+  - **Scenario check:** `git diff --stat c8182c3 -- <the eight paths>` is empty, and was still empty after two further Unity runs.
+  - **Test:** `Assets/Tests/EditMode/UI/HudDesignTests.cs` `PortraitFrame_KeepsItsRoundFrameSprite`. It failed before (`Expected: not null / But was: null`) and passes now.
+  - **Suites:** EditMode **403/403**, PlayMode **115/115**, including all 28 HUD-area tests.
+
+#### Finding #6
 
 - **Category:** REQUIRED FIX
-- **Location:** `shaiya-mobile/Assets/Prefabs/UI/Cards/{CharacterSheetCard,ItemMallCard}.prefab`, `Assets/Prefabs/UI/{CombatActionWheel,HUDCanvas,VirtualJoystick}.prefab`, `Assets/Prefabs/UI/Hud/{QuickPotionBar,SideUtilityBar,StatusHud}.prefab`, `Assets/Scenes/Bootstrap.unity`, `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`
-- **Specification Reference:** §8 Technical Design — Frontend, `StatusHud` row ("Reused — unchanged by this ticket"); §14 Implementation Notes — Do not change (`Assets/Scripts/UI/Cards/**` and `Hud/**`, T00003)
-- **Problem:** Finding #12 of run v1 has regressed. The same `fileID` re-serialisation churn that fix pass v1.2 reverted on 2026-11-01 is back in the working tree, uncommitted.
-- **Expected:** §8 marks the HUD and card assets as reused and unchanged by this ticket; §14 lists T00003's card and HUD layer under Do not change. T00005's deliverable is the network layer plus two new screens, and nothing else.
-- **Actual:** `git diff --stat` over those paths: 10 files, **4,094 insertions, 4,078 deletions**. The content is pure identity churn, not design work — e.g. `Assets/Prefabs/UI/Hud/StatusHud.prefab` lines 144-151 replace `m_Children: {fileID: 103267748644687175, 7257391569496306310, 6020877404010775329}` with three freshly generated ids, and lines 166-170 re-point `fillImage`/`valueLabel` to new ids for the same objects. The cause is outside T00005: `Assets/Editor/{CardUIPrefabBuilder,HudStyleBuilder,ScaffoldBuilder}.cs` regenerate these prefabs with new ids whenever they are run, and none of those files is changed by this branch.
-- **Required Action:** Revert the ten paths to `origin/main` as fix pass v1.2 did — `git checkout origin/main -- Assets/Prefabs/UI Assets/Scenes/Bootstrap.unity "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset"` — after confirming with the owner that no intentional prefab change is among them. Because this is the second recurrence, also stop re-running the `Assets/Editor` prefab builders while on this branch; they are T00003's tooling, not T00005's.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix, on the owner's approval: `git checkout origin/main --` on the eight prefabs and `Bootstrap.unity`, removing 4,094/4,078 lines of `fileID` churn. Test: none possible — reverting generated assets has no code path; the check is `git status --short`, which now reports only T00005's own files. Confirmed repeatedly: **four** consecutive full suite runs (EditMode 175/175, PlayMode 95/95 ×3) left `Assets/Prefabs/UI/**` and `Bootstrap.unity` untouched.
-  **One of the ten paths is deliberately excluded and is modified on purpose.** `Assets/TextMesh Pro/.../LiberationSans SDF - Fallback.asset` was reverted with the rest, then intentionally restored to its upgraded form by `/webkit-fix T00005 --investigation`. [investigation.md](./investigation.md) §3 proves this file is a *different mechanism*: it sits at `serializedVersion: 6` while Unity 6000.6.7f1 writes `8`, so reverting it is a symptom fix that returns on the next Editor session — reproduced. Its upgrade is idempotent (two PlayMode runs, identical md5) and is now staged in the working tree awaiting one commit. Do **not** revert it again.
+- **Location:** `shaiya-mobile/tools/asset-extractor/AssetExtractor.csproj` (`net8.0` → `net9.0`) and `shaiya-mobile/tools/data-extractor/Program.cs`, both in commit `f761ae6` ("kani lang sa for now", 2026-11-03), committed and pushed. Also the untracked `shaiya-mobile/tools/unity-mcp-server.sh` in the working tree.
+- **Specification Reference:** §14 Implementation Notes — Do not change: "`Tools/`, `tools/` (except `tools/DevServer/`, this ticket's development server, D-18)".
+- **Problem:** Two of the T00001/T00004 extraction tools were changed on this branch. `data-extractor/Program.cs` now reads its connection string from `SHAIYA_SQL_CONNECTION_STRING` and, failing that on a non-Windows machine, falls back to a literal `Server=localhost,1433;Database=PS_GameDefs;User Id=shaiya;Password=shaiya123;…` compiled into the source.
+- **Expected:** No file under `tools/` other than `tools/DevServer/` changes on T00005's branch.
+- **Actual:**
+  - `git diff c8182c3 -- tools/asset-extractor tools/data-extractor` shows 1 and 5 changed lines, as described above.
+  - `git status` shows `?? tools/unity-mcp-server.sh`.
+  - The password is a localhost-only development login, and the tool is not part of the shipped client. That is why this is a REQUIRED FIX and not a BLOCKER. It is still a credential in a pushed repository.
+- **Required Action:**
+  - Restore both files to the base on this branch: `git checkout c8182c3 -- tools/asset-extractor/AssetExtractor.csproj tools/data-extractor/Program.cs`.
+  - If the macOS build fix is wanted, carry it on the owning ticket's branch with the fallback removed, so the connection string comes from the environment only.
+  - Do not commit `tools/unity-mcp-server.sh` on this branch.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: `tools/asset-extractor/AssetExtractor.csproj` and `tools/data-extractor/Program.cs` restored to `c8182c3` (`git restore --source=c8182c3 --worktree`), on the owner's choice.
+  - **Scenario check:** `git diff --stat c8182c3 -- tools/asset-extractor tools/data-extractor` is empty, and `grep -rn 'Password=' tools/asset-extractor tools/data-extractor` finds nothing. Before, there were 1 and 5 changed lines and the `shaiya123` literal.
+  - **Test:** none. These are two files outside every test runner, restored to their base content; the scenario check above is the evidence.
+  - **Not done:** `tools/unity-mcp-server.sh` is left untracked and uncommitted, because the owner's Unity MCP server (`.mcp.json`) runs it.
+  - **Owner's to do:** the macOS build fix for the extractors, if still wanted, goes on its own branch.
 
-#### Finding #4
+#### Finding #7
 
 - **Category:** REQUIRED FIX
-- **Location:** `shaiya-mobile/Assets/Scripts/Network/NetworkConfig.cs` — `BuildMode.IsDevelopment`; its three call sites `LoginClient.cs:108`, `NetworkSessionManager.cs:98,101`, `LoginScreen.cs:94`
-- **Specification Reference:** §13 Security Considerations — Transport Confidentiality, "Build-dependent scope of the guard (D-14)"
-- **Problem:** §13 states that the development-only widening of the D-10 credential guard "is **compiled out of the shipped binary** rather than being a runtime flag someone can set." It is not compiled out. `BuildMode.IsDevelopment` is `Debug.isDebugBuild || Application.isEditor` — two runtime property reads. Every branch the spec says should be absent from a release build is therefore present in it: the private-range acceptance inside `IsPermittedUnderNonConfidentialCipher`, the `PlayerPrefs` read in `NetworkSessionManager.Init()`, and the gear-button block in `LoginScreen.BuildUi()`.
-- **Expected Behavior:** The widening and the host editor are removed at compile time, so a release binary does not contain the code paths at all. `grep -rn "DEVELOPMENT_BUILD" Assets/Scripts/` should find the conditional that does it.
-- **Actual Behavior:** `grep -rn "DEVELOPMENT_BUILD" Assets/Scripts/` returns **nothing**. `NetworkConfig.cs` defines `public static bool IsDevelopment => Debug.isDebugBuild || Application.isEditor;` with no preprocessor guard, and all three call sites branch on it at runtime.
-- **Impact:** Release **behaviour** is correct — `Debug.isDebugBuild` is false in a release build, so the guard permits loopback only and no gear button is drawn. Nothing is exploitable through normal use, which is why this is a REQUIRED FIX and not a BLOCKER. What is lost is the defence §13 deliberately specified: in a tampered or patched binary, or under any future code path that sets the predicate differently, a single runtime boolean stands between a cleartext password and a private-LAN address. Compile-time removal makes that structurally impossible instead of conditionally false.
-- **Required Action:** In `Assets/Scripts/Network/NetworkConfig.cs`, replace the body of `BuildMode` with a preprocessor conditional so the value is a compile-time constant:
-  ```csharp
-  public static class BuildMode
-  {
-  #if DEVELOPMENT_BUILD || UNITY_EDITOR
-      public static bool IsDevelopment => true;
-  #else
-      public static bool IsDevelopment => false;
-  #endif
-  }
-  ```
-  `DEVELOPMENT_BUILD` is Unity's own symbol for a development player and `UNITY_EDITOR` for the Editor, which is exactly the pair D-14 names. No call site changes: with a constant, the IL2CPP build strips the dead branches. Re-run both suites — `HostOverrideTests` is unaffected because it passes the build mode as a parameter rather than reading the predicate.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `BuildMode.IsDevelopment` now selects its value with `#if DEVELOPMENT_BUILD || UNITY_EDITOR` and no longer reads `Debug.isDebugBuild` or `Application.isEditor` (`NetworkConfig.cs:138-145`). Applied exactly as the Required Action specified; no call site changed, and `using UnityEngine;` is still needed for `ScriptableObject`/`CreateAssetMenu`/`Tooltip`, so no import cleanup. Test: `Assets/Tests/EditMode/Network/HostOverrideTests.cs:84-114` `BuildMode_IsCompiledOut_NotDecidedAtRuntime` — asserts the compile-time guard is present and that neither runtime read remains. **Failed before the fix** (`Expected: String containing "#if DEVELOPMENT_BUILD || UNITY_EDITOR" / But was: "…Debug.isDebugBuild || Application.isEditor…"`), passes now. Suites after: EditMode **184/184**, PlayMode **99/99**, both 0 failed.
+- **Location:** the branch as a whole:
+  - **T00017 (Character Select redesign):** `CharacterDaisPreview.cs`, `WeaponMount.cs`, `WeaponModelTable.cs`, `KillRankTable.cs`, `FitHeightToParent.cs`, the dais rig and layer in `CharacterSelect.unity` and `ProjectSettings/TagManager.asset`, `CharacterSidePanel.prefab` and the roster pages. In commits `40c9fd3` and `49e651c`, and in the uncommitted 2026-11-06 work.
+  - **T00004 (asset pipeline):** `Assets/Editor/AssetPipeline/{CharacterPrefabBuilder,CharacterAnimationImporter,ShaiyaRaceSourceLoader,ShaiyaSeed,WeaponArtBuilder,DaisBodyWiring}.cs`, `Assets/Scripts/Formats/{Shaiya3doReader,ShaiyaAniReader,TextureConverter}.cs` and their Art tests (`49e651c`, uncommitted).
+  - **T00001:** `tests/DataBridge.Tests/DataParityTests.cs` (`f761ae6`).
+  - **Unrelated packages:** `com.unity.ai.assistant` 2.21.0-**pre**.2 and `com.unity.ai.inference` 2.6.1 in `Packages/manifest.json` (`84a4bdb`), plus `ProjectSettings/Packages/com.unity.ai.assistant/` and `com.unity.multiplayer.center/`.
+- **Specification Reference:** §14 Review findings — verify v1 #13 ("a branch carries only its own ticket's work; unrelated changes move to their own branch"); §14 Config / environment ("No new package is required beyond T00002's set"); §4 Not Included ("Where the edit buttons, the roster cards and their pages, and the dais model sit and how they look are owned by T00017").
+- **Problem:** Merging T00005 would also merge T00017's redesign, T00004's pipeline changes and two Editor AI packages under T00005's verification. None of those has been verified against its own spec: T00017's spec is a v1.1 Draft and records no verify run.
+- **Expected:** T00005's branch carries T00005's work only. Other tickets' work moves to their own branches.
+- **Actual:**
+  - The files above sit on this branch.
+  - `com.unity.ai.inference` causes the `SENTIS_ANALYTICS_ENABLED` scripting define to be removed from `ProjectSettings.asset` on every Unity launch. This run's suites produced that diff again, a recompile-and-churn cost noted in `task.md` on 2026-11-06.
+  - T00005's own behaviour is unaffected: every T00005 AC passes with this work present.
+- **Required Action:** Move the T00017 and T00004 work, and the two AI packages, off this branch. Either rebase them onto the `T00017` branch and a T00004 follow-up branch, or revert them here and re-apply them there. Then re-run both suites here. T00017 then gets its own `/webkit-verify T00017` before it merges. **If the owner instead intends these to ship together on T00005**, that is a stakeholder decision that changes §14's v1 #13 rule and its package line. It is a Case 2 amendment for `/webkit-specify T00005`, not something verify can apply, and until it is made this finding stands.
+- **Resolution:** ✅ ALREADY RESOLVED — 2026-11-06 (fix pass v5.2): the rule this finding graded against now carries the owner's exception. Nothing was moved; the v5.1 pass recorded the owner's decision (keep the work on T00005, because `40c9fd3` mixes T00005's edit popups with T00017's layout and the Unity MCP server needs `com.unity.ai.assistant`).
+  - **The exception:** `/webkit-specify` (Minor, spec stays v1.3) amended §14 to carry it (`spec.md:695`). It lists everything the branch may carry: T00017's redesign and dais, T00004's `Assets/Editor/AssetPipeline/**` and `Assets/Scripts/Formats/**`, T00001's `DataParityTests.cs`, and three Editor packages. The Config line no longer claims "no new package" for the branch (`spec.md:663`).
+  - **Evidence the branch matches the list:**
+    - `git diff c8182c3 -- Packages/manifest.json` adds exactly the three packages §14 names: `com.unity.ai.assistant` 2.21.0-pre.2, `com.unity.ai.inference` 2.6.1 and `com.unity.device-simulator.devices` 1.0.1.
+    - The one file this finding's Location named that the exception does not list is `ProjectSettings/Packages/com.unity.multiplayer.center/MultiplayerCenterSettings.asset`. It is Unity's settings file for `com.unity.multiplayer.center` 2.1.0, which is already in `main`'s manifest (`c8182c3:Packages/manifest.json:9`), so it is not another ticket's work.
+  - **The exception's condition stands:** T00017 is verified against its own spec (`/webkit-verify T00017`) before the merge request.
 
 ### IMPROVEMENT
 
 #### Improvement #1
 
-- **Area:** Build size — `shaiya-mobile/Assets/Resources/UI/Login/`
-- **Current Situation:** 18 PNGs totalling 4.3 MB sit under `Assets/Resources/`, led by `TA_2D_LoginBG.png` (2.6 MB) and `TA_2D_character_selectBG.png` (1.1 MB). Everything under `Resources/` is packed into every build and can never be stripped, even though these textures are used by two screens shown once per session.
-- **Suggestion:** Move them to Addressables (already a project dependency) or `StreamingAssets`, and load them through the existing `ScreenUi` sprite seam, which already has a single lookup point.
-- **Reason:** `mobile-game.md` §2 routes bundled content through `StreamingAssets` or Addressables, and 4.3 MB of unstrippable login art is a meaningful share of a mobile download for two screens.
-- **Resolution:** ❌ NOT FIXED — deferred on the user's explicit decision, 2026-11-01: moving 4.3 MB of art rewrites the sprite-loading path for both new screens, and the screens' rendering could not be proven this session (the Unity Editor held the project lock when the decision was taken). Carries to a later pass.
+- **Area:** Build size — `shaiya-mobile/Assets/Resources/UI/`
+- **Current Situation:** **Grown since v4: 4.3 MB → 31.2 MB** in 150 PNGs (`Login/` 22 MB, `CharacterSelect/` 9 MB). No code loads them any more: the only `Resources.Load` calls under `Assets/Scripts/` are for `NetworkConfig` and `opcodes.json`, since D-16 retired `ScreenImageSkin`. Matching asset GUIDs against every prefab, scene and asset gives 37 PNGs (13.0 MB) referenced, and **113 PNGs (18.2 MB) referenced by nothing**. Everything under `Resources/` is packed into every build regardless.
+- **Suggestion:** Delete the 113 unreferenced PNGs after confirming with the owner. Move the 37 referenced ones out of `Resources/`, for example beside the D-16 sprites in `Assets/UI/Screens/`: a direct prefab reference keeps them in the build without `Resources/`.
+- **Reason:** `mobile-game.md` §2 routes bundled content through Addressables or `StreamingAssets`. 18 MB that nothing uses is a large share of a mobile download.
+- **Resolution:** Open — the 4.3 MB version was deferred by the user on 2026-11-01; the situation has changed since.
 
 #### Improvement #2
 
-- **Area:** Test doubles — `shaiya-mobile/Assets/Scripts/UI/Screens/NetworkSessionManager.cs:183-346`
-- **Current Situation:** `EmbeddedDemoServer`, now a ~165-line scripted loopback responder, lives inside a production source file behind `#if UNITY_EDITOR`. It duplicates `Assets/Tests/Shared/FakeShaiyaServer.cs`, and this run's uncommitted edit grew it further: it now carries a hardcoded credential table (`admin1`…`normal5`, `acct`/`pw`) at lines 185-198 and its own `ValidateCredentials` at lines 316-323.
-- **Suggestion:** Delete it and have the Editor path start `FakeShaiyaServer` from `Tests.Shared`, or move it to an Editor-only assembly that references that type.
-- **Reason:** Two independent fake servers drift apart, and the drift has now widened — the embedded one authenticates, the shared one does not. D-06 makes `FakeShaiyaServer` the first-class deliverable for exactly this role.
-- **Resolution:** ❌ NOT FIXED — not applicable as written. `Assets/Tests/Shared/Tests.Shared.asmdef` declares `"defineConstraints": ["UNITY_INCLUDE_TESTS"]`, so `FakeShaiyaServer` does not exist in a player build; a reference to it from `UI.Screens` would break every non-test build. The second route (an Editor-only assembly) cannot be invoked from runtime code, which is where `NetworkSessionManager` needs it. Moving `EmbeddedDemoServer` to its own file would shrink the composition root but not address the stated reason (two fake servers drifting), so it is not an equivalent change and was not substituted.
+- **Area:** Test doubles — `shaiya-mobile/Assets/Scripts/UI/Screens/NetworkSessionManager.cs:175-384`
+- **Current Situation:** `EmbeddedDemoServer`, a ~190-line scripted responder with a credential table (`admin1`…, `:199`), lives in a production file behind `#if UNITY_EDITOR`. It duplicates `FakeShaiyaServer`, and v1.3 grew it again: a mock roster with FR-10 fields, and answers to the three edits.
+- **Suggestion:** As v4 recorded, the direct fix is blocked: `Tests.Shared` is constrained to `UNITY_INCLUDE_TESTS`. The dev server (D-18) now covers the Editor's realistic case, which makes shrinking the embedded one to the minimum the Editor needs a reasonable alternative.
+- **Reason:** Two fake servers drift. They already answer an edit differently: the embedded one answers `NameTaken` for a mock name, the shared one returns a scripted result.
+- **Resolution:** ❌ NOT FIXED — not applicable as written (v2.1), carried.
 
-#### Improvement #3
+#### Improvements #3–#6
 
-- **Area:** Provisional wire data — `shaiya-mobile/Assets/Resources/Network/opcodes.json`
-- **Current Situation:** The file ships 13 concrete opcode values (513, 514, 769, …) with nothing marking them as placeholders. D-01 forbids inventing wire values and D-09 moves them to data precisely so the real capture is a config edit; the file itself does not say which it is.
-- **Suggestion:** Add a sibling field the loader ignores — for example `"_note": "Provisional values (spec D-09). Replace from a live capture; no recompile needed."` — mirroring the caveat already in `NetworkConfig.cs:223-226`.
-- **Reason:** The next reader cannot tell a captured value from a placeholder, which is the failure mode D-01 exists to prevent.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `opcodes.json` gains `_note` (values are PROVISIONAL per D-01/D-09, replaceable from a capture with no recompile) and an empty `_confirmed` list for values a capture later confirms. `JsonUtility` ignores both. Test: `OpcodeTableTests.ShippedAsset_ContainsEveryRequiredName` still loads and resolves all 13 names (EditMode 175/175), proving the added keys do not break parsing.
+Resolved in fix pass v2.1 and re-checked this run, all holding:
 
-#### Improvement #4
-
-- **Area:** Suspended-state send guard — `shaiya-mobile/Assets/Scripts/Network/GameClient.cs:165-184`, `:190`
-- **Current Situation:** FR-07 says the client "marks the session suspended and stops sending", and AC-21 asserts no send is attempted. `Suspend()` sets the state, but `SendAndWait` has no check against it, and `OnPacket` line 190 still holds an empty `if (State == ConnectionState.Suspended) { }` block. The rule holds because nothing calls a send during the suspended window, not because the code prevents it.
-- **Suggestion:** Return `false` early from `SendAndWait` when `State == ConnectionState.Suspended`, and delete the empty `if`.
-- **Reason:** A future caller — a heartbeat, a queued action retry — would break AC-21 silently.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `SendAndWait` returns `false` when `State == ConnectionState.Suspended` (`GameClient.cs:169-172`), and the empty `if (State == ConnectionState.Suspended) { }` in `OnPacket` is replaced by a comment stating that inbound packets are still applied while suspended — only sending stops (`:189-190`). Test: `ClientRobustnessTests.cs:79-116` `SuspendedSendGuardTests.SuspendedSession_RefusesToSend_AndResumesAfterwards` — asserts `Server.ReceivedBytes` is unchanged across a send attempted while suspended, that the refusal does not change state, and that sending works again after `Resume()`. PlayMode 95/95 (up from 94 — this is the added test).
-
-#### Improvement #5
-
-- **Area:** Assertion strength in the NFR-02 tests
-- **Current Situation:** `ReceiveAllocationTests.cs` accepts a tolerance against a 0 B target and `SocketClientTests.cs` asserts a second-scale bound against a 1 ms target. Both carry comments explaining the relaxation.
-- **Suggestion:** Tighten both now that Findings #5 and #6 of run v1 are fixed: assert zero allocating callbacks, and measure drain-frame duration directly rather than connect-window frame time.
-- **Reason:** Both tolerances were wide enough to let two genuine NFR-02 defects through in run v1.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix, **two of its three parts were already closed by an earlier fix pass and this report described them stalely.** `ReceiveAllocationTests.cs:62-75` already asserts `AreEqual(0, nonZero)` with no tolerance, over both `ResourceUpdate` and `EntityUpdate`; `DrainBudgetTests.cs:53-78` already times the drain frames themselves against the 0.5 ms budget, which is the "measure drain-frame duration directly" half. Only the connect-window assertion was still loose: `SocketClientTests.cs:30-38` tightened from `worstFrame < 1.0f` s to `< 0.25f` s with a message, and a comment recording that AC-01's 1 ms budget is proven by `DrainBudgetTests`, not by this test — a hard 1 ms here would measure editor frame time, not the client. PlayMode 95/95 with the tighter bound.
-
-#### Improvement #6
-
-- **Area:** String allocation on the receive path — `shaiya-mobile/Assets/Scripts/Network/PacketSerializer.cs:140-148`
-- **Current Situation:** `PacketSpanReader.ReadFixedString` calls `_data.Slice(...).ToArray()` and then `Encoding.ASCII.GetString`, so it allocates twice per string field. Only `LoginResponsePacket` and `CharacterListResponsePacket` use it, and both are one-shot handshake packets, so AC-28's 1,000-packet steady-state measurement is unaffected and NFR-02 is not violated.
-- **Suggestion:** Use the `Encoding.ASCII.GetString(ReadOnlySpan<byte>)` overload, which removes the intermediate array.
-- **Reason:** One-line change that removes half the allocation and keeps the no-allocation discipline uniform across the reader, so a later steady-state packet carrying a string does not quietly regress NFR-02.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `PacketSpanReader.ReadFixedString` now calls `Encoding.ASCII.GetString(ReadOnlySpan<byte>)` directly instead of `_data.Slice(...).ToArray()` first, removing one allocation per string field (`PacketSerializer.cs:140-149`). Test: the existing round-trip coverage is the scenario — `PacketSerializerTests` round-trips every registered type including the fixed-width string fields of `LoginRequest`, `LoginResponse`, `GameAuthRequest` and `CharacterListResponse` (EditMode 175/175), so a decoding regression would fail there.
+- **#3:** `opcodes.json` carries `_note` and `_confirmed`; the six v1.3 opcodes are outside `_confirmed`.
+- **#4:** suspended send guard at `GameClient.cs:199`.
+- **#5:** tightened NFR-02 assertions.
+- **#6:** `ReadFixedString` span overload.
 
 #### Improvement #7
 
 - **Area:** Test reliability — `shaiya-mobile/Assets/Tests/PlayMode/Network/DrainBudgetTests.cs:77`
-- **Current Situation:** `LargeBurst_IsSpreadAcrossFrames_AndNoFrameExceedsTheBudget` asserts `worstMs < 2.0` against a 0.5 ms drain budget. In this verification it **failed at 2.4882 ms**, then passed when re-run in isolation. The drain path (`AsyncSocketClient`, `PacketReader`) is byte-identical across all five runs today — four green, one red — so this is the assertion reacting to machine load, not a regression. The run that failed was competing with repeated Unity batch invocations and a graph rebuild.
-- **Suggestion:** Make the measurement load-insensitive rather than widening the bound again: assert the *distribution* (for example, that no single frame drains more than a fixed share of the burst, which `busiest` already measures) and keep the wall-clock assertion as a loose sanity ceiling, or run the timing assertion only when a quiescence check passes.
-- **Reason:** A release-gating criterion that goes red once in five runs on unchanged code trains people to re-run until green, which is how a real NFR-02 regression would eventually be waved through. This is the same tolerance family as Improvement #5, failing from the opposite direction.
+- **Current Situation:** Unchanged since v4. The distribution assertions (`:73-76`) are now joined by the wall-clock `worstMs < 2.0` against a 0.5 ms budget. It passed in both suite runs on 2026-11-06; it failed once in five runs on 2026-11-01 under load.
+- **Suggestion:** Keep the distribution assertions as the gate, and make the wall-clock one a loose ceiling or condition it on a quiet machine.
+- **Reason:** A gate that goes red on unchanged code teaches re-running until green.
 - **Resolution:** Open
 
 #### Improvement #8
 
 - **Area:** Coverage of AC-33 — `shaiya-mobile/Assets/Tests/PlayMode/Network/HostModalTests.cs`
-- **Current Situation:** AC-33 requires four things after a save; the test asserts three (the stored value, the active host, the ports untouched, plus modal closure). The fourth — "the badge reads `Server: 192.168.1.20`" — is not asserted by any test. It is correct by inspection (`LoginScreen.cs:287` calls `RefreshServerBadge(Config.Host)`, which writes `_serverBadgeText` captured at `:88`), but nothing would catch it breaking.
-- **Suggestion:** Assert `screen`'s badge label contains the new host in `SavingAHost_PersistsIt_AndLeavesBothPortsAlone`; the field is already reachable through the existing internal seam.
-- **Reason:** The badge is the only feedback the user gets that the override took effect, and it is the clause most likely to be silently lost in a UI refactor.
+- **Current Situation:** Still no assertion on the badge. After the editor-first refactor, the badge is written by `LoginScreen.RefreshServerBadge` (`LoginScreen.cs:198-203`), handed to `ServerConfigPopup.Open` as the save callback (`:210`). It is correct by reading the code, but nothing would catch it breaking.
+- **Suggestion:** In `SavingAHost_PersistsIt_AndLeavesBothPortsAlone`, assert that `serverBadgeText` contains `Server: 192.168.1.20`.
+- **Reason:** The badge is the only feedback that the override took effect.
+- **Resolution:** Open
+
+#### Improvement #9
+
+- **Area:** Query construction — `shaiya-mobile/tools/DevServer/dev_server.py:72, 92`
+- **Current Situation:** SQL is built with f-strings and passed to `sqlcmd`. §13's development-server row is met: the account is allow-listed against `^[A-Za-z0-9_]{1,12}$` before `:72`, and the ids are integers. So nothing is injectable today.
+- **Suggestion:** Pass values as `sqlcmd -v` variables (`$(account)`) instead of interpolating them, per `core/security-baseline.md` ("Bind parameters in every custom query; no interpolated raw SQL").
+- **Reason:** The allow-list is the only barrier. A later query that takes a character name, which the edit packets now carry, would not be covered by it.
 - **Resolution:** Open
 
 ### OUT OF SCOPE
 
 #### Suggestion #1
 
-- **Suggestion:** Capture the live wire format from `ps_login.exe` / `sdev.dll` and replace the provisional framing widths, opcode values and pass-through cipher.
-- **Reason Not Included:** D-09 and D-10 deliberately moved all three out of code, so supplying them is a data and configuration task (`opcodes.json`, `NetworkConfig.Framing`, one `IPacketCipher` implementation), not a change to this ticket's deliverable. Plan §9 already assigns it to the user.
-- **Future Consideration:** Before TASK-25 and before any non-loopback host; the D-10 guard blocks the unsafe path until then. Finding #2 makes this materially more urgent, because the uncommitted host override points the mobile build at a non-loopback address where that guard now fires on every login.
+- **Suggestion:** Capture the live wire format from `ps_login.exe` / `sdev.dll` and replace the provisional framing widths, opcode values (now 19, all provisional) and the pass-through cipher.
+- **Reason Not Included:** D-09, D-10 and D-17 deliberately keep all of it as data and configuration.
+- **Future Consideration:** Before MT-01 and before any non-loopback host. The D-10 guard blocks the unsafe path until then.
 
 ---
 
@@ -205,18 +212,32 @@ from scratch rather than trusting its `✅ FIXED` line, and all four hold:
 | Authentication | PASS |
 | Authorization | PASS |
 | Input Validation | PASS |
-| Data Exposure | PASS |
+| Data Exposure | PASS (fixed: Finding #6) |
 | API Security | PASS |
 | Transport Confidentiality (§13) | PASS |
 
-**Issues:** No security issues found. Each §13 rule was re-checked against source in this run, not carried forward:
+**Issues:** None open. Finding #6, a database password literal in `tools/data-extractor/Program.cs`, was fixed in fix pass v5.1.
 
-- **Password** — `SessionStore` exposes no API for it; a grep for a password reaching `Debug.Log`, `PlayerPrefs` or any writer returns only parameter passing and validation calls. The only `PlayerPrefs` key written anywhere is the non-secret `Shaiya_ServerHost` (`LoginScreen.cs:274,280`).
-- **Transport confidentiality** — credentials are refused under a non-confidential cipher unless the host is permitted (`LoginClient.cs:108`). Loopback always; RFC 1918 only in a development build, and that widening is now **compiled out** of a release binary (`NetworkConfig.cs:132`, Finding #4). A public address is refused in both build modes, including the 172.15 / 172.32 addresses either side of `172.16/12`.
-- **Untrusted input** — the declared frame length is bounds-checked *before* it sizes or slices anything (`PacketReader.cs:70-87`: read `declared` → compute `total` → compare against `_maxFrameSize` → only then `new ArraySegment`). Order verified by reading, not assumed.
-- **Mass assignment** — every reader populates only its declared fields; list lengths are capped at `MaxListEntries` 64 (`PacketSerializer.cs:238,270`), inventory slots at 1024 (`PlayerState.cs:38`), entities at 4096 (`WorldState.cs:15`).
-- **Dispatch** — only registered opcodes reach a handler; an unknown one is skipped and logged once (`GameClient.cs:224`).
-- **No fabricated session in a player build** — `EDITOR-SESSION-TOKEN` and the demo server sit inside `#if UNITY_EDITOR` (`NetworkSessionManager.cs:175-359`), confirmed by locating the guard boundaries rather than trusting the name.
+Each §13 rule was re-checked against source in this run:
+
+- **Authentication:**
+  - The password is never stored: `SessionStore` has no API for it.
+  - The token is persisted only when `Resumable`.
+  - The dev server compares passwords with `hmac.compare_digest`, after the account allow-list (`dev_server.py:70-72, 134`).
+- **Authorization, FR-11:**
+  - An edit carries only `SelectedProfile.Id`, from the received roster (`CharacterSelectScreen.cs:459-460`).
+  - Every refusal leaves the character unchanged (new PlayMode test).
+  - The dev server returns an empty roster without a session, and refuses a bogus token (probe, §6).
+- **Input validation:**
+  - Name: 1–30 ASCII letters and digits. Title: 0–30 printable ASCII, empty clears (`CharacterSelectScreen.cs:526-545`).
+  - Colour: palette only (`NameColorPopup.cs:24, 43`).
+  - Inbound roster: count capped at 64 (`PacketSerializer.cs:349`), and a short payload fails the whole read (`r.Ok`).
+  - Frame length bounds-checked before sizing (`PacketReader.cs:74`).
+- **Data exposure:**
+  - No password or token in logs or `PlayerPrefs`; the only key written is `Shaiya_ServerHost`.
+  - Mock credentials and the `EDITOR-SESSION-TOKEN` sit inside `#if UNITY_EDITOR` (`NetworkSessionManager.cs:175-384`).
+  - **FAIL** for the `tools/` password (#6).
+- **Transport confidentiality:** unchanged since v4. `LoginClient.cs:108` goes through `IsPermittedUnderNonConfidentialCipher(BuildMode.IsDevelopment)`, and the widening is compiled out (`NetworkConfig.cs:132`).
 
 ---
 
@@ -224,12 +245,17 @@ from scratch rather than trusting its `✅ FIXED` line, and all four hold:
 
 | Check | Status |
 | --- | --- |
-| Database Queries | N/A — the client issues no database query (§8 Database), re-confirmed by a negative search for any SQL or connection string under `Assets/Scripts/` |
+| Database Queries | N/A — the client issues no query (§8 Database). The dev server's queries are development-only and outside the client |
 | API Performance | PASS |
 | Frontend Performance | PASS |
 | Resource Usage | PASS |
 
-**Issues:** None open against the implementation. NFR-02's two targets were re-measured in this run: `ReceiveAllocationTests` (zero tolerance, both packet shapes) and `DrainBudgetTests` both passed. Improvement #7 (that drain assertion's sensitivity to machine load) and Improvement #1 (4.3 MB of login art under `Resources/`) remain open as optional work.
+**Issues:** None open against a spec target.
+
+- **NFR-02:** re-measured, both tests green.
+- **§14 slim dais bodies:** `TheDais_BodiesInstanceTheirSlimDaisPrefabs` is green, so the server list is not held up by 1,166 clips.
+- **§14 canvas depth:** `EveryGraphic_IsDrawnAtTheCanvasDepth` is green.
+- **Build size:** 18.2 MB of unreferenced art ships in every build (Improvement #1). No spec limit applies, so it is not a FAIL.
 
 ---
 
@@ -237,24 +263,28 @@ from scratch rather than trusting its `✅ FIXED` line, and all four hold:
 
 ### Existing Tests
 
-- **Status:** **Passing — reproduced in this run, not carried from any earlier report.** `Unity.exe -runTests -batchmode -nographics -projectPath shaiya-mobile -testPlatform EditMode` → **184/184 passed, 0 failed**. `-testPlatform PlayMode` → **99/99 passed, 0 failed**. 283 tests, zero failures.
-- **Implemented:** YES — 15 test files under `Assets/Tests/{EditMode,PlayMode}/Network/` plus `FakeShaiyaServer` and `TestNetwork` in `Tests.Shared`.
-- **Coverage:** Every FR has at least one test, and the adversarial cases are real rather than nominal: framing is driven by split reads, two-in-one-read, zero-length bodies, a byte-at-a-time drip and an oversize frame with an allocation-delta assertion, plus a second framing descriptor (4-byte big-endian) proving AC-29's no-code-change claim; AC-09's registry guard (`PacketSerializerTests.cs:127-138`) fails the suite if a registered type gains no round-trip case; AC-26 is enforced by a filesystem scan; the D-10 guard is tested in both build modes and on both sides of the `172.16/12` boundary. The one structural limit is build mode: the Editor is always a development build, so AC-37's release branches in `NetworkSessionManager.Init()` and `LoginScreen.BuildUi()` cannot execute here and are proven by the pure `ResolveHost` plus inspection — MT-07 is what closes them.
+- **Status:** **Passing — reproduced in this run** (2026-11-06 11:45–11:51):
+  - `Unity -batchmode -nographics -projectPath shaiya-mobile -runTests -testPlatform EditMode` → **402/402 passed**, 0 failed, 0 skipped.
+  - `-testPlatform PlayMode` → **115/115 passed**, 0 failed, 0 skipped.
+- **Implemented:** YES. v1.3 adds `CharacterEditTests` (PlayMode, 5 tests including the two from the 2026-11-06 implement run), `RosterAndHeaderActionTests` (EditMode) and round-trip cases in `PacketSerializerTests`. `EveryRegisteredType_HasARoundTripCase` covers all four new packet types.
+- **Coverage:** Every v1.3 AC has a passing test: AC-38 to AC-45 map to the tests named in plan §8, all green. Two notes:
+  - AC-44's test lives in PlayMode `CharacterEditTests`, not the EditMode file plan TASK-33 names. This is plan drift recorded by the implement run, for `/webkit-specify`.
+  - Build mode is still the structural limit: the Editor is always a development build, so AC-37's release branches can be proven only by MT-07.
 
 ### Manual Verification
 
-> **Still outstanding after closure.** T00005 closed on 2026-11-01 with TASK-24 and TASK-25 **retired, not completed** — neither was ever attempted (no iOS build module, no elevated shell). Every "Not run" row below therefore remains outstanding, and **this table is where they are tracked**. AC-10 stays UNVERIFIED until MT-04 runs.
+> T00005 closed on 2026-11-01 with TASK-24 and TASK-25 **retired, not completed**; spec v1.3 reopened it. This table is where the manual scenarios are tracked.
 
 | Scenario | Expected | Result | Status |
 | --- | --- | --- | --- |
-| Full EditMode suite | All pass | 184/184 passed, 0 failed | PASS |
-| Full PlayMode suite | All pass | 99/99 passed, 0 failed | PASS |
-| AC-10 / MT-04: iOS IL2CPP device build, log in and play briefly | Serialisation works; no AOT or JIT exception | Static half proven and re-checked: no `System.Reflection`, `Activator.`, `Reflection.Emit` or LINQ anywhere under `Assets/Scripts/Network/`, enforced by `PacketSerializerTests.SerialisationPath_ReferencesNoReflectionEmitOrLinq`. The device half has never been built — `task.md` records that only WebGL and Windows Standalone modules are installed on this machine, and MT-04 names an iOS build. | Not run — needs iOS hardware and the iOS build module (plan TASK-24) |
-| MT-01: real-server login | Reaches character select against the real server | Not attempted. Needs the `Database/*.bak` restores and the six `ps_*` services started from an elevated shell (D-13), plus the still-unobserved framing, opcodes and cipher. | Not run — needs the restored server stack (plan TASK-25) |
-| MT-02 / MT-03: aeroplane mode 3 s; background 30 s | Reconnect within 5 s; resume without re-entering credentials | Both covered in the Editor by `ReconnectTests`, green this run. Radio and OS behaviour unverified. | Not run — needs a phone |
-| MT-05: inspect `PlayerPrefs` and app storage after login | No password or token in plaintext | Re-verified statically this run: the only key written is the non-secret `Shaiya_ServerHost`; there is no `File.Write*` or `persistentDataPath` write path. The Android Keystore and iOS Keychain code compiles and is traced but has never executed. | Not run — needs a device |
-| MT-06: development build on a phone, enter the dev PC's private address, save, log in | Badge updates; the D-10 guard permits it; character select is reached | Not attempted. The guard decision is proven both ways by `HostOverrideTests` and the save path by `HostModalTests`. AC-33's literal `30800`/`30810` cannot be observed in the Editor at all, because `NetworkSessionManager.Init()` starts `EmbeddedDemoServer` and overwrites both ports with its random port; `HostModalTests` therefore asserts the ports are *unchanged*, which proves D-15's rule but not the literal values. | Not run — needs a phone and a LAN server |
-| MT-07: release build whose `PlayerPrefs` already holds `Shaiya_ServerHost` | No gear button; the asset's host is used | Not attempted, and now the **only** check of the release build's behaviour: Finding #4 moved the gating to `#if DEVELOPMENT_BUILD || UNITY_EDITOR`, which by construction cannot be exercised from the Editor. The source-level guarantee is asserted by `BuildMode_IsCompiledOut_NotDecidedAtRuntime`. | Not run — needs a release device build |
+| Full EditMode suite | All pass | 402/402 passed, 0 failed | PASS |
+| Full PlayMode suite | All pass | 115/115 passed, 0 failed | PASS |
+| AC-10 / MT-04: iOS IL2CPP device build | Serialisation works; no AOT or JIT exception | Static half re-proven (`SerialisationPath_ReferencesNoReflectionEmitOrLinq` green; no reflection in the new packet code). The device half has never been built | Not run — needs iOS hardware and the iOS build module |
+| MT-01: real-server login | Reaches character select against the real server | The development database is now restored in Docker (`shaiya-mssql`), but the six `ps_*` services are Windows services that this macOS machine does not run | Not run |
+| MT-02 / MT-03: aeroplane mode 3 s; background 30 s | Reconnect within 5 s; resume without credentials | Covered in the Editor by `ReconnectTests` (green); radio and OS behaviour unverified | Not run — needs a phone |
+| MT-05: inspect `PlayerPrefs` and storage after login | No password or token in plaintext | Re-verified statically; Keystore and Keychain code has never executed | Not run — needs a device |
+| MT-06 / MT-07: development build on a LAN; release build with a stored override | Badge updates and guard permits; no gear in release | `HostModalTests`, `HostOverrideTests` green | Not run — needs devices |
+| **MT-08** (new): dev server + Editor login with a local account | Database roster shown; no `EmbeddedDemoServer`; rename → "This character cannot be changed." | **Server half run this session:** read-only probe of `dev_server.py` (PID 24539, `127.0.0.1:30800/30810`), 6/6 PASS — malformed account rejected (result 1); bogus token refused (code 2); roster empty without a session; Rename, SetTitle and SetNameColor each answered NotAllowed (result 3). **Editor half not run:** it needs a real local account; no credential was read from the database | Partly run — the Editor login remains (closes plan TASK-34) |
 
 ---
 
@@ -262,7 +292,13 @@ from scratch rather than trusting its `✅ FIXED` line, and all four hold:
 
 ### NO SPEC CHANGE REQUIRED
 
-**Reason:** Every requirement in v1.2 is implementable as written and is implemented. The spec was re-checked for Case 1 errors in this run and none remains: v3's contradiction between D-14 and §13 was corrected in that run's Phase 7, and D-14 now names the compile-time symbols the implementation uses. No requirement changed here; spec v1.2, plan revision 3 and the ticket's Metadata are untouched by run v4.
+**Reason:** Spec v1.3 is implementable as written and is implemented. No Case 1 error was found.
+
+- The spec's §14 rules are what Findings #5–#7 grade against, and they are internally consistent. §8 Frontend lists the dais among the screen's components while §4 assigns its specification to T00017; that describes the screen's composition and does not authorise carrying T00017's commits.
+- Finding #7 could become a **Case 2** change if the owner decides the other tickets' work ships with T00005. That would be `/webkit-specify T00005`, not applied here.
+- The plan drift (the AC-44 test's location) is a plan-only correction for `/webkit-specify`, not a spec error.
+
+**Applied:** No — nothing to apply.
 
 ---
 
@@ -273,17 +309,17 @@ from scratch rather than trusting its `✅ FIXED` line, and all four hold:
 **Conditions:**
 
 - No blockers
-- No required fixes
+- No required fixes: #5 and #6 were fixed in fix pass v5.1, and #7 was resolved by the §14 amendment in fix pass v5.2.
 
-All four findings raised across runs v1–v3 are closed and were re-tested here rather than trusted. 36/37 acceptance criteria are met; both suites are green at 283 tests, 0 failures.
+**Before the merge request, none of them a finding:**
 
-**Three things to know before merging — none of them a finding:**
+0. **§14's exception has a condition:** the T00017 work this branch carries is verified against T00017's own spec first, with `/webkit-verify T00017`. This report certifies T00005's spec only.
 
-1. **The spec is still `In Review`.** v1.2 was a Major change and its Status was never flipped to `Approved`; only `/webkit-specify` may do that. This report certifies conformance to v1.2 as written, which the owner approved verbally for the implement run but not on the document.
-2. **The branch's work is uncommitted.** 19 working-tree entries, all T00005's own, plus the deliberate TMP asset upgrade that belongs in its own `chore(unity):` commit (investigation.md §9) and is **not** churn — do not revert it.
-3. **"Ready for merge" is not "ticket done."** TASK-24 and TASK-25 are unticked and need hardware, and six manual scenarios (MT-01 to MT-07, minus the two covered) have never run. AC-10 is UNVERIFIED for exactly that reason, and MT-07 is now the only check that a release build really ships no host editor.
+1. **The spec is still `In Review`.** v1.3 was a Major change. The owner confirmed it for implementation, but only `/webkit-specify` can flip the Status.
+2. **The working tree holds uncommitted work.** That covers the 2026-11-06 owner sessions, and this ticket's implement-run changes: `CharacterEditTests.cs`, `FakeShaiyaServer.cs`, `CHANGELOG.md`, and `ProjectSettings.asset` with 0.7.0 / versionCode 7. `ProjectSettings.asset` also carries the `SENTIS_ANALYTICS_ENABLED` removal (`com.unity.ai.inference`'s side effect, recorded in §14 Config). Since fix pass v5.1 it also carries the eight restored prefabs, the two restored `tools/` files and the new `HudDesignTests` case.
+3. **TASK-34 is the one unticked task.** MT-08's Editor login closes it.
 
-Open improvements, none required: #1 (login art in `Resources/`, deferred), #2 (`EmbeddedDemoServer` duplicates `FakeShaiyaServer`, not applicable as written), #7 (`DrainBudgetTests` load sensitivity), #8 (AC-33's badge clause unasserted).
+Open improvements, none required: #1 (31.2 MB of `Resources/UI`, 18.2 MB unreferenced), #2, #7, #8, #9.
 
 <!-- Run history -->
 - v1 — 2026-10-31 — initial adversarial run; 1 BLOCKER, 12 REQUIRED FIX, 5 IMPROVEMENT, 1 OUT OF SCOPE; 25/32 AC met — ❌ FAILED
@@ -294,3 +330,6 @@ Open improvements, none required: #1 (login art in `Resources/`, deferred), #2 (
 - v3 — 2026-11-01 — scoped (AC-30, AC-33–AC-37 + FR-09, EC-06/07, Flow 4, §13, D-14/15, Finding #2): all six scoped AC met and Finding #2 closed; new Finding #4 — §13's "compiled out" mechanism not implemented; Case 1 spec error corrected in D-14; EditMode 183/183, PlayMode 98/99 (one load-sensitive drain failure, green in isolation) — ⚠ PASS WITH FIXES (scoped)
 - v3.1 — 2026-11-01 — fix pass by /webkit-fix: Finding #4 fixed (`BuildMode` now compile-time via `#if DEVELOPMENT_BUILD || UNITY_EDITOR`), confirmed by a test that failed before and passes now; EditMode 184/184, PlayMode 99/99 — ✅ PASS (scoped)
 - v4 — 2026-11-01 — full run, the merge gate; all nine FRs, seven ECs, five NFRs and §13 re-checked at source; all four prior findings re-tested and holding; 36/37 AC met (AC-10 pending MT-04); EditMode 184/184, PlayMode 99/99 — ✅ PASS, READY FOR MERGE
+- v5 — 2026-11-06 — full run against spec v1.3 (FR-10, FR-11, Flow 5, D-17–D-19, AC-38–AC-45); behaviour complete, 44/45 AC met (AC-10 pending MT-04); EditMode 402/402, PlayMode 115/115; v2 Finding #3 regressed with real changes (Finding #5); `tools/` edited against §14 with a hardcoded DB password (Finding #6); T00017 / T00004 work and Editor AI packages on the branch against v1 #13 (Finding #7). 0 BLOCKER, 3 REQUIRED FIX, 6 open IMPROVEMENT, 1 OUT OF SCOPE — ⚠ PASS WITH FIXES
+- v5.1 — 2026-11-06 — fix pass by /webkit-fix: #5 fixed (eight prefabs restored; `PortraitFrame_KeepsItsRoundFrameSprite` failed before and passes now); #6 fixed (two `tools/` files restored; password literal gone); #7 not fixed (owner decision; to `/webkit-specify`); EditMode 403/403, PlayMode 115/115 — ⚠ PASS WITH FIXES (after fix pass v5.1)
+- v5.2 — 2026-11-06 — fix pass by /webkit-fix: #7 already resolved by `/webkit-specify`'s §14 amendment (owner's exception to verify v1 #13); the branch's packages and carried work match the exception's list; no code changed — ✅ PASS (1 AC pending manual check) (after fix pass v5.2)
