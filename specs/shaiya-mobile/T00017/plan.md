@@ -8,12 +8,20 @@
 | Ticket Number | T00017 |
 | Feature Name | Character Select Redesign (Figma 35:21) |
 | Specification | `.agents/specs/shaiya-mobile/T00017/spec.md` |
-| Based on Spec Version | 1.1 |
-| Plan Revision | 2 |
+| Based on Spec Version | 1.2 |
+| Plan Revision | 7 |
 | Created Date | 2026-11-04 |
-| Plan Status | Draft |
+| Plan Status | Done |
 
-> Plan Status is **Draft** while spec Q-01 (the designer's text-free art) is open. Q-01 blocks only TASK-09; TASK-01 – TASK-08 and TASK-10's automated part are executable once §9 steps 1–2 have run.
+> Spec Q-01 is answered (spec D-24, plan rev 7): the label-only art in place stands, and TASK-09 is retired. No task is blocked.
+>
+> **Most of this plan already exists as code** in the T00005 working tree (spec §14 Branch). The owner built it in Editor sessions on 2026-11-05/06. An unticked task here is mostly a claim to confirm: run its Test, and tick it when its Done When holds. The code still owed is:
+>
+> - **TASK-13 and TASK-07:** Enter Realm label and plate, with the white label (verify v1 Finding #2, D-22).
+> - **TASK-08:** the `interactable` / `Sync` behaviour.
+> - **TASK-02:** the GPU guard (verify v1 Finding #3).
+>
+> Run §9 step 1 (reconcile the branches) before any of it.
 
 ---
 
@@ -23,14 +31,14 @@
 | --- | --- |
 | Project | `shaiya-mobile` (Unity 3D / C# mobile), resolved by `shaiya-mobile/Assets/` and `ProjectSettings/` (`core/project-gate.md`) |
 | Backend | None — client-only (spec §8 Backend) |
-| Frontend | Unity 6000.6.7f1, URP, uGUI + TextMeshPro; assembly `UI.Screens` (`Assets/Scripts/UI/Screens/`); scene `Assets/Scenes/CharacterSelect.unity` |
-| HTTP client | N/A — `GameClient` (T00005), unchanged |
-| State | `CharacterSelectScreen` (selection, busy), `CharacterSelectionView` (spawned slots), `CharacterDaisPreview` (preview on / off) |
+| Frontend | Unity 6000.6.7f1, URP, uGUI + TextMeshPro; assembly `UI.Screens` (`Assets/Scripts/UI/Screens/`, internals visible to the tests through `AssemblyInfo.cs`); scene `Assets/Scenes/CharacterSelect.unity` |
+| HTTP client | N/A — `GameClient` (T00005), unchanged; the character list carries family, job, sex, map, online seconds, kills and weapon (`Assets/Scripts/Network/PacketSerializer.cs:21`, T00005 D-09) |
+| State | `CharacterSelectScreen` (`_selectedCharacterId`, `_rosterPage`, `_busy`), `CharacterSelectionView` (spawned cards, `MaxSlots` 10, `SlotsPerPage` 5, `PageCount`), `CharacterSidePanelView` (values, page bar, header actions), `CharacterDaisPreview` (the one active body) |
 | Database conventions | N/A |
 | Design system | Editor-authored prefabs under `Assets/Prefabs/UI/CharacterSelect/` (T00005 D-16); art in `Assets/Resources/UI/{Login,CharacterSelect}/`; `PlateButton`, `CardPalette`, `CanvasMetrics` (1 dp = 2.625 units) |
-| Reference implementation | `CharacterSelectionView.ShowSlots` / `ClearSlots` (spawn into a `VerticalLayoutGroup`); `PlateButton` on `LoginScreen.prefab`'s `LoginButton` (idle / active plates) |
+| Reference implementation | `CharacterSelectScreen.ShowRosterPage` / `SelectCharacter` (paged cards, selection); `PlateButton` on the server list's Enter button (`CharacterSelectScreen.cs:156`, `Sync` after every `interactable` write) |
 | Checks | Compilation through the test runs below; `node .agents/scripts/check-changed.mjs` does not apply |
-| Tests | Unity Test Framework, batch mode, from the repository root: `/Applications/Unity/Hub/Editor/6000.6.7f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath shaiya-mobile -runTests -testPlatform EditMode -testResults <file>`, then `-testPlatform PlayMode`; one fixture with `-testFilter`. The Unity Editor must be closed. Screens are mounted with `Assets/Tests/PlayMode/UI/ScreenPrefabs.cs`. **Pre-existing failures:** `HudAllocationTests.AC18_*` and `ScreenTouchTargetTests.LoginScreen_*`; `ScreenTouchTargetTests.CharacterSelectScreen_*` is expected to **pass** after TASK-07 (AC-17). **Unity side effect:** batch runs rewrite `ProjectSettings/ProjectSettings.asset` (drop `SENTIS_ANALYTICS_ENABLED`) and `shaiya-mobile.slnx` (project order); restore both after each run. Exception: TASK-01's `TagManager.asset` change is intended |
+| Tests | Unity Test Framework, batch mode, from the repository root: `/Applications/Unity/Hub/Editor/6000.6.7f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath shaiya-mobile -runTests -testPlatform EditMode -testResults <file>`, then `-testPlatform PlayMode`; one fixture with `-testFilter`. **The Unity Editor must be closed** (it holds `Temp/UnityLockfile`). Screens are mounted with `Assets/Tests/PlayMode/UI/ScreenPrefabs.cs`. **Pre-existing failures:** `HudAllocationTests.AC18_*`. **Unity side effect:** batch runs rewrite `ProjectSettings/ProjectSettings.asset` (drop `SENTIS_ANALYTICS_ENABLED`) and `shaiya-mobile.slnx` (project order); restore both after each run |
 
 ---
 
@@ -38,20 +46,20 @@
 
 | Artifact | Searched | Found | Decision |
 | --- | --- | --- | --- |
-| Roster spawning | `Assets/Scripts/UI/Screens/CharacterSelectionView.cs` | `ShowSlots(count)` into `slotContainer` with a `VerticalLayoutGroup`; `maxSlots` = 3 | EXTEND — `maxSlots` 5, + `statsPanel`, + `preview` |
-| Slot card binding and class art | `CharacterSlotView.cs` | `Bind`, `SetSelected`, class-art table, `defaultCard` | REUSE; only prefab data changes |
-| Name / stats binding | `CharacterInformationView.cs` | `Bind`, `BindStats`, seven action `Button` fields | EXTEND — drop the seven, + `rankStars` |
-| Enter Realm plates | `PlateButton.cs` | idle / active sprites by `interactable` | REUSE on `ReadyButton` |
-| Dais 3D preview | `grep -rn "RenderTexture\|targetTexture" Assets/Scripts`; `git ls-tree -r --name-only origin/T00007 \| grep -i preview` | NONE on this branch. `origin/T00007` has `CharacterPreviewStage.cs`, which is unmerged, swaps race prefabs by `ShowRace` and renders full screen (its D-06) | CREATE `CharacterDaisPreview`, under its own name (spec D-10) — no in-canvas preview exists |
-| Character model | `Assets/Art/Generated/Prefabs/*.prefab` | `Human`, `Elf`, `Vail`, `Deatheye`; `Human` has an `Animator` with a controller | REUSE `Human.prefab` (A-03) |
-| Render layer | `ProjectSettings/TagManager.asset` | Built-ins only (Default, TransparentFX, Ignore Raycast, Water, UI) | CREATE user layer 8 `CharacterPreview` |
-| "Empty Slot" art | `Assets/Resources/UI/{Login,CharacterSelect}/` | `TA_2D_Roster_Card_EmptySlot.png` (649 × 187, "Empty Slot" painted: static text, allowed) | REUSE |
-| Occupied-slot stand-in | same | `TA_2D_Roster_Card_Empty.png` (field labels only, no values) | REUSE until Q-01 |
-| Name-panel stand-in | same | `TA_2D_Roster_HeaderCard_Blank.png` | REUSE until Q-01 |
-| Stats stand-ins | same | `TA_2D_Stats_{Guild,Attr,Combat}Card_Blank.png`, `TA_2D_Pill_CombatPower_Blank.png` | REUSE until Q-01 |
-| Currency-bar stand-in | same | NONE text-free (`TA_2D_Currency_Bar` and `TA_2D_Currency_IconsOnly` both paint "TP: 432 / DP: 0") | REUSE the LoginScrim plate `Assets/UI/Screens/Screen_Pill_128x128_r28_w2_0A0D14D1_334761BF_b69b7e2f.png` with the existing `TA_2D_Icon_TP_Coin` / `TA_2D_Icon_DP_Diamond` |
-| Enter Realm plates | `Assets/Resources/UI/Login/` | `TA_2D_Btn_Gold_Ready.png` (current READY plate), `TA_2D_Btn_Bronze_Pressed.png` | REUSE |
-| Status line plate | `CharacterSelectionUI.prefab` `StatusPanel` | LoginScrim plate | REUSE, moved |
+| Roster spawning and paging | `Assets/Scripts/UI/Screens/CharacterSelectionView.cs`, `CharacterSelectScreen.cs:358-398` | `ShowSlots`, `MaxSlots` 10, `SlotsPerPage` 5, `PageCount`; `ShowRosterPage` | REUSE (spec D-15) |
+| Side panel: values, page bar, header actions | `Assets/Scripts/UI/Screens/CharacterSidePanelView.cs` | `Bind` (TP / DP `?? 0`), `ShowPage`, `ShowOccupied`, `PrevPageButton` / `NextPageButton`, `ChangeNameButton` / `TitleButton` / `NameColorButton` | REUSE (spec D-11, D-18, D-21) |
+| Card values | `Assets/Scripts/UI/Screens/RosterFields.cs` | `Fill`, `ClassName`, `FormatOnlineTime`, `MapName` | REUSE (FR-02) |
+| Slot card binding and class art | `CharacterSlotView.cs` | `Bind`, `SetSelected`, class-art table, `defaultCard` | REUSE |
+| Enter Realm plates and label colour | `PlateButton.cs` | idle / active sprites by `interactable`; no label colour | EXTEND — optional `label`, `idleLabelColor`, `activeLabelColor` (D-22). Searched `Assets/Scripts/UI/Screens/*.cs` for state-driven colours: only `CharacterSlotView.cs:94` (frame tint by selection) and `CharacterSidePanelView.cs:123` (name colour); neither drives a button's label |
+| Dais 3D preview | `Assets/Scripts/UI/Screens/CharacterDaisPreview.cs` | Exists: bodies by family / sex / `BodyTypeFor(job)`, `WeaponMount` arming, select pose; **no GPU guard** | EXTEND — the guard (FR-05, verify v1 Finding #3) |
+| Dais bodies | `find Assets -name "*_Dais.prefab"` | 16 slim bodies, generated by `Assets/Editor/AssetPipeline/DaisBodyWiring.cs` | REUSE (D-17) |
+| Weapons | `WeaponMount.cs`, `WeaponModelTable.cs`, `Assets/Art/Generated/Weapons/WeaponModelTable.asset` | Exist | REUSE |
+| Render layer and texture | `ProjectSettings/TagManager.asset`; `Assets/UI/Screens/CharacterPreview.renderTexture` | Layer 8 `CharacterPreview`; texture 1920 × 1280 | REUSE |
+| Empty-account way back | `EmptyRosterPopup.prefab`; `CharacterSelectScreen.ShowEmptyRoster` | Exists and wired (`CharacterSelectionUI.prefab:489`) | REUSE (D-20) |
+| Header-action popups | `TextEntryPopup`, `NameColorPopup` (T00005 FR-11) | Exist | REUSE (FR-10) |
+| Touch exceptions | `Assets/Tests/Shared/OwnerTouchExceptions.cs` | `CharacterSelect` list (11 names); `ScreenTouchTargetTests` checks each is still on the screen | REUSE (D-19) |
+| "Empty Slot", occupied-slot and name-panel art | `Assets/Resources/UI/{Login,CharacterSelect}/` | In use: `TA_2D_CharacterSlot_Card_Empty`, `TA_2D_Roster_Card_Empty`, the six `TA_2D_Roster_Card_{class}`, `TA_2D_Header_Panel`, `TA_2D_Roster_TopPills` (rev 7: `TA_2D_Roster_HeaderCard_Blank` is not in use) | REUSE (spec D-24) |
+| Enter Realm plates (art) | `Assets/Resources/UI/Login/` | `TA_2D_Btn_Gold_Ready.png`, `TA_2D_Btn_Bronze_Pressed.png` | REUSE |
 
 ---
 
@@ -59,25 +67,26 @@
 
 | # | Path | Action | Task | Covers |
 | --- | --- | --- | --- | --- |
-| 1 | `shaiya-mobile/ProjectSettings/TagManager.asset` | Modify | TASK-01 | FR-05, D-08 |
-| 2 | `shaiya-mobile/Assets/UI/Screens/CharacterPreview.renderTexture` **(new)** | Create | TASK-01 | FR-05 |
-| 3 | `shaiya-mobile/Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | Modify | TASK-01, TASK-03, TASK-04, TASK-08, TASK-09 | AC-04, AC-19, AC-20, AC-21 |
-| 4 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterDaisPreview.cs` **(new)** | Create | TASK-02 | FR-05, NFR-02, NFR-05 |
-| 5 | `shaiya-mobile/Assets/Tests/PlayMode/UI/CharacterDaisPreviewTests.cs` **(new)** | Create | TASK-02 | AC-22, AC-23 |
-| 6 | `shaiya-mobile/Assets/Scenes/CharacterSelect.unity` | Modify | TASK-03 | FR-05 |
-| 7 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectionView.cs` | Modify | TASK-03 | FR-04, FR-05 |
-| 8 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | Modify | TASK-03, TASK-04, TASK-07, TASK-08 | FR-01, FR-05, FR-07, FR-08 |
-| 9 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSlot.prefab` | Modify | TASK-04, TASK-09 | FR-02, FR-09 |
-| 10 | `shaiya-mobile/Assets/Tests/EditMode/UI/CharacterSelectionLayoutTests.cs` | Modify | TASK-04, TASK-05, TASK-06, TASK-07 | AC-04, AC-06, AC-07, AC-08, AC-14 |
-| 11 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterInformation.prefab` | Modify | TASK-05, TASK-06, TASK-09 | FR-03, FR-04, FR-09 |
-| 12 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterInformationView.cs` | Modify | TASK-05, TASK-06 | FR-03, FR-04 |
+| 1 | `shaiya-mobile/ProjectSettings/TagManager.asset` | Modify (exists in the working tree) | TASK-01 | FR-05, D-08 |
+| 2 | `shaiya-mobile/Assets/UI/Screens/CharacterPreview.renderTexture` | Create (exists in the working tree) | TASK-01 | FR-05, NFR-02 |
+| 3 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterDaisPreview.cs` | Modify | TASK-02 | FR-05, NFR-05 |
+| 4 | `shaiya-mobile/Assets/Tests/EditMode/UI/CharacterDaisPreviewTests.cs` | Modify | TASK-02 | AC-23, AC-26, AC-27 |
+| 5 | `shaiya-mobile/Assets/Scenes/CharacterSelect.unity` | Modify (exists) | TASK-03 | FR-05 |
+| 6 | `shaiya-mobile/Assets/Editor/AssetPipeline/DaisBodyWiring.cs`, `Assets/Art/Generated/Prefabs/*_Dais.prefab` | Create (exist) | TASK-03 | FR-05, NFR-02 |
+| 7 | `shaiya-mobile/Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | Modify | TASK-01, TASK-03, TASK-04, TASK-07 | AC-04, AC-14, AC-20, AC-21 |
+| 8 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | Modify (exists) | TASK-04 | FR-01 |
+| 9 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSidePanel.prefab` | Modify (exists) | TASK-04, TASK-05 | FR-01, FR-03, FR-10 |
+| 10 | `shaiya-mobile/Assets/Tests/EditMode/UI/CharacterSidePanelTests.cs` | Modify (exists) | TASK-04, TASK-05 | AC-01, AC-06, AC-07, AC-24, AC-28, AC-29 |
+| 11 | `shaiya-mobile/Assets/Scripts/UI/Screens/PlateButton.cs` | Modify | TASK-13 | FR-06, D-22 |
+| 12 | `shaiya-mobile/Assets/Tests/EditMode/UI/PlateButtonTests.cs` **(new)** | Create | TASK-13 | AC-14, AC-15 |
 | 13 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterActions.prefab` | Modify | TASK-07 | FR-06 |
-| 14 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-08 | FR-01, FR-03 – FR-08 |
-| 15 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/EmptyRosterPopup.prefab` | Delete | TASK-08 | FR-08 |
-| 16 | `shaiya-mobile/Assets/Tests/PlayMode/UI/CharacterSelectRedesignTests.cs` **(new)** | Create | TASK-08 | AC-01 – AC-03, AC-05 – AC-15, AC-18 |
-| 17 | `shaiya-mobile/Assets/Resources/UI/CharacterSelect/` (Q-01 text-free PNGs) **(new)** | Create | TASK-09 | FR-09 |
+| 14 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-08 | FR-01, FR-05, FR-06, FR-08, FR-10 |
+| 15 | `shaiya-mobile/Assets/Tests/PlayMode/UI/ScreenPrefabRuntimeTests.cs` | Modify | TASK-08 | AC-02, AC-11, AC-14, AC-15, AC-18, AC-19, AC-24, AC-31 |
+| 16 | `shaiya-mobile/Assets/Tests/PlayMode/Network/CharacterEditTests.cs` | Modify | TASK-08 | AC-30 |
+| ~~17~~ | ~~`shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSlot.prefab`~~ | — | ~~TASK-09~~ (retired, rev 7) | — |
+| ~~18~~ | ~~`shaiya-mobile/Assets/Resources/UI/CharacterSelect/` (Q-01 text-free PNGs)~~ | — | ~~TASK-09~~ (retired, rev 7) | — |
 
-Each new file ships with its `.meta`.
+Each new file ships with its `.meta`. `EmptyRosterPopup.prefab` is **not** deleted (spec D-20; rev 4 drops the old row 15).
 
 ---
 
@@ -86,12 +95,12 @@ Each new file ships with its `.meta`.
 - **Goal:** the render layer and the render texture the dais needs exist.
 - **Exit check:** `-testPlatform EditMode -testFilter ShaiyaMobile.Tests.EditMode.UI.ScreenPrefabTests` green.
 
-- [ ] **TASK-01 — Add the CharacterPreview layer and its render texture**
+- [x] **TASK-01 — The CharacterPreview layer and its render texture** (rev 4: 1920 × 1280)
   - **Files:** `ProjectSettings/TagManager.asset` (Modify); `Assets/UI/Screens/CharacterPreview.renderTexture` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
-  - **Change:** user layer 8 named `CharacterPreview`; render texture 512 × 1024, colour format R8G8B8A8_UNorm, depth-stencil D24_UNorm_S8_UInt, no mipmaps, bilinear, clamp.
-  - **Test:** `ScreenPrefabTests.TheDaisPreview_HasItsLayerAndTexture` — `LayerMask.NameToLayer("CharacterPreview") == 8`; the asset loads as a `RenderTexture` with width 512, height 1024 and `useMipMap == false`.
-  - **Covers:** FR-05, D-08
-  - **Depends on:** None (§9 step 1 done)
+  - **Change:** user layer 8 named `CharacterPreview`; render texture 1920 × 1280, colour R8G8B8A8_UNorm, depth-stencil D24_UNorm_S8_UInt, no mipmaps, bilinear, clamp. Both exist in the working tree: confirm, do not recreate.
+  - **Test:** `ScreenPrefabTests.TheCharacterSelectScene_AuthorsTheDais` asserts, or is extended to assert: `LayerMask.NameToLayer("CharacterPreview") == 8`; the asset loads as a `RenderTexture` 1920 × 1280 with `useMipMap == false`.
+  - **Covers:** FR-05, NFR-02, D-08
+  - **Depends on:** §9 step 1
   - **Done when:** the test passes in EditMode
 
 ---
@@ -107,78 +116,66 @@ None.
 
 ## 6. Phase 3 — Frontend Integration
 
-- **Goal:** the roster matches spec §8 Layout and every FR's behaviour, authored in the prefabs and the scene.
-- **Exit check:** EditMode and PlayMode suites green, except the pre-existing failures in §1. `ScreenTouchTargetTests.CharacterSelectScreen_*` green. No `Assets/Editor` one-shot script left in the tree.
+- **Goal:** the roster matches spec §8 and every FR, authored in the prefabs and the scene.
+- **Exit check:** EditMode and PlayMode suites green, except §1's pre-existing failures. `ScreenTouchTargetTests.CharacterSelectScreen_*` green. No `Assets/Editor` one-shot script left in the tree (`DaisBodyWiring.cs` is a kept pipeline tool, not a one-shot).
 
-- [ ] **TASK-02 — CharacterDaisPreview component**
-  - **Files:** `Assets/Scripts/UI/Screens/CharacterDaisPreview.cs` (Create); `Assets/Tests/PlayMode/UI/CharacterDaisPreviewTests.cs` (Create)
+- [x] **TASK-02 — CharacterDaisPreview: bodies, weapon, pose, GPU guard** (rev 4)
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterDaisPreview.cs` (Modify); `Assets/Tests/EditMode/UI/CharacterDaisPreviewTests.cs` (Modify)
   - **Change:**
-    - **Members.** `public sealed class CharacterDaisPreview : MonoBehaviour` with `[SerializeField] Camera? previewCamera`, `GameObject? model`, `RawImage? display`; `public bool IsShowing`.
-    - **`Show()`.** Return without effect (display inactive) when `SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null` or `model == null` or `previewCamera == null`. Otherwise activate the model and the display, and enable the camera.
-    - **`Hide()`.** Disable the camera, deactivate the model and the display.
-    - **Constraints.** No `Update` work, no `Instantiate`, no `new` per call (spec §8, NFR-02).
-  - **Test:** `CharacterDaisPreviewTests`, on a rig built in the test (camera + `GameObject` + `RawImage` under a canvas):
-    - `Show` → camera enabled, display and model active;
-    - `Hide` → all off;
-    - model `null` → display inactive, no exception (AC-23);
-    - 120 frames with the stage shown → `Is.Not.AllocatingGCMemory()` (AC-22).
-  - **Covers:** FR-05, NFR-02, NFR-05, AC-22, AC-23, D-10
+    - **Exists (confirm):** `Show(family, weaponType, weaponTypeId, sex, job)` and `Hide()` per spec FR-05 and §8: body choice with its two fallbacks, `Arm` (bow and crossbow in the left hand only, unmirrored, as `ShownWeapon`; dual both, its second copy mirrored; type 0 none; spec D-23), `Pose` (select state), `ActivateOnly`.
+    - **Owed (verify v1 Finding #3):** at the top of `Show`, when the GPU check says there is no graphics device, call `Hide()` and return.
+      - The check is an `internal static Func<bool> GraphicsAvailable`, defaulting to `() => SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null`.
+      - It exists so the EditMode test can force the no-GPU case inside the Editor.
+    - **Constraints.** No `Update` work, no `Instantiate`, no allocation per call (NFR-02).
+  - **Test:** `CharacterDaisPreviewTests`:
+    - existing `Show_PicksTheBodyByRaceGenderAndClass_AndOnlyIt`, `EachClass_WearsItsGroupsBody`, `Show_ABow_IsCarriedInTheLeftHand`, `Show_ACrossbow_IsCarriedInTheLeftHand`, `Show_ADualWeapon_FillsBothHands_AndAnyOtherOnlyTheRight`, `Show_PlaysThatRacesSelectPose`, `AnUnknownRace_HidesTheDais`, `Hide_TurnsEverythingOff` stay green (AC-26, AC-27);
+    - new `Show_WithoutAGraphicsDevice_KeepsTheDaisHidden`: with `GraphicsAvailable = () => false`, `Show(0, …)` leaves `PreviewCamera.enabled == false`, `Display` inactive, every body inactive, and throws nothing; the seam is restored in `TearDown` (AC-23). It fails before the guard and passes after.
+  - **Covers:** FR-05, NFR-05, AC-23, AC-26, AC-27, D-10, D-17
   - **Depends on:** TASK-01
-  - **Done when:** `-testFilter ShaiyaMobile.Tests.PlayMode.UI.CharacterDaisPreviewTests` green
+  - **Done when:** `-testPlatform EditMode -testFilter ShaiyaMobile.Tests.EditMode.UI.CharacterDaisPreviewTests` green
 
-- [ ] **TASK-03 — Author the dais: preview rig and display**
-  - **Files:** `Assets/Scenes/CharacterSelect.unity` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Scripts/UI/Screens/CharacterSelectionView.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
-  - **Change:**
-    - **Scene.** Root `CharacterPreviewRig` at (0, −1000, 0), inactive, with `CharacterDaisPreview`. Children:
-      - `PreviewCamera`: `targetTexture` = `CharacterPreview.renderTexture`, culling mask = `CharacterPreview` only, background Solid Color (0, 0, 0, 0), post-processing off, framing the model full-body;
-      - `PreviewLight`: directional, culling mask `CharacterPreview`;
-      - a `Human.prefab` instance with every child on layer `CharacterPreview`.
-    - **Prefab.** `CharacterSelectionUI.prefab`: the `CharacterSelection/CharacterPreview` `Image` becomes a `RawImage` with texture `CharacterPreview.renderTexture`, centre (16, −73), 317 × 634, `raycastTarget` off.
-    - **View.** `CharacterSelectionView` gains `[SerializeField] RectTransform? statsPanel` and `[SerializeField] CharacterDaisPreview? preview`, with getters.
-    - **Wiring in the scene.** The stage's `display` → that `RawImage`; `CharacterSelectionView.preview` → the stage.
-  - **Test:** `ScreenPrefabTests.TheCharacterSelectScene_AuthorsTheDaisRig`. It opens the scene additively and asserts:
-    - the rig's camera `targetTexture` is the asset, and its `cullingMask == 1 << 8`;
-    - every renderer under the model is on layer 8;
-    - the view's `preview` and the stage's `display` are wired;
-    - the display's texture is the asset.
-  - **Covers:** FR-05, AC-10 (authoring)
+- [x] **TASK-03 — The dais rig: 16 slim bodies, camera, display** (rev 5: + the rebuild tool)
+  - **Files:** `Assets/Scenes/CharacterSelect.unity` (Modify); `Assets/Editor/AssetPipeline/DaisBodyWiring.cs`, `Assets/Editor/AssetPipeline/CharacterSelectDaisBuilder.cs` and `Assets/Art/Generated/Prefabs/*_Dais.prefab` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+  - **Change:** exists after the T00005 merge; confirm against spec §8 `CharacterSelect.unity` row:
+    - camera on `CharacterPreview.renderTexture`, culling layer 8 only, clear (0, 0, 0, 0), post-processing off;
+    - a directional light culling layer 8;
+    - the 16 bodies on layer 8, each an instance of its `_Dais.prefab` (select and stance states only);
+    - `CharacterSelectScreen.dais` wired in the scene;
+    - `Shaiya > Rebuild Character Select Dais` (`CharacterSelectDaisBuilder`, from `origin/T00017`, ported in the merge to instance `CreateAndSaveDaisPrefab`'s `_Dais` prefabs) rebuilds the 16 bodies after an art rebuild or a fresh clone, when the git-ignored generated assets get new GUIDs. `DaisBodyWiring` only switches bodies that still resolve.
+  - **Test:** existing `ScreenPrefabTests.TheCharacterSelectScene_AuthorsTheDais`, `TheDais_BodiesInstanceTheirSlimDaisPrefabs`, `TheDais_ShowsAHeldTwoHandedSwordWhole`; `DaisControllerTests` (EditMode)
+  - **Covers:** FR-05, AC-10 (authoring), NFR-02
   - **Depends on:** TASK-02
-  - **Done when:** the test passes; `ScreenPrefabTests.EveryInspectorReference_IsWired` keeps `preview` in its scene-wired exceptions (like `background`)
+  - **Done when:** those fixtures are green
 
-- [ ] **TASK-04 — Five-slot roster column**
-  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSlot.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterSelectionLayoutTests.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+- [x] **TASK-04 — Ten slots in pages of five, and the banned-sprite check** (rev 4: was "Five-slot roster column")
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSidePanel.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterSidePanelTests.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
-    - **Column.** Per spec §8 Layout (left edge −827, top 60 below the safe area's top, width 437).
-    - **Empty slots.** An `EmptySlots` column with a `VerticalLayoutGroup` (spacing 23, upper-centre, no size control) holding five `Image`s of `TA_2D_Roster_Card_EmptySlot`, 437 × 126, `raycastTarget` off. `RosterSlots` gets the same rect and layout settings, drawn after `EmptySlots`.
-    - **`maxSlots`.** 5.
-    - **`CharacterSlot.prefab`.**
-      - Size 437 × 126.
-      - Frame sprite `TA_2D_Roster_Card_Empty` (stand-in; field labels painted). The `Level`, `Class`, `Online`, `Location` labels show values only, beside the painted labels.
-      - Class-art table: every `Card` cleared to `None` (the class cards paint sample values, FR-09). `Icon` entries kept.
-      - `defaultCard` = `TA_2D_Roster_Card_Empty`.
+    - **Exists (confirm):** `maxSlots` 10 and `slotsPerPage` 5 (`CharacterSelectionUI.prefab:345-346`); `slotCount` 5 (`CharacterSidePanel.prefab:93`); the page bar under the fifth plate; `ShowPage` per spec §8 (D-15). The card art and placement come from TASK-12. The card values (class name, online time, map) come from `RosterFields.Fill` (FR-02).
+    - **Owed:** `ScreenPrefabTests.NoBannedSpriteIsReferenced`. It walks every `Image.sprite` and every `CharacterSlotView` class-art entry in `Assets/Prefabs/UI/CharacterSelect/*.prefab` and `CharacterSelect.unity`, and asserts that none is on spec FR-09's still-banned list.
   - **Test:**
-    - `CharacterSelectionLayoutTests`: `MaxSlots == 5`; `TheEmptySlots_AreFiveStaticCards` (5 `Image`s, no `Selectable`, `raycastTarget` false — AC-04); `Layout_StaysInsideTheCanvas` covers the new column.
-    - `ScreenPrefabTests.NoBannedSpriteIsReferenced`: walks every `Image.sprite` and `CharacterSlotView` class-art entry in `Assets/Prefabs/UI/CharacterSelect/*.prefab`; none is in spec FR-09's banned list (AC-20).
-  - **Covers:** FR-01, FR-02, FR-09, AC-04, AC-20
+    - `CharacterSidePanelTests.OneEmptySlotIsAuthored_AndTheColumnShowsFive`, `ShowPage_NumbersThePage_AndTurnsOffTheButtonThatLeadsNowhere`, `ThePageBar_SitsUnderTheSlots_AtTheColumnWidth` (AC-01, AC-24);
+    - `CharacterSelectionLayoutTests.RosterCards_SitExactlyOnTheEmptySlots`, `ARosterLongerThanTheColumn_ShowsTheFirstCardsOnly` (AC-02, AC-03);
+    - `ScreenPrefabTests.TheSidePanel_ShowsOnePlatePerRosterSlot`;
+    - new `ScreenPrefabTests.NoBannedSpriteIsReferenced` (AC-20);
+    - AC-04 by the existing empty-slot checks (no `Selectable`, `raycastTarget` off);
+    - `RosterAndHeaderActionTests.ClassName_FollowsTheFactionOfTheFamily`, `OnlineTime_ShowsItsTwoLargestUnits`, `MapNames_ComeFromTheTable_ElseTheIdIsShown`, `Fill_LeavesWhatTheEntryDoesNotCarryToThePlaceholder`, and `CharacterSelectionLayoutTests.RosterCard_ShowsTheLevelItWasGivenAndPlaceholdersForTheRest`, `RosterCard_WearsItsClassCard` (AC-05, AC-25).
+  - **Covers:** FR-01, FR-02, FR-09, AC-01 – AC-05, AC-20, AC-24, AC-25, D-15
   - **Depends on:** TASK-03
-  - **Done when:** both test files green
+  - **Done when:** `CharacterSidePanelTests`, `CharacterSelectionLayoutTests`, `RosterAndHeaderActionTests` and `ScreenPrefabTests` green
 
-- [ ] **TASK-05 — Currency bar and name panel**
-  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterInformation.prefab` (Modify); `Assets/Scripts/UI/Screens/CharacterInformationView.cs` (Modify); `Assets/Tests/EditMode/UI/CharacterSelectionLayoutTests.cs` (Modify)
-  - **Change:**
-    - **Currency bar.** `TpPill` and `DpPill` become one `CurrencyBar`, 437 × 33 at the column head: the LoginScrim plate, `TA_2D_Icon_TP_Coin` and `TA_2D_Icon_DP_Diamond`, and the existing `tp` / `dp` labels.
-    - **Name panel.** `NameCard` becomes `NamePanel`: 437 × 158 on `TA_2D_Roster_HeaderCard_Blank`, with the `playerName` and `playerTitle` labels and a `RankStars` group (three `TA_2D_Icon_Rank_Star` images), inactive.
-    - **Art buttons.** The `ChangeName`, `Title` and `NameColor` controls lose their `Button` (drawn as art, D-07).
-    - **`CharacterInformationView`.** − `changeName`, `changeTitle`, `nameColor`; + `[SerializeField] GameObject? rankStars` (left inactive by `Bind`). `UnimplementedActions()` lists only the remaining buttons.
-  - **Test:** `CharacterSelectionLayoutTests`:
-    - `Information_NameCard_ShowsTheSelectedCharacter` keeps passing;
-    - new `TheCurrencyBar_ShowsPlaceholdersWithoutData` — "TP: —", "DP: —" (AC-06, AC-07);
-    - new `RankStars_StayHiddenWithoutARank`.
-  - **Covers:** FR-03, AC-06, AC-07
+- [x] **TASK-05 — Side-panel values and header actions** (rev 4: was "Currency bar and name panel")
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterSidePanel.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterSidePanelTests.cs` (Modify)
+  - **Change:** exists in the working tree; confirm:
+    - `CharacterSidePanelView.Bind` per spec §8: TP / DP `Format(profile?.Tp ?? 0)`, name in its colour, title, rank badge (D-11, D-13, D-21);
+    - `ChangeName`, `Title`, `NameColor` under `TopHeader` (D-18, FR-10).
+
+    The old plan's `CurrencyBar` / `NamePanel` / `RankStars` rebuild and its "art buttons" are superseded by TASK-11 and D-18; do not build them.
+  - **Test:** `CharacterSidePanelTests.Bind_ACharacterWithoutPoints_ShowsZero`, `Bind_WithNothing_ShowsZeroPoints_AndNoNameOrTitle`, `Bind_ShowsTheValues_TheArtPaintsTheFieldNames`, `Bind_ShowsTheTitle_AndTheNameColour_OnceTheServerAcceptedThem`, `TheRankBadge_ShowsTheInsigniaForTheKills`, `TheHeaderActions_AreWired_AndScaleWithTheHeader` (AC-06, AC-07, AC-28 placement, AC-29)
+  - **Covers:** FR-03, FR-10, AC-06, AC-07, AC-29, D-18, D-21
   - **Depends on:** TASK-04
-  - **Done when:** `CharacterSelectionLayoutTests` green
+  - **Done when:** `CharacterSidePanelTests` green
 
-- [ ] **TASK-06 — Stats panel**
+- [ ] ~~**TASK-06 — Stats panel**~~ — **retired, plan rev 3** (verify v1, Case 1). Spec FR-04 is retired: D-14 took the stats panel out of the layout. Kept below for the record; not to be built.
   - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterInformation.prefab` (Modify); `Assets/Scripts/UI/Screens/CharacterInformationView.cs` (Modify); `Assets/Tests/EditMode/UI/CharacterSelectionLayoutTests.cs` (Modify)
   - **Change:**
     - **Group.** `CombatPowerPill`, `ModePill`, `GuildCard`, `AttributesCard` and `CombatCard` go under a `StatsPanel` rect: left edge 355, top 383, 547 × 816, per spec §8 Layout.
@@ -193,54 +190,86 @@ None.
   - **Depends on:** TASK-05
   - **Done when:** `CharacterSelectionLayoutTests` green
 
-- [ ] **TASK-07 — Action row, Back and status line**
-  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterActions.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterSelectionLayoutTests.cs` (Modify)
+- [x] **TASK-13 — PlateButton label colours** (rev 4, new; spec D-22)
+  - **Files:** `Assets/Scripts/UI/Screens/PlateButton.cs` (Modify); `Assets/Tests/EditMode/UI/PlateButtonTests.cs` (Create)
   - **Change:**
-    - **Action row.**
-      - Centre y = −456.
-      - `ReadyButton`: 423 × 126; label `"Enter Realm"`; + `PlateButton` (`idlePlate` = `TA_2D_Btn_Bronze_Pressed`, `activePlate` = `TA_2D_Btn_Gold_Ready`).
-      - Circles: 126 × 126, 23 apart, symmetric.
-    - **Back.** `BackBtn` becomes 126 × 126, anchored top-right of the safe area, 21 from both edges.
-    - **Status line.** `StatusPanel` becomes 600 × 44, its bottom 10 above the action row.
-  - **Test:**
-    - `CharacterSelectionLayoutTests`: `BottomRow_IsSymmetricAroundTheReadyPlate`, `BottomRow_MeetsTheTouchMinimum`; new `TheReadyButton_ReadsEnterRealm`.
-    - PlayMode `ScreenTouchTargetTests.CharacterSelectScreen_EveryControlMeetsTheTouchMinimum` now passes (AC-17).
-  - **Covers:** FR-06, FR-07, NFR-06, AC-14 (layout), AC-16, AC-17
-  - **Depends on:** TASK-06
-  - **Done when:** both test files green; the touch-target test for Character Select passes
+    - Add `[SerializeField] private TMP_Text? label;`, `[SerializeField] private Color idleLabelColor = Color.white;` and `[SerializeField] private Color activeLabelColor = Color.white;`.
+    - In `Sync()`, after the sprite swap: `if (label != null) label.color = button.interactable ? activeLabelColor : idleLabelColor;`.
+    - Update the class summary, which says "(green)", to name both plates neutrally.
+    - Nothing else changes: the server list's Enter button leaves `label` unassigned.
+  - **Test:** `PlateButtonTests` (EditMode), on a `Button` + `Image` + child `TextMeshProUGUI` built in the test:
+    - interactable → active plate and `activeLabelColor`;
+    - non-interactable → idle plate and `idleLabelColor`;
+    - `label` unassigned → the label's colour is untouched;
+    - `PlateButton.Sync(null)` is a no-op.
+  - **Covers:** FR-06, D-22, AC-14, AC-15 (component)
+  - **Depends on:** None
+  - **Done when:** `-testFilter ShaiyaMobile.Tests.EditMode.UI.PlateButtonTests` green
 
-- [ ] **TASK-08 — Roster behaviour: empty account, Enter Realm state, stats and preview visibility**
-  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/EmptyRosterPopup.prefab` (Delete); `Assets/Tests/PlayMode/UI/CharacterSelectRedesignTests.cs` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+- [x] **TASK-07 — Enter Realm plate and the status line** (rev 4: + label colours; Back dropped in rev 3)
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterActions.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
-    - **`CharacterSelectScreen.ShowCharacters`, 0 entries.**
-      - Keep `characterSelection` active.
-      - `ShowSlots(0)`; `statsPanel` inactive; `preview.Hide()`.
-      - `ready.interactable = false`, then `PlateButton.Sync(ready)`.
-      - Status "No characters"; `Information.Bind` with a placeholder profile.
-      - No popup.
-    - **1 or more entries.** As today, plus: `statsPanel` active, `preview.Show()`, `ready.interactable = true` + `PlateButton.Sync`.
-    - **`ShowServers`.** `preview?.Hide()`.
-    - **Popup retired.** − `emptyRosterPopup` and `ShowEmptyRoster`. Remove the nested `EmptyRosterPopup` instance from `CharacterSelectionUI.prefab`, then delete `EmptyRosterPopup.prefab` and its `.meta` once a GUID search finds no reference.
+    - **`ReadyButton` (verify v1 Finding #2):**
+      - The label `m_text` becomes `"Enter Realm"` (was `READY`, `CharacterActions.prefab:188`).
+      - Add a `PlateButton`:
+        - `idlePlate` = `TA_2D_Btn_Bronze_Pressed`, `activePlate` = `TA_2D_Btn_Gold_Ready`;
+        - `label` = the button's label;
+        - `idleLabelColor` = RGB (0.22, 0.13, 0.02), `activeLabelColor` = RGB (1, 1, 1).
+    - **Kept:** the action row's order and symmetry and the circles' size, as the owner left them (D-19). The status line is unchanged.
+    - ~~**Back.** `BackBtn` becomes 126 × 126, anchored top-right of the safe area, 21 from both edges.~~ Dropped in plan rev 3: D-14 deleted Back.
   - **Test:**
-    - `CharacterSelectRedesignTests` (PlayMode), mounting `CharacterSelectionUI.prefab` with a test rig assigned to `preview`:
-      - AC-01 – AC-03 (slot counts with 0 / 3 / 6);
-      - AC-05 (slot values);
-      - AC-06, AC-07, AC-09 (placeholders, stats hidden);
-      - AC-10 – AC-12 (preview on / off);
-      - AC-13 (20 cycles);
-      - AC-14, AC-15 (Enter Realm states; `onClick` with 0 characters sends nothing — `FakeShaiyaServer.ReceivedBytes` unchanged);
-      - AC-18 (no `PopupController`).
-    - `ScreenPrefabTests`: drop `EmptyRosterPopup.prefab` from its cases; new `TheEmptyRosterPopup_IsRetired` (asset absent, GUID unreferenced — AC-19).
-  - **Covers:** FR-01, FR-03 – FR-08, AC-01 – AC-03, AC-05 – AC-15, AC-18, AC-19
+    - new `ScreenPrefabTests.TheReadyButton_IsAnEnterRealmPlate`: label text `"Enter Realm"`, a `PlateButton` with the two plates, `label` wired, both colours as above;
+    - `CharacterSelectionLayoutTests.BottomRow_IsSymmetricAroundTheReadyPlate` stays green;
+    - PlayMode `ScreenTouchTargetTests.CharacterSelectScreen_EveryControlMeetsTheTouchMinimum` green (AC-17).
+  - **Covers:** FR-06, FR-07 (status line), NFR-06, AC-14 (authoring), AC-17
+  - **Depends on:** TASK-13
+  - **Done when:** the three tests are green
+
+- [x] **TASK-08 — Roster behaviour: nothing selected on arrival, Enter Realm state, dais, popup** (rev 4: the popup is kept)
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/UI/ScreenPrefabRuntimeTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterEditTests.cs` (Modify)
+  - **Change:**
+    - **Arrival, 1 or more entries (D-16, D-22):**
+      - remove `ready.interactable = true;` (`CharacterSelectScreen.cs:320`), which leaves Enter Realm pressable with nothing selected;
+      - leave the state `ClearSelection` set (non-interactable), then call `PlateButton.Sync(ready)`.
+    - **`PlateButton.Sync(ready)` after every write to `ready.interactable`:**
+      - `ClearSelection` (`:415`);
+      - `SelectCharacter` (`:462`);
+      - `SetRowsInteractable` (`:202`, the `_busy` lock and its release);
+      - the arrival path above.
+    - **Exists (confirm):**
+      - `SelectCharacter` → `dais.Show(entry.Family, entry.WeaponType, entry.WeaponTypeId, entry.Sex, entry.Job)` (`:467`);
+      - Prev / Next → `ShowRosterPage`, which keeps `_selectedCharacterId`;
+      - 0 entries → `ShowEmptyRoster` with the popup's primary button → `ShowServers` (`:283`);
+      - `ShowServers` → `dais.Hide()` and `emptyRosterPopup.Close()` (`:120-121`);
+      - `WireHeaderActions` (FR-10).
+    - **Not built:** the old plan's popup deletion, `statsPanel` and `CharacterSelectRedesignTests` fixture (superseded by D-14 and D-20; the existing fixtures cover the ACs).
+  - **Test:**
+    - `ScreenPrefabRuntimeTests` (PlayMode):
+      - new `TheReadyPlate_IsBronzeUntilACardIsTapped_ThenGoldWithAWhiteLabel`: 3 characters → `ReadyButton` non-interactable, bronze sprite, dark-brown label, no card selected, dais hidden; tap card 1 → interactable, gold sprite, label RGB (1, 1, 1). It fails before the fix (`:320` leaves it interactable on the gold sprite) (AC-02, AC-11, AC-14, AC-15);
+      - new `TheEmptyRoster_OpensThePopup_WhoseButtonReturnsToTheServers`: 0 characters → popup open, "No characters", Enter Realm bronze; click the primary button → popup closed, server list shown, `PreviewCamera.enabled == false` (AC-18, AC-19);
+      - existing `TheRoster_PagesTenSlots_FiveAtATime`, extended: 7 characters, select 2, Next → "2 / 2", 2 cards, no cue, Enter Realm still gold; Prev → cue on card 2. And 3 characters, Next → 0 cards (AC-24, AC-31);
+      - existing `TheCharacterSelectPrefab_RunsBothStates_FromAuthoredControls` stays green;
+      - new `TheDais_AllocatesNothingPerFrame`: "Hero"'s card tapped, 120 frames, `Is.Not.AllocatingGCMemory()` (AC-22).
+    - `CharacterEditTests.ARequestInFlight_LocksThePageBarCardsAndReady`, extended: bronze and dark-brown while the edit is unanswered; gold and white after the answer (AC-30).
+    - `ReadyButton.onClick` with nothing selected sends no character-enter request: `FakeShaiyaServer` receives no enter packet (AC-15).
+  - **Covers:** FR-01, FR-05, FR-06, FR-08, FR-10, NFR-02, AC-02, AC-10 – AC-15, AC-18, AC-19, AC-22, AC-24, AC-30, AC-31, D-16, D-20, D-22
   - **Depends on:** TASK-07
-  - **Done when:** `CharacterSelectRedesignTests`, `ScreenPrefabTests`, `LoginFlowTests` and `SessionManagerWiringTests` green; `LoginFlowTests.EmptyCharacterList_ShowsNoCharacters` still reads "No characters"
+  - **Done when:** `ScreenPrefabRuntimeTests`, `CharacterEditTests`, `LoginFlowTests` and `SessionManagerWiringTests` green; `LoginFlowTests.EmptyCharacterList_ShowsNoCharacters` still reads "No characters"
 
-- [ ] **TASK-09 — Swap in the text-free art** — BLOCKED (Q-01)
-  - **Files:** `Assets/Resources/UI/CharacterSelect/` (Create: the delivered PNGs and their `.meta`, imported as Sprite); `Assets/Prefabs/UI/CharacterSelect/CharacterInformation.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSlot.prefab` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
+- [x] **TASK-14 — Enter Realm's label in the gold's highlight colour** (rev 6, new; spec D-22 Minor)
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/CharacterActions.prefab` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs`, `Assets/Tests/PlayMode/UI/ScreenPrefabRuntimeTests.cs`, `Assets/Tests/PlayMode/Network/CharacterEditTests.cs` (Modify)
+  - **Change:** `ReadyButton`'s `PlateButton.activeLabelColor` becomes `CardPalette.LoginAccentBright`, RGB (1, 0.90, 0.60) (was white). The idle colour stays `CardPalette.LoginAccentInk`. No code change: TASK-13's `PlateButton` already colours the label.
+  - **Test:** `ScreenPrefabTests.TheReadyButton_IsAnEnterRealmPlate` asserts both colours against the palette tokens. `ScreenPrefabRuntimeTests.TheReadyPlate_IsBronzeUntilACardIsTapped_ThenGold` and `CharacterEditTests.ARequestInFlight_LocksThePageBarCardsAndReady` assert the highlight on gold.
+  - **Covers:** FR-06, NFR-06, AC-14, AC-30, D-22
+  - **Depends on:** TASK-07, TASK-13
+  - **Done when:** those three fixtures are green
+
+- [ ] ~~**TASK-09 — Swap in the text-free art**~~ — **retired, plan rev 7** (spec D-24: Q-01 answered by the label-only art already in the prefabs; no export to swap in). Kept below for the record; not to be built.
+  - **Files:** `Assets/Resources/UI/CharacterSelect/` (Create: the delivered PNGs and their `.meta`, imported as Sprite); `Assets/Prefabs/UI/CharacterSelect/CharacterSidePanel.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/CharacterSlot.prefab` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
-    - **Panels.** Assign the delivered currency bar, name panel and stats panel.
+    - **Panels.** Assign the delivered currency bar and name panel (rev 4: the stats panel is no longer needed, FR-04 retired).
     - **Slot cards.** Fill the class-art table's `Card` entries with the six delivered class cards, and set `defaultCard` to the delivered neutral card.
-    - **Labels.** Move the slot labels from values-only to full `"Level: {n}"` text if the delivered cards carry no field labels (spec FR-02).
+    - **Labels.** If the delivered art carries no field labels, the labels show their field names with the values (e.g. `"Level: {n}"`, `"TP: {n}"`), as spec FR-02 / FR-03 allow.
   - **Test:** `ScreenPrefabTests.TheDeliveredArt_IsInPlace` — each delivered asset is referenced where FR-09 says; `NoBannedSpriteIsReferenced` still green (AC-20, AC-21).
   - **Covers:** FR-09, AC-21
   - **Depends on:** TASK-08; Q-01 answered with the files
@@ -297,14 +326,16 @@ None.
 - **Goal:** Every AC in spec §10 is exercised (§8) and the project's checks pass. The per-task tests already exist (each task's Test line); this phase adds the cross-task tests (an AC that spans several tasks) and runs everything together.
 - **Exit check:** EditMode and PlayMode suites green except §1's pre-existing failures; MT-01 and MT-02 recorded; MT-03 recorded, or pending with its reason.
 
-- [ ] **TASK-10 — Full suites and visual comparison with Figma**
+- [x] **TASK-10 — Full suites and visual comparison with Figma**
   - **Files:** None — runs and manual checks
   - **Change:**
-    - Run both suites.
-    - MT-01 and MT-02: Editor Play Mode with the demo server at 3 and at 0 characters, compared side by side with Figma frames `62:21` and `66:85`.
+    - Run both suites, with the Unity Editor closed.
+    - MT-01: Editor Play Mode, dev server with 7 characters of mixed races and classes; compare with Figma `62:21`.
+    - MT-02: the same at 0 characters; compare with `66:85`.
     - MT-03 on a notched phone, or record it pending.
-  - **Covers:** AC-01 – AC-23, SC-05
-  - **Depends on:** TASK-01 – TASK-08 (TASK-09 when Q-01 is answered)
+    - The dev server must be restarted to pick up T00005's fixes (T00005 TASK-34).
+  - **Covers:** AC-01 – AC-31, SC-05
+  - **Depends on:** TASK-01 – TASK-08, TASK-13 (TASK-09 when Q-01 is answered)
   - **Done when:** both suite commands report no failure beyond §1's pre-existing list; MT-01 and MT-02 recorded
 
 ---
@@ -313,29 +344,37 @@ None.
 
 | AC | Exercised By | Command / Steps | Task |
 | --- | --- | --- | --- |
-| AC-01 | Automated | `-testFilter ShaiyaMobile.Tests.PlayMode.UI.CharacterSelectRedesignTests` | TASK-08 |
-| AC-02 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-03 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-04 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.CharacterSelectionLayoutTests` | TASK-04 |
-| AC-05 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-06 | Automated | `CharacterSelectionLayoutTests` · `CharacterSelectRedesignTests` | TASK-05, TASK-08 |
-| AC-07 | Automated | `CharacterSelectionLayoutTests` · `CharacterSelectRedesignTests` | TASK-05, TASK-08 |
-| AC-08 | Automated | `CharacterSelectionLayoutTests` | TASK-06 |
-| AC-09 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-10 | Automated | `CharacterSelectRedesignTests` · `ScreenPrefabTests` | TASK-03, TASK-08 |
-| AC-11 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-12 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-13 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-14 | Automated | `CharacterSelectRedesignTests` · `CharacterSelectionLayoutTests` | TASK-07, TASK-08 |
-| AC-15 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-16 | Automated; Manual | `ScreenPrefabRuntimeTests` · MT-03 | TASK-07 |
+| AC-01 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.CharacterSidePanelTests` | TASK-04 |
+| AC-02 | Automated | `CharacterSelectionLayoutTests.RosterCards_SitExactlyOnTheEmptySlots` · `ScreenPrefabRuntimeTests` | TASK-04, TASK-08 |
+| AC-03 | Automated | `CharacterSelectionLayoutTests.ARosterLongerThanTheColumn_ShowsTheFirstCardsOnly` · `ScreenPrefabRuntimeTests.TheRoster_PagesTenSlots_FiveAtATime` | TASK-04, TASK-08 |
+| AC-04 | Automated | `CharacterSidePanelTests` · `ScreenPrefabTests` | TASK-04 |
+| AC-05 | Automated | `RosterAndHeaderActionTests.Fill_LeavesWhatTheEntryDoesNotCarryToThePlaceholder` · `CharacterSelectionLayoutTests.RosterCard_ShowsTheLevelItWasGivenAndPlaceholdersForTheRest` | TASK-04 |
+| AC-06 | Automated | `CharacterSidePanelTests.Bind_ACharacterWithoutPoints_ShowsZero` | TASK-05 |
+| AC-07 | Automated | `CharacterSidePanelTests.Bind_WithNothing_ShowsZeroPoints_AndNoNameOrTitle` | TASK-05 |
+| ~~AC-08~~ | — | Retired (FR-04) | — |
+| ~~AC-09~~ | — | Retired (FR-04) | — |
+| AC-10 | Automated; Manual | `CharacterDaisPreviewTests.Show_ActivatesOnlyThatRace_AndTurnsTheCameraAndDisplayOn` · `ScreenPrefabTests.TheCharacterSelectScene_AuthorsTheDais` · MT-01 | TASK-02, TASK-03 |
+| AC-11 | Automated | `ScreenPrefabRuntimeTests.TheReadyPlate_IsBronzeUntilACardIsTapped_ThenGoldWithAWhiteLabel` | TASK-08 |
+| AC-12 | Automated | `ScreenPrefabRuntimeTests.TheEmptyRoster_OpensThePopup_WhoseButtonReturnsToTheServers` · `CharacterDaisPreviewTests.Hide_TurnsEverythingOff` | TASK-02, TASK-08 |
+| AC-13 | Automated | `CharacterSelectionLayoutTests.ShowingTheRosterTwice_LeavesOnlyTheNewCards` · `CharacterDaisPreviewTests.Show_SwitchesRace_WithoutLeavingTheOldModelOn` | TASK-02, TASK-12 |
+| AC-14 | Automated | `ScreenPrefabTests.TheReadyButton_IsAnEnterRealmPlate` · `PlateButtonTests` · `ScreenPrefabRuntimeTests` | TASK-07, TASK-08, TASK-13 |
+| AC-15 | Automated | `ScreenPrefabRuntimeTests` · `PlateButtonTests` | TASK-08, TASK-13 |
+| ~~AC-16~~ | — | Retired (D-14) | — |
 | AC-17 | Automated | `-testFilter ShaiyaMobile.Tests.PlayMode.UI.ScreenTouchTargetTests` | TASK-07 |
-| AC-18 | Automated | `CharacterSelectRedesignTests` | TASK-08 |
-| AC-19 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.ScreenPrefabTests` | TASK-08 |
-| AC-20 | Automated | `ScreenPrefabTests` | TASK-04 |
-| AC-21 | Automated; Manual | `ScreenPrefabTests` · MT-01 | TASK-09 |
-| AC-22 | Automated | `-testFilter ShaiyaMobile.Tests.PlayMode.UI.CharacterDaisPreviewTests` | TASK-02 |
-| AC-23 | Automated | `CharacterDaisPreviewTests` · `CharacterSelectRedesignTests` | TASK-02, TASK-08 |
+| AC-18 | Automated | `ScreenPrefabRuntimeTests.TheEmptyRoster_OpensThePopup_WhoseButtonReturnsToTheServers` | TASK-08 |
+| AC-19 | Automated; Manual | same · MT-02 | TASK-08 |
+| AC-20 | Automated | `ScreenPrefabTests.NoBannedSpriteIsReferenced` | TASK-04 |
+| AC-21 | Automated; Inspection | `CharacterSelectionLayoutTests.RosterCard_WearsItsClassCard` · `ScreenPrefabTests.NoBannedSpriteIsReferenced` · the side panel's and slot's sprite references, each image viewed (verify) | TASK-04, TASK-05, TASK-11 (rev 7: was TASK-09, retired) |
+| AC-22 | Automated | `ScreenPrefabRuntimeTests.TheDais_AllocatesNothingPerFrame` | TASK-08 |
+| AC-23 | Automated | `CharacterDaisPreviewTests.Show_WithoutAGraphicsDevice_KeepsTheDaisHidden` · `AnUnknownRace_HidesTheDais` | TASK-02 |
+| AC-24 | Automated | `CharacterSidePanelTests.ShowPage_NumbersThePage_AndTurnsOffTheButtonThatLeadsNowhere` · `ScreenPrefabRuntimeTests.TheRoster_PagesTenSlots_FiveAtATime` | TASK-04, TASK-08 |
+| AC-25 | Automated | `RosterAndHeaderActionTests.ClassName_FollowsTheFactionOfTheFamily`, `OnlineTime_ShowsItsTwoLargestUnits`, `MapNames_ComeFromTheTable_ElseTheIdIsShown` | TASK-04 |
+| AC-26 | Automated; Manual | `CharacterDaisPreviewTests` (body, bow, dual) · MT-01 | TASK-02 |
+| AC-27 | Automated; Manual | `CharacterDaisPreviewTests.Show_PlaysThatRacesSelectPose` · `DaisControllerTests` · MT-01 | TASK-02, TASK-03 |
+| AC-28 | Automated | `CharacterSidePanelTests.TheHeaderActions_AreWired_AndScaleWithTheHeader` · `RosterAndHeaderActionTests.TheTextPopup_IsWired` | TASK-05 |
+| AC-29 | Automated | `CharacterSidePanelTests.Bind_ACharacterWithoutPoints_ShowsZero` · `Bind_ShowsTheValues_TheArtPaintsTheFieldNames` | TASK-05 |
+| AC-30 | Automated | `CharacterEditTests.ARequestInFlight_LocksThePageBarCardsAndReady` | TASK-08 |
+| AC-31 | Automated | `ScreenPrefabRuntimeTests.TheRoster_PagesTenSlots_FiveAtATime` | TASK-08 |
 
 ---
 
@@ -343,10 +382,11 @@ None.
 
 | Order | Command / Action | When | Rollback |
 | --- | --- | --- | --- |
-| 1 | In `shaiya-mobile/` on branch `T00005`, commit the uncommitted editor-first refactor together with the T00016 Remember Me fix (one change set; the TMP fallback font asset in its own `chore(unity):` commit) (spec A-01) | Before TASK-01 | `git revert <commit>` |
-| 2 | Decide the order with T00015: implement T00015 and T00017 one after the other, the second on top of the first, never as parallel branches (spec §14). Run `/webkit-implement T00017` from the tip of whichever landed last | Before TASK-01 | N/A — ordering |
-| 3 | Ask the designer for the text-free exports in spec Q-01 and drop them in `Assets/Resources/UI/CharacterSelect/`; then `/webkit-specify T00017` records Q-01 as answered | Before TASK-09 | Remove the files |
-| 4 | Close the Unity Editor before each implement run | Each run | N/A |
+| 1 | **Reconcile the branches (spec §14 Branch).** The paged roster lives uncommitted in the T00005 working tree, which T00005 spec §14's branch exception allows. `origin/T00017` holds the superseded scrolling column. Steps: (a) commit the T00005 working tree on branch `T00005`, per that ticket; (b) `git switch T00017` (tracks `origin/T00017`), then `git merge T00005`; (c) on conflicts in `Assets/Prefabs/UI/CharacterSelect/**`, `Assets/Scripts/UI/Screens/Character*.cs`, `Assets/Scenes/CharacterSelect.unity` and their tests, keep T00005's side (`git checkout --theirs <file>`, then `git add <file>`); (d) run both suites | Before any task | Before the merge commit: `git merge --abort`. After: `git revert -m 1 <merge commit>` |
+| 2 | Decide the order with T00015: implement T00015 and T00017 one after the other, the second on top of the first, never as parallel branches (spec §14) | Before TASK-08 | N/A — ordering |
+| ~~3~~ | ~~Ask the designer for the text-free exports in spec Q-01~~ — not needed: Q-01 answered by spec D-24 (rev 7) | — | — |
+| 4 | Close the Unity Editor before each implement, fix or verify run that runs the suites | Each run | N/A |
+| 5 | Restart the dev server (`tools/DevServer/dev_server.py`) so MT-01 / MT-02 see T00005's fixes | Before TASK-10 | N/A |
 
 ---
 
@@ -362,3 +402,8 @@ None.
 | 1 | 2026-11-04 | 1.0 | Created plan | All |
 | 2 | 2026-11-04 | 1.1 | Spec v1.1 (D-11 – D-13): TASK-11 appended and done. TASK-04 / TASK-05's empty-slot and rank-star parts are superseded; their remaining parts (character cards over the slots, currency / name panels) follow the owner-built panel | TASK-11 |
 | 2 | 2026-11-04 | 1.1 | Minor D-14: TASK-12 appended and done (cards on the empty slots, old parts removed, Back top-right, gap 23). It covers the rest of TASK-04 and Back from TASK-07 | TASK-12 |
+| 3 | 2026-11-06 | 1.1 | Verify v1 Case 1 correction: TASK-06 retired (FR-04 retired per D-14); TASK-07 drops Back (FR-07 Back and AC-16 retired per D-14). No ticked task touched; no task ticked, because the suites could not run (Unity Editor held the project). The owner decisions of 2026-11-05/06 wait for `/webkit-specify T00017` (verify v1 Finding #4) | TASK-06, TASK-07 |
+| 4 | 2026-11-06 | 1.2 | Spec v1.2 (Major; D-15 – D-22). **Rewritten (unticked):** TASK-01 (1920 × 1280); TASK-02 (bodies, weapon, pose; the GPU guard, Finding #3); TASK-03 (16 slim bodies); TASK-04 (paging and the banned-sprite check); TASK-05 (side-panel values and header actions); TASK-07 (Enter Realm `PlateButton` with label colours, Finding #2); TASK-08 (nothing selected on arrival, `Sync` after every `interactable` write, the popup kept, existing fixtures instead of a new one); TASK-09 (no stats panel); TASK-10 (AC-01 – AC-31). **Added:** TASK-13 (`PlateButton` label colours, D-22). **Kept:** TASK-11 and TASK-12 untouched, TASK-06 retired. **Updated:** §1 – §3 and §8, and §9 gains the branch reconcile and the dev-server restart. Most tasks are confirm-and-tick: the code exists in the T00005 working tree | TASK-01 – TASK-05, TASK-07 – TASK-10, TASK-13 |
+| 5 | 2026-11-06 | 1.2 | Spec Minor D-23 (crossbow in the left hand, checked against the game's ranger clips) and the `T00005` → `T00017` merge (§9 step 1, run in worktree `shaiya-mobile-T00017`): TASK-02's `Arm` rule and test names follow D-23; TASK-03 gains `CharacterSelectDaisBuilder`, kept from `origin/T00017` and ported to the `_Dais` prefabs because the generated art is git-ignored | TASK-02, TASK-03 |
+| 6 | 2026-11-06 | 1.2 | Spec Minor D-22 (owner request): Enter Realm's label on gold takes the gold family's highlight, `CardPalette.LoginAccentBright`, instead of white. TASK-07 is ticked, so the change is a new task | TASK-14 |
+| 7 | 2026-11-06 | 1.2 | Spec Minor D-24 (Q-01 answered by the label-only art in place): TASK-09 retired, §2 art row, §3 rows 7, 17, 18, §8 AC-21 and §9 step 3 follow. Spec Minor D-25 (AC-30 / EC-06 restated: the lock is the entering lock; an edit is guarded by its popup): §8's AC-30 row is unchanged. Ticked TASK-08's Test line says "while the edit is unanswered"; its test drives `EnterAsync`, which is what AC-30 now states, so the ticked task is left as written. Every task is now ticked or retired | TASK-09 |

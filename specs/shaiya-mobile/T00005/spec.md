@@ -8,8 +8,8 @@
 | Ticket Number | T00005 |
 | Feature Name | Authoritative Network Client & Packet Bridge |
 | Created Date | 2026-10-25 |
-| Specification Version | 1.2 |
-| Status | Done |
+| Specification Version | 1.3 |
+| Status | In Review |
 
 ---
 
@@ -77,6 +77,9 @@ A player launches the app, enters credentials, and reaches character select agai
 - `ServerPlayerStateProvider` — implements T00003's `IPlayerStateProvider` from `PlayerState`.
 - A scripted fake server for tests.
 - **Server host override, development builds only (D-14, D-15):** a gear button and "SERVER CONNECTION" modal on the Login screen that sets `NetworkConfig.Host` for the session and persists it, so a phone can reach a development PC. Absent from release builds.
+- **Roster detail fields (FR-10, D-17):** each character list entry carries Family, Job, Map, online time, kills, the equipped weapon and Sex after Level. Provisional, like every layout here (D-09).
+- **Character edit exchanges (FR-11, Flow 5, D-17):** rename, set title and set name colour, sent from Character Select with one shared answer, the client-side validation in front of them and the message for each answer. Provisional; `FakeShaiyaServer` and the Editor's `EmbeddedDemoServer` answer them.
+- **Local development server (D-18):** `tools/DevServer/dev_server.py`, a development-only stand-in for `ps_login` / `ps_game` that serves the restored database's accounts and characters read-only.
 
 ### Not Included
 
@@ -90,6 +93,8 @@ A player launches the app, enters credentials, and reaches character select agai
 - A host or port editor in a **release** build — the override is development-only (D-14). A release build takes host and ports from the `NetworkConfig` asset and shows no gear button.
 - Player-editable **ports** — the modal edits the host only (D-15). `LoginPort` and `GamePort` stay in `NetworkConfig` at D-08's 30800 / 30810.
 - The parts of the 2026-11-04 editor-first UI brief (`refactor-implementation.md`) that have no counterpart in these screens — a toast notification, a 3D Character Select environment with lighting and character spawn points, server selection hosted in the Login scene, and a Remember Me that persists the account — are new behavior for their own specification. D-16 covers only the restructuring of what already existed.
+- Where the edit buttons, the roster cards and their pages, and the dais model sit and how they look are owned by T00017 (Character Select redesign). This ticket owns the wire exchanges behind them, the validation in front of them, and the messages they produce (FR-10, FR-11, Flow 5).
+- A server-side source for the title, the name colour or the total online time. `PS_GameData.dbo.Chars` has no column for any of them (A-08), and the server is not modified (first bullet).
 
 ---
 
@@ -149,7 +154,7 @@ A player launches the app, enters credentials, and reaches character select agai
 ### Flow 4 — Point the client at a development server (Developer / tester, **development builds only**)
 
 **Entry point:** the gear button beside the server badge on the Login screen. The button, the modal and the stored
-override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); a release build has none of them.
+override exist only in a build compiled with `DEVELOPMENT_BUILD || UNITY_EDITOR` (D-14); a release build has none of them.
 
 | Step | User Action | System Behavior | Expected Result |
 | --- | --- | --- | --- |
@@ -167,6 +172,24 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
   stored, but the next login is refused by the D-10 guard with "Secure connection unavailable" — see FR-09 and AC-36.
 - Any step, in a **release** build: the gear button does not exist, and a host left in `PlayerPrefs` by an earlier
   development build is ignored (D-14).
+
+### Flow 5 — Edit the selected character (Player)
+
+**Entry point:** Character Select with a character selected. The Change Name, Title and Name Color buttons sit in the side panel header, placed by T00017.
+
+| Step | User Action | System Behavior | Expected Result |
+| --- | --- | --- | --- |
+| 1 | Taps **Change Name** | `CharacterSelectScreen.OpenRename` opens `TextEntryPopup` titled "CHANGE NAME", prefilled with the current name and limited to 30 characters | The popup is open |
+| 2 | Enters a name and confirms | The trimmed text is checked by `ValidateName`; when valid, `GameClient.RenameCharacterAsync(id, name)` sends `RenameCharacterRequest` and the popup locks its buttons until the answer | Nothing else can be sent while the request is in flight |
+| 3 | Waits | The server answers `Ok` | The popup closes and the side panel header shows the new name |
+| 4 | Taps **Title**, enters a title (or clears it) and confirms | `ValidateTitle`, then `SetTitleAsync(id, title)`; an empty title clears it | On `Ok` the popup closes and the header shows the title, or none |
+| 5 | Taps **Name Color**, picks a colour | `NameColorPopup` sends `SetNameColorAsync(id, 0xRRGGBBAA)` | On `Ok` the popup closes and the name is drawn in that colour |
+
+**Failure paths:**
+
+- Step 2 or 4, when the text fails validation: the popup shows "Enter a name." / "Use at most 30 characters." / "Use letters and digits only." (name) or "Use at most 30 characters." / "Use letters, digits and spaces only." (title) → nothing is sent and the popup stays open.
+- Step 3, when the server answers `NameTaken`, `Invalid` or `NotAllowed`: the popup shows "That name is already taken.", "The server refused that value." or "This character cannot be changed." → the popup stays open and the character is unchanged.
+- Step 3, when there is no game connection, another exchange is in flight, or no answer arrives within `NetworkConfig.ConnectTimeoutSeconds`: the result is `Unreachable` and the popup shows "Cannot reach server" → the character is unchanged.
 
 ---
 
@@ -233,8 +256,8 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 - **Requirement ID:** FR-09
 - **Description:** In development builds only, the player must be able to point the client at a server host other than
   the one shipped in `NetworkConfig`, without editing a file or rebuilding.
-- **Expected Behavior:** The Login screen shows a gear button and a "SERVER CONNECTION" modal when
-  `Debug.isDebugBuild || UNITY_EDITOR`; in any other build neither exists and no stored override is read (D-14). The
+- **Expected Behavior:** The Login screen shows a gear button and a "SERVER CONNECTION" modal when the build is
+  compiled with `DEVELOPMENT_BUILD || UNITY_EDITOR`; in any other build neither exists and no stored override is read (D-14). The
   modal edits the **host only**; `LoginPort` and `GamePort` remain `NetworkConfig`'s (D-15, D-08). A saved host is
   validated per §13, persisted in `PlayerPrefs` under `NetworkSessionManager.ServerHostPrefKey`, applied to the active
   config, and reflected in the server badge. An empty value clears the override and restores the asset's host. The
@@ -242,6 +265,20 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
   In a development build the D-10 guard additionally accepts the private ranges `10/8`, `172.16/12` and `192.168/16`
   as it accepts loopback; in a release build D-10 is unchanged and absolute.
 - **Verified by:** AC-33, AC-34, AC-35, AC-36, AC-37
+
+### FR-10 — Roster detail fields
+
+- **Requirement ID:** FR-10
+- **Description:** Each character list entry must carry what Character Select shows per character beyond the name and level.
+- **Expected Behavior:** `CharacterListEntry` carries, after `Level` and in this order: `Family` (u8, `Chars.Family`: 0 Human, 1 Elf, 2 Vail, 3 Deatheater), `Job` (u8, `Chars.Job` 0–5), `Map` (u16, `Chars.Map`), `OnlineSeconds` (u32), `Kills` (u32, `Chars.K1`), `WeaponType` and `WeaponTypeId` (u8 each, the item in `CharItems` Bag 0 Slot 5; type 0 when none is equipped) and `Sex` (u8, `Chars.Sex`: 0 male, 1 female). A field with no source is sent as its sentinel: `Family` / `Job` 255, `Map` 65,535, `OnlineSeconds` / `Kills` 0xFFFFFFFF. The client treats a sentinel as "not known" and never displays it as a value. The layout is provisional under D-09 and changes by editing `PacketSerializer` and `opcodes.json` once a capture exists (D-17).
+- **Verified by:** AC-38, AC-39
+
+### FR-11 — Character edit exchanges
+
+- **Requirement ID:** FR-11
+- **Description:** The player must be able to rename the selected character, set or clear its title, and set its name colour.
+- **Expected Behavior:** `GameClient` exposes `RenameCharacterAsync(uint id, string newName)`, `SetTitleAsync(uint id, string title)` and `SetNameColorAsync(uint id, uint rgba)`. Each sends its request and awaits one `CharacterEditResult` (`Ok` 0, `NameTaken` 1, `Invalid` 2, `NotAllowed` 3) through the single-exchange `SendAndWait` (code-review v1 #2). No connection, a busy exchange slot, a suspended session or no answer within `ConnectTimeoutSeconds` returns the client-only value `Unreachable` (255), which is never read from the wire. `CharacterSelectScreen` validates before sending (§13 Validation), shows each result's exact Flow 5 message, and changes the displayed character only on `Ok`. The server decides: a valid-looking name may still be refused.
+- **Verified by:** AC-40, AC-41, AC-42, AC-43, AC-44, AC-45
 
 ---
 
@@ -283,6 +320,10 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 | `ServerPlayerStateProvider` | New | `Assets/Scripts/Network/State/ServerPlayerStateProvider.cs` |
 | `IPlayerStateProvider` | Reused | `Assets/Scripts/UI/State/IPlayerStateProvider.cs` (T00003) |
 | `FakeShaiyaServer` | New | `Assets/Tests/Shared/FakeShaiyaServer.cs` |
+| `CharacterListEntry` roster fields (FR-10) | Extended (v1.3) | `Assets/Scripts/Network/PacketSerializer.cs` |
+| `CharacterEditResult` and the three edit packets (FR-11) | New (v1.3) | `Assets/Scripts/Network/PacketSerializer.cs`; opcodes in `Assets/Resources/Network/opcodes.json` |
+| `EmbeddedDemoServer` | Extended (v1.3) | Inside `Assets/Scripts/UI/Screens/NetworkSessionManager.cs`, `#if UNITY_EDITOR` only: mock roster with detail fields; answers the three edits (`NameTaken` for a mock name) |
+| Local development server | New (v1.3, development only) | `tools/DevServer/dev_server.py`, `tools/DevServer/dev_characters.sql` (D-18) |
 
 ### Frontend
 
@@ -294,9 +335,9 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 | `CharacterSelect` scene | `Assets/Scenes/CharacterSelect.unity` | New | Server list and character list. Holds the `ScreenCanvas` prefab, an `EventSystem`, the cathedral atmosphere layer and the `CharacterSelectionUI` prefab (D-16) |
 | `LoginScreen` | `Assets/Scripts/UI/Screens/LoginScreen.cs` on `Assets/Prefabs/UI/Login/LoginScreen.prefab` | New | Binds the authored login form to `LoginClient`; in development builds opens `ServerConfigPopup` (FR-09); hands over to Character Select through `LoadingOverlay` |
 | `ServerConfigPopup` | `Assets/Scripts/UI/Screens/ServerConfigPopup.cs` on `Assets/Prefabs/UI/Login/ServerConfigPopup.prefab` (variant of `Common/Popup.prefab`) | New | The FR-09 "SERVER CONNECTION" modal: validates, persists and clears the host override |
-| `CharacterSelectScreen` | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` on `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | New | Binds the server and character lists to `GameClient`; spawns one server row per server and one `CharacterSlot` per character, nothing else |
+| `CharacterSelectScreen` | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` on `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | New | Binds the server and character lists to `GameClient`; validates and sends the three character edits and shows their results (FR-11, Flow 5); spawns one server row per server and one `CharacterSlot` per character, nothing else |
 | Server selection | `Assets/Prefabs/UI/Login/ServerSelection.prefab`, `ServerRowView.cs` | New | Server card, scrolling list, the row template the screen clones, ENTER |
-| Character selection | `CharacterSelectionView.cs`; `CharacterSlot.prefab` + `CharacterSlotView.cs`; `CharacterInformation.prefab` + `CharacterInformationView.cs`; `CharacterActions.prefab` + `CharacterActionsView.cs`; `EmptyRosterPopup.prefab` (prefabs in `Assets/Prefabs/UI/CharacterSelect/`) | New | Roster column, the selected character's information, the action row, the no-characters popup |
+| Character selection | `CharacterSelectionView.cs`; `CharacterSlot.prefab` + `CharacterSlotView.cs`; `CharacterSidePanel.prefab` + `CharacterSidePanelView.cs`; `CharacterActions.prefab` + `CharacterActionsView.cs`; `TextEntryPopup.prefab` + `TextEntryPopup.cs`; `NameColorPopup.prefab` + `NameColorPopup.cs`; `EmptyRosterPopup.prefab`; `RosterFields.cs`, `MapNameTable.cs`; `CharacterDaisPreview.cs` (prefabs in `Assets/Prefabs/UI/CharacterSelect/`) | New | Roster column and its pages, the selected character's side panel with the three edit buttons, the action row, the dais preview, the two edit popups, the no-characters popup. `RosterFields.Fill` turns an FR-10 entry into the card's values, and a sentinel into a placeholder. Layout, paging and the dais are specified by T00017; the edit exchanges, validation and messages by FR-11. `CharacterInformation.prefab` was removed on 2026-11-05 (commit `40c9fd3`) |
 | Shared screen parts | `Assets/Prefabs/UI/Common/{ScreenCanvas,GlassCard,Popup,LoadingOverlay}.prefab`; `PopupController.cs`, `ScreenTransition.cs`, `PlateButton.cs`; sprites in `Assets/UI/Screens/` | New | 1920 × 1080 / match 0.5 canvas with backdrop and `SafeArea`; the one glass card; the popup base; the scene-change bridge; idle / active plate buttons; the screens' panel art as sprite assets |
 | `StatusHud` | `Assets/Prefabs/UI/Hud/StatusHud.prefab` | Reused | Displays live resources; unchanged by this ticket |
 
@@ -317,6 +358,9 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 | Tap Login | TCP `login_host:login_port` (port per Q-01) | "Connecting" with the button disabled | Server list screen | "Cannot reach server" / "Invalid account or password" / "Client version not supported"; form restored, password cleared on rejection |
 | Select server | TCP `game_host:game_port` (port per Q-01) | "Entering" spinner | Character select screen | "Server full"; returns to the server list |
 | Select character | Character-enter packet (opcode per Q-02) | "Loading world" | World scene with authoritative state | "Connection lost"; returns to login with `WorldState` cleared |
+| Confirm Change Name | `RenameCharacterRequest` → `RenameCharacterResponse` (FR-11) | Popup buttons locked | Popup closes; header shows the new name | Flow 5 message; popup stays open |
+| Confirm Title | `SetTitleRequest` → `SetTitleResponse` (FR-11) | Popup buttons locked | Popup closes; header shows the title, or none when cleared | Flow 5 message; popup stays open |
+| Pick a name colour | `SetNameColorRequest` → `SetNameColorResponse` (FR-11) | Popup buttons locked | Popup closes; the name is recoloured | Flow 5 message; popup stays open |
 
 ### Backend
 
@@ -355,6 +399,28 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 { "reason": "InvalidCredentials | UnsupportedVersion | ServerFull" }
 ```
 
+```jsonc
+// CharacterListResponse (FR-10) — PROVISIONAL layout (D-09, D-17); 52 bytes per entry
+{
+  "count": "u8, capped at MaxListEntries (64)",
+  "entries": [{
+    "id": "u32", "name": "fixed ASCII, 32 bytes", "level": "u8",
+    "family": "u8 (255 = not sent)", "job": "u8 (255 = not sent)", "map": "u16 (65535 = not sent)",
+    "onlineSeconds": "u32 (0xFFFFFFFF = not sent)", "kills": "u32 (0xFFFFFFFF = not sent)",
+    "weaponType": "u8 (0 = none)", "weaponTypeId": "u8", "sex": "u8 (0 male, 1 female)"
+  }]
+}
+```
+
+```jsonc
+// Character edits (FR-11) — PROVISIONAL opcodes 775–780 in opcodes.json (D-09, D-17)
+{ "RenameCharacterRequest":  { "characterId": "u32", "newName": "fixed ASCII, 32 bytes" } }   // 775 → 776
+{ "SetTitleRequest":         { "characterId": "u32", "title":   "fixed ASCII, 32 bytes; empty clears" } } // 777 → 778
+{ "SetNameColorRequest":     { "characterId": "u32", "rgba":    "u32, 0xRRGGBBAA" } }          // 779 → 780
+// Each response (776, 778, 780):
+{ "result": "u8 — Ok 0 | NameTaken 1 | Invalid 2 | NotAllowed 3" }   // Unreachable 255 is client-only, never on the wire
+```
+
 **Processing logic**
 
 1. `AsyncSocketClient` connects and reads into a pre-allocated buffer.
@@ -380,13 +446,15 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 
 **Relationships:** N/A — no client-side database work. Static definitions come from `gamedefs.db` (T00001), dynamic state from packets.
 
+**Server-side sources of the FR-10 fields (read by the server, never by the client):** `PS_GameData.dbo.Chars.Family`, `.Job`, `.Map`, `.K1`, `.Sex`, and `CharItems` Bag 0 Slot 5 for the weapon. No column holds a total online time, a title or a name colour (A-08). The development server (D-18) reads these from the restored database in its own process; nothing in the client assembly connects to MSSQL.
+
 **Migrations**
 
 | Migration | Up | Down (rollback) |
 | --- | --- | --- |
 | N/A — no database work in this ticket | N/A | N/A |
 
-**Data backfill / seed:** N/A — no database work. `FakeShaiyaServer` supplies scripted packet sequences for tests.
+**Data backfill / seed:** N/A — no database work. `FakeShaiyaServer` supplies scripted packet sequences for tests. `tools/DevServer/dev_characters.sql` holds hand-run queries that create, re-equip, change and delete test characters through the game's own stored procedures, for the **local** development database only (D-18).
 
 ### External Services
 
@@ -394,7 +462,8 @@ override exist only when `Debug.isDebugBuild` or `UNITY_EDITOR` is true (D-14); 
 | --- | --- | --- | --- | --- | --- |
 | `ps_login.exe` | Account authentication and server list | TCP, binary framed | Account name and password, cipher-applied | Connect 10 s; no retry on rejection | "Cannot reach server" or the exact rejection message |
 | `ps_session.exe` | Brokers the game server list (`GameServerCount=1`, `Game01=Core`) | TCP, reached via the login server | Server-side only | Inherited from the login connection | Empty server list surfaces as "Cannot reach server" |
-| `ps_game.exe` | Character list, character enter, in-world state | TCP, binary framed | Session token from login | Connect 10 s; reconnect backoff 1/2/4/8 s, 5 attempts | "Server full" or "Connection lost" |
+| `ps_game.exe` | Character list, character enter, character edits (FR-11), in-world state | TCP, binary framed | Session token from login | Connect 10 s; reconnect backoff 1/2/4/8 s, 5 attempts; an edit waits `ConnectTimeoutSeconds` | "Server full", "Connection lost", or a Flow 5 message |
+| `tools/DevServer/dev_server.py` (**development only**, D-18) | Stands in for `ps_login` / `ps_game` on `127.0.0.1:30800` / `30810` with the provisional protocol; serves the local database's accounts and characters read-only | TCP, the same framing and `opcodes.json`; pass-through cipher | Account and password checked against the local `PS_UserData` | — | Not running: the Editor falls back to `EmbeddedDemoServer`; every character edit is answered `NotAllowed` |
 
 ---
 
@@ -444,7 +513,15 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | AC-34 | FR-09 | A development build with a stored override of `192.168.1.20` | The modal is opened, the host field is cleared, and SAVE & CONNECT is tapped | The stored key is removed and the active host returns to the `NetworkConfig` asset's value |
 | AC-35 | FR-09 | A development build with the modal open | `19 2.168.1.20` (containing a space) is entered and saved | "Enter a valid host or IP address" is shown, the modal stays open, and `PlayerPrefs` is unchanged |
 | AC-36 | FR-09 | A **development** build, `PassThroughCipher` active, host set to `192.168.1.20` (private range) | Login is attempted | The D-10 guard permits it and the socket opens; with the host set to `203.0.113.10` (public) the same attempt is refused with "Secure connection unavailable" and 0 bytes are sent |
-| AC-37 | FR-09 | A **release** build (`Debug.isDebugBuild` false) with `Shaiya_ServerHost` = `192.168.1.20` already in `PlayerPrefs` | The app starts and the Login screen is shown | No gear button exists, the stored value is not read, `NetworkConfig.Host` is the asset's value, and AC-30's refusal still applies to any non-loopback host |
+| AC-37 | FR-09 | A **release** build (compiled without `DEVELOPMENT_BUILD` or `UNITY_EDITOR`) with `Shaiya_ServerHost` = `192.168.1.20` already in `PlayerPrefs` | The app starts and the Login screen is shown | No gear button exists, the stored value is not read, `NetworkConfig.Host` is the asset's value, and AC-30's refusal still applies to any non-loopback host |
+| AC-38 | FR-10 | A `CharacterListResponsePacket` holding entry (7, "Hero", 80, family 2, job 3, map 30, onlineSeconds 673200, kills 12288, weaponType 2, weaponTypeId 138, sex 1) and entry (8, "Nova", 12) built with only id, name and level | It is written then read back | The first entry reads back with exactly those values; the second reads Family 255, Job 255, Map 65535, OnlineSeconds 0xFFFFFFFF, Kills 0xFFFFFFFF, weapon type 0 and Sex 0; each entry occupies 52 bytes after the 1-byte count |
+| AC-39 | FR-10 | `FakeShaiyaServer.Characters` = one entry with family 2, job 3, map 30, onlineSeconds 673200 | `GameClient.RequestCharacterListAsync()` completes | The returned entry has Family 2, Job 3, Map 30 and OnlineSeconds 673200; an entry whose Map is 65535 gives the card no location value (placeholder shown, not "Map 65535") |
+| AC-40 | FR-11 | A connected `GameClient` and `FakeShaiyaServer.EditResult` = `Ok` | `RenameCharacterAsync(7, "Nova")` is awaited | It returns `Ok` and the server's `LastRename` is `"Nova"`; with `EditResult` = `NameTaken` the same call returns `NameTaken` |
+| AC-41 | FR-11 | A connected `GameClient` and `EditResult` = `Ok` | `SetTitleAsync(7, "The Slayer")` then `SetNameColorAsync(7, 0xFF0000FF)` are awaited | Both return `Ok`; the server's `LastTitle` is `"The Slayer"` and `LastNameColor` is `0xFF0000FF` |
+| AC-42 | FR-11 | The Change Name popup | `""`, a 31-character name, `"Vae lor"` and `"Vælor"` are each confirmed | The popup shows "Enter a name.", "Use at most 30 characters.", "Use letters and digits only." and "Use letters and digits only." respectively, stays open, and nothing is sent |
+| AC-43 | FR-11 | The Title popup | `""`, a 31-character title and `"The\tSlayer"` (a tab inside; the popup trims only the ends) are each confirmed | `""` is sent (clears the title); the 31-character title shows "Use at most 30 characters." and the tab one "Use letters, digits and spaces only.", and neither is sent |
+| AC-44 | FR-11 | An edit popup and a server answering `Invalid`, then `NotAllowed` | The edit is confirmed each time | The popup shows "The server refused that value." then "This character cannot be changed.", stays open, and the displayed character is unchanged |
+| AC-45 | FR-11 | An edit popup with no game connection, or a server that never answers | The edit is confirmed | Within `ConnectTimeoutSeconds` the result is `Unreachable`, the popup shows "Cannot reach server", and the displayed character is unchanged |
 
 ---
 
@@ -459,6 +536,9 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | EC-05 | Unexpected behavior | Reconnect fires while a previous reconnect is in flight, or state is re-applied after a drop | Only one reconnect runs at a time; `WorldState` is cleared before re-application so no entity is duplicated | AC-23, AC-24 |
 | EC-06 | Invalid input | The host modal is saved with an empty, over-long, or malformed value | An empty value **clears** the override and restores the asset's host; a value over 255 characters, or containing whitespace or a control character, is rejected inline with "Enter a valid host or IP address" and nothing is stored | AC-34, AC-35 |
 | EC-07 | Permission | A host override left in `PlayerPrefs` by a development build is present when a release build starts | The release build ignores it entirely and uses the `NetworkConfig` asset (D-14); the stored value is neither read nor deleted | AC-37 |
+| EC-08 | Empty data | A roster entry the server has no source for (no online total, no kills, unknown map) | The field is sent as its sentinel and the card shows its placeholder, never the sentinel as a number | AC-38, AC-39 |
+| EC-09 | Unexpected behavior | An edit is confirmed twice quickly, or while another exchange is in flight | The popup locks its buttons while one request is in flight; a second `SendAndWait` is refused and returns `Unreachable` instead of orphaning the first | AC-45 |
+| EC-10 | Permission | The server refuses an edit (`NameTaken`, `Invalid`, `NotAllowed`), including the development server, which answers every edit `NotAllowed` (D-18) | The exact Flow 5 message; nothing about the character changes on screen | AC-40, AC-44 |
 
 ---
 
@@ -475,6 +555,9 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | `SessionStore` | Token written to the secure store; password never persisted; logout clears; unavailable store falls back to memory, never to `PlayerPrefs` | AC-18, AC-19, AC-20 |
 | `ReconnectPolicy` | Backoff sequence 1, 2, 4, 8 s capped at 5 attempts; a second reconnect request while one is in flight is ignored | AC-23, AC-24 |
 | `NetworkConfig.IsPermittedUnderNonConfidentialCipher` | Loopback permitted in both build modes; `10/8`, `172.16/12`, `192.168/16` permitted only under the development predicate; a public address refused in both; a release build ignores a stored host override | AC-36, AC-37 |
+| `PacketSerializer` roster and edit packets | Roster entry with every FR-10 field and one with sentinels round-trips; the three edit requests and the response round-trip; `RegisteredTypes` guard covers the four new types | AC-09, AC-38 |
+| `RosterFields.Fill` | A sentinel gives a placeholder, never a value; kills reach the rank badge | AC-39, EC-08 |
+| `CharacterSelectScreen.ValidateName` / `ValidateTitle` / `EditMessage` | Each Flow 5 validation message; empty title accepted; each `CharacterEditResult` maps to its exact message | AC-42, AC-43, AC-44, AC-45 |
 
 ### Integration Testing
 
@@ -489,6 +572,8 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | Unknown opcode | Fake server sends an unregistered opcode twice | Both skipped, logged once, connection open | AC-27 |
 | Receive allocation | Fake server sends 1,000 packets | 0 B GC alloc on the receive path | AC-28 |
 | Host modal (development build) | Login screen with the modal open | A saved host applies and persists with both ports untouched; an empty value clears the override; a host containing whitespace is rejected inline with `PlayerPrefs` unchanged | AC-33, AC-34, AC-35 |
+| Roster detail fields | `FakeShaiyaServer.Characters` with detail fields | `RequestCharacterListAsync` returns them unchanged | AC-39 |
+| Character edits | `FakeShaiyaServer.EditResult` scripted per case | Each request reaches the server with its exact value; each scripted answer comes back; no answer gives `Unreachable` | AC-40, AC-41, AC-45 |
 
 ### Manual Testing Scenarios
 
@@ -501,6 +586,7 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | MT-05 | A device with a successful login | Inspect `PlayerPrefs` and app storage with a file browser | No password or token in plaintext; the only key present is the non-secret `Shaiya_ServerHost` | AC-18, AC-19 |
 | MT-06 | A **development** build on a phone and a development PC on the same LAN | Open the gear, enter the PC's private address, save, then log in | The badge updates, the login is **not** refused by the D-10 guard, and character select is reached | AC-33, AC-36 |
 | MT-07 | A **release** build on a phone whose `PlayerPrefs` already holds `Shaiya_ServerHost` | Launch and inspect the Login screen | No gear button is shown and the client uses the `NetworkConfig` asset's host | AC-37 |
+| MT-08 | The local database restored in `shaiya-mssql` (D-13) and `python3 tools/DevServer/dev_server.py` running from `shaiya-mobile/` | Log in from the Editor with a local account, open the roster, then try Change Name | The roster shows the database's characters with their class, map, kills, weapon and sex; no `EmbeddedDemoServer` starts; the rename shows "This character cannot be changed." | AC-39, AC-44, D-18 |
 
 **Test command:** Unity Test Runner — `Unity.exe -runTests -projectPath shaiya-mobile -testPlatform EditMode` and `-testPlatform PlayMode`.
 
@@ -520,6 +606,7 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | --- | --- | --- |
 | Unauthenticated client | Connect to the login server; submit credentials once per attempt | Game-server requests without a valid token are rejected by the server; the client surfaces "Session expired" and returns to login |
 | Authenticated player | Request the character list, enter a character they own, receive state for their session | The server rejects a character the account does not own; the client surfaces the rejection and returns to character select |
+| Authenticated player, editing (FR-11) | Rename, set the title and set the name colour of a character the roster listed | The server answers `NotAllowed` (or `Invalid` / `NameTaken`); the client shows the Flow 5 message and changes nothing on screen |
 | Any client | N/A — no client-side privilege exists. Every authorization decision is the server's; the client renders the outcome | Server rejection is displayed, never bypassed or retried silently |
 
 ### Validation
@@ -533,6 +620,11 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | Password (client-side) | Non-empty, ≤ 128 characters | Login button disabled with an inline message; nothing is sent |
 | Server list entry | `id` within the received list; `name` non-empty | A malformed entry is skipped; the remaining servers are shown |
 | Server host (development modal, FR-09) | Either empty (clears the override) or: ≤ 255 characters, no whitespace, no control characters | "Enter a valid host or IP address" inline; the modal stays open and `PlayerPrefs` is not written |
+| New name (client-side, FR-11) | Trimmed; 1–30 characters (`NameMaxLength`); ASCII letters and digits only, because the wire string is fixed-width ASCII | "Enter a name." / "Use at most 30 characters." / "Use letters and digits only."; nothing is sent |
+| Title (client-side, FR-11) | Trimmed; 0–30 characters (`TitleMaxLength`; empty clears); printable ASCII 32–126 only | "Use at most 30 characters." / "Use letters, digits and spaces only."; nothing is sent |
+| Name colour (FR-11) | One of `NameColorPopup`'s palette swatches, sent as `0xRRGGBBAA` | No free-form input exists |
+| Roster entry (inbound, FR-10) | Read field by field to the declared layout; `count` capped at 64; a short payload fails the whole read | A failed read is treated like any malformed packet (row 3); sentinels are shown as placeholders |
+| Development server input (D-18) | Every value placed in a SQL statement is allow-listed first: account `^[A-Za-z0-9_]{1,12}$`, ids as integers | Unknown or malformed account: login rejected; no query runs |
 
 ### Transport Confidentiality
 
@@ -541,7 +633,7 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 
 **Build-dependent scope of the guard (D-14).** The rule above is the **release** rule and is absolute: in a release
 build the only permitted hosts under a non-confidential cipher are loopback, and there is no way for a player to
-change the host. In a **development** build (`Debug.isDebugBuild || UNITY_EDITOR`) the guard additionally accepts the
+change the host. In a **development** build (compiled with `DEVELOPMENT_BUILD || UNITY_EDITOR`) the guard additionally accepts the
 RFC 1918 private ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`, because the whole purpose of FR-09 is to
 let a test device reach a development PC on the same LAN. A public address is refused in **every** build. This widens
 the guard only where no real user's password exists, and the widening is compiled out of the shipped binary rather
@@ -555,7 +647,7 @@ than being a runtime flag someone can set.
 
 ### API Security
 
-- **Object access (IDOR):** Character ids and entity ids arrive from the server and are echoed back only on explicit player action. The server validates ownership of a selected character; the client does not assume an id it was not sent is valid, and never enumerates ids.
+- **Object access (IDOR):** Character ids and entity ids arrive from the server and are echoed back only on explicit player action. The server validates ownership of a selected character; the client does not assume an id it was not sent is valid, and never enumerates ids. The three edit requests carry only the id of the character currently selected from the received roster.
 - **Mass assignment:** Each packet type has a hand-written reader that populates only its declared fields (FR-03), so an oversized or extended payload cannot set unintended state.
 - **Rate limits:** Login attempts are limited client-side to one in-flight attempt at a time with the button disabled while connecting, and reconnection is bounded to 5 attempts with exponential backoff (FR-07). Server-side rate limiting is the server's responsibility and is not modified by this ticket.
 - **Untrusted input:** Every inbound byte is untrusted. The two concrete defences are the `MaxFrameSize` bound (AC-07), which prevents an attacker-chosen allocation, and the registered-opcode check (AC-27), which prevents dispatch to an unintended handler.
@@ -566,9 +658,18 @@ than being a runtime flag someone can set.
 
 - **Conventions to follow:** `conditional/mobile-game.md` §1, §2.B (Prefab-First), §2.C, §2.D, §2.E; `core/security-baseline.md`; `conditional/realtime.md`; `conditional/code-quality.md`.
 - **UI architecture (D-16):** the Login and Character Select layout is authored in the Editor, as the prefabs §8 Frontend lists, and the prefab is the only source of truth. A screen script binds `[SerializeField]` references, holds state and talks to the clients; it never constructs a control, draws a sprite, or creates a canvas or an `EventSystem`. The only things instantiated at runtime are authored prefabs: a server row per server, a `CharacterSlot` per character, and `LoadingOverlay` per scene change. No authored sprite, rect or object is overwritten or replaced at runtime, except state the screen owns (plate art by `interactable`, row and slot selection, the backdrop per state, layout-group positions). Nothing generates or re-bakes these prefabs from code. `ScreenPrefabTests` enforces this, including a source scan of `Assets/Scripts/UI/Screens/`.
-- **Do not change:** `Server Files/PSM_Client/Bin/ps_*.exe`, `sdev.dll`, `sdev-login.dll`, `sdev-db.dll` (changing a hook breaks the live desktop client and every connected player); `Server Files/PSM_Client/Bin/Config/` (production configuration, and it carries DB account names); `Server Files/PSM_Client/Bin/Data/`; `Server Files/PSM_Server/`; `Shaiya Core Client/` (the desktop client must keep connecting unchanged); `Database/*.bak`; `Assets/Scripts/Data/**` (T00001); `Assets/Scripts/Input/**`, `Core/**` (T00002); `Assets/Scripts/UI/Cards/**` and `Hud/**` (T00003 — AC-26 requires this ticket to add a provider, not edit a card); `Assets/Scripts/Combat/**`, `Entities/**` (T00006); `Tools/`, `tools/`, `graphify-out/`, `.agents/specs/shaiya-mobile/ROADMAP.md`.
+  - **Exception, owner decision 2026-11-06** (closes code-review v2 #16): `CathedralAtmosphereEffect` (`Assets/Scripts/UI/CathedralAtmosphereEffect.cs`), on the `CathedralAtmosphere` object in `CharacterSelect.unity`, builds its backdrop in code.
+    - **It builds:** 3 fog decks, the dais glow and sweep, and `dustCount` motes (18 by default), plus 4 procedurally generated textures (fog, glow, mote, sweep).
+    - **Its limits:** it builds once, from `Awake` / `EnsureBuilt`; it never writes to the scene or a prefab; and it animates on its own nested canvas (code-review v2 #15).
+    - **Scope:** it is the only Character Select code that may construct GameObjects or draw textures at runtime. Anything else that does still breaks this rule.
+- **Do not change:** `Server Files/PSM_Client/Bin/ps_*.exe`, `sdev.dll`, `sdev-login.dll`, `sdev-db.dll` (changing a hook breaks the live desktop client and every connected player); `Server Files/PSM_Client/Bin/Config/` (production configuration, and it carries DB account names); `Server Files/PSM_Client/Bin/Data/`; `Server Files/PSM_Server/`; `Shaiya Core Client/` (the desktop client must keep connecting unchanged); `Database/*.bak`; `Assets/Scripts/Data/**` (T00001); `Assets/Scripts/Input/**`, `Core/**` (T00002); `Assets/Scripts/UI/Cards/**` and `Hud/**` (T00003 — AC-26 requires this ticket to add a provider, not edit a card); `Assets/Scripts/Combat/**`, `Entities/**` (T00006); `Tools/`, `tools/` (except `tools/DevServer/`, this ticket's development server, D-18), `graphify-out/`, `.agents/specs/shaiya-mobile/ROADMAP.md`.
 - **Known pitfalls:** Unity APIs may only be touched on the main thread — every socket callback must cross `MainThreadDispatcher`, and a direct `Debug.Log` from the socket thread will throw or crash intermittently. iOS IL2CPP strips and AOT-compiles: a reflection-based serialiser passes in the Editor and fails on device, which is why FR-03 is hand-written and MT-04 is a device test. A `length` field read from the wire must be bounds-checked *before* it is used to size anything (AC-07) — this is the classic remote allocation attack. `data` arriving split across TCP reads is the normal case, not an edge case; a reader that assumes one read equals one packet will work on loopback and fail on a real network. Reconnecting without clearing `WorldState` silently duplicates every visible entity. The server configs show `ServerPort` blank for all three daemons, so the ports are compiled into the binaries and cannot be read from configuration.
-- **Config / environment:** `NetworkConfig` holds host, ports and the framing descriptor, defaulting to `127.0.0.1`, login `30800`, game `30810` (D-08) and A-03’s framing layout (D-09). **A host or port is never assigned in source** (D-04): the only runtime override is FR-09's development-build `PlayerPrefs` key, and it covers the host alone. No new package is required beyond T00002's set. A device build needs Android and iOS network permissions (Android `INTERNET` is default; iOS requires no entry for outbound TCP).
+- **Config / environment:** `NetworkConfig` holds host, ports and the framing descriptor, defaulting to `127.0.0.1`, login `30800`, game `30810` (D-08) and A-03’s framing layout (D-09). **A host or port is never assigned in source** (D-04): the only runtime override is FR-09's development-build `PlayerPrefs` key, and it covers the host alone. T00005's own code needs no package beyond T00002's set. The branch also carries three Editor packages by the owner's decision of 2026-11-06 (verify v1 #13's exception below). No T00005 code uses them:
+  - `com.unity.ai.assistant` 2.21.0-pre.2 — its relay runs the owner's Unity MCP server (`.mcp.json` → `tools/unity-mcp-server.sh`, which stays untracked per verify v5 #6).
+  - `com.unity.ai.inference` 2.6.1 — a top-level package that nothing else depends on, the assistant included. It removes `SENTIS_ANALYTICS_ENABLED` from the Standalone scripting defines on every Unity launch, so `ProjectSettings.asset` shows that one-line diff after any Editor or batch run.
+  - `com.unity.device-simulator.devices` 1.0.1 — device definitions for the Device Simulator (`2431807`).
+
+  A device build needs Android and iOS network permissions (Android `INTERNET` is default; iOS requires no entry for outbound TCP). **Local development (D-18):** `docker compose up -d` and `./restore-databases.sh` at the repository root restore the six databases into `shaiya-mssql`; `python3 tools/DevServer/dev_server.py` from `shaiya-mobile/` then listens on 30800 / 30810 (`SHAIYA_DB_CONTAINER` names another container). Restart it after `opcodes.json` or the roster layout changes; it reads `opcodes.json` once, at start.
 - **Deployment / rollback:** Ships with the client build. Rollback is `git revert` of the T00005 branch merge; T00003's cards revert to `MockPlayerStateProvider` and the client runs offline with mock state.
 - **Review findings:** from `/webkit-verify` v1 (2026-10-31), fixed in fix pass v1.1 (2026-11-01). Each line is
   a rule the code must keep:
@@ -594,7 +695,20 @@ than being a runtime flag someone can set.
   - verify v1 #11 — every type in `PacketSerializer.RegisteredTypes` has a round-trip test, enforced by a guard
     test (AC-09) → fixed 2026-11-01
   - verify v1 #12 — assets §8 marks "unchanged by this ticket" stay unchanged; re-serialisation churn is reverted, not merged → fixed 2026-11-01
-  - verify v1 #13 — a branch carries only its own ticket's work; unrelated changes move to their own branch → fixed 2026-11-01
+  - verify v1 #13 — a branch carries only its own ticket's work; unrelated changes move to their own branch → fixed 2026-11-01.
+    **Exception, owner decision 2026-11-06** (closes verify v5 #7): branch `T00005` also carries the work below. Splitting it
+    would revert pushed commits (`40c9fd3` mixes this ticket's FR-11 popups with T00017's layout), and the owner's Unity
+    MCP server needs `com.unity.ai.assistant`.
+    - **T00017**, Character Select redesign: the dais (`CharacterDaisPreview`, `WeaponMount`, `WeaponModelTable`, the rig
+      and `CharacterPreview` layer), `CharacterSidePanel`, `KillRankTable`, `FitHeightToParent` and the roster pages.
+    - **T00004**, asset pipeline: `Assets/Editor/AssetPipeline/**`, `Assets/Scripts/Formats/**` and their Art tests.
+    - **T00001:** `tests/DataBridge.Tests/DataParityTests.cs`.
+    - The three Editor packages listed under **Config / environment**.
+
+    Nothing else may join the branch under this exception; it lists everything allowed. Each carried item stays graded
+    by its own ticket: T00005's verify grades T00005's spec only, and **T00017 needs its own `/webkit-verify T00017`
+    before the merge request**. Verify v5 #5 and #6 still bind: the T00003 prefabs and `tools/` stay as they are on
+    `main`.
   - code-review v1 #1 — `MainThreadDispatcher.Post` never throws; socket-thread callers get `false` and stop
     → fixed 2026-11-01
   - code-review v1 #2 — one request/response exchange at a time, and the screen locks its buttons while one is
@@ -632,7 +746,9 @@ than being a runtime flag someone can set.
     canvas units: one dp is 2.625 units, so a control written as "48" is 18 dp. Neighbours stay at least
     8 dp apart (`mobile-game.md` §2.B) → fixed 2026-11-01. Since D-16 the sizes are entered in the prefab, in
     canvas units: the floor is 126 units (`CanvasMetrics.Dp(48)`) and the gap 21 units, and
-    `ScreenTouchTargetTests` measures every control a player can touch
+    `ScreenTouchTargetTests` measures every control a player can touch, except the controls the owner chose to
+    draw at their design size: `OwnerTouchExceptions.Login` and `.CharacterSelect` (D-19). Every popup, and any
+    control not on those lists, is still measured
   - design-review v1 #2 — no user-facing text is drawn straight onto background art; it gets a surface
     (`CardPalette.LoginScrim`) so its contrast is a property of the palette, not of the artwork behind it
     → fixed 2026-11-01
@@ -648,6 +764,48 @@ than being a runtime flag someone can set.
   - investigation (T00016 report, fixed on this branch) — the Remember Me check box must reference its
     rounded-corner art; a sliced `Image` with no sprite renders as white squares
     (`ScreenPrefabTests.NoSlicedImage_IsMissingItsSprite`, `TheRememberMeToggle_WearsItsRoundedArt`) → fixed 2026-11-04
+  - direct fix session (owner, on this branch, 2026-11-06) — every graphic of a screen is drawn at the canvas
+    depth: no nested prefab carries a z offset that its children cancel. `CharacterSelectionUI.prefab` placed the
+    side column at local z 32,118 and each row cancelled it, so a row added without the cancelling value (the
+    roster's page bar) sat 34,815 units deep on the overlay canvas: not drawn, yet still clickable. The offset is
+    now 0 throughout (`ScreenPrefabTests.EveryGraphic_IsDrawnAtTheCanvasDepth`: within 1 unit of z 0) → fixed 2026-11-06
+  - direct fix session (owner, on this branch, 2026-11-06) — the server list must not wait on the dais: the
+    `CharacterSelect` scene instances the slim `<Body>_Dais.prefab` (controller with the select and stance clips
+    only) and never a full body prefab or controller, because `LoadScene("CharacterSelect")` blocks the
+    hand-over after login (Flow 1 step 3 → 4). The full controllers pulled in 1,166 clips (measured 5.6 s of a
+    7.3 s cold load; now 1.1–1.5 s in the Editor). `ScreenPrefabTests.TheDais_BodiesInstanceTheirSlimDaisPrefabs`
+    guards it; **Shaiya > Use Dais Bodies In Character Select** (`DaisBodyWiring`) re-points the scene after a
+    pipeline rebuild → fixed 2026-11-06
+  - verify v5 #5 — T00003's HUD and card prefabs (`Cards/{CharacterSheetCard,ItemMallCard}`, `CombatActionWheel`,
+    `HUDCanvas`, `VirtualJoystick`, `Hud/{QuickPotionBar,SideUtilityBar,StatusHud}`) stay byte-identical to `main` on
+    this branch. A prefab builder re-run is not merged: in `84a4bdb` one re-pointed 24 `TouchScaleFeedback` targets
+    and cleared `StatusHud`'s PortraitFrame sprite (`HudDesignTests.PortraitFrame_KeepsItsRoundFrameSprite`)
+    → fixed 2026-11-06
+  - verify v5 #6 — no file under `tools/` changes on this branch except `tools/DevServer/`, and no database password
+    is written into source. A connection string comes from the environment only → fixed 2026-11-06
+  - verify v5 #7 — the branch carries T00005's work plus exactly the list in verify v1 #13's exception above. Anything
+    else moves to its own branch, and T00017 is verified against its own spec before the merge request
+    → resolved 2026-11-06 by the owner's exception
+  - code-review v2 #11 — once an edit is sent, its popup's CANCEL is locked and the popup cannot be reopened over
+    it; a sent request cannot be taken back, and its late answer must not close or overwrite another popup
+    → fixed 2026-11-06
+  - code-review v2 #12 — while a request is in flight, the whole roster is locked: rows, cards created by a page
+    turn, the page bar, the header actions and READY; a click mid-request changes no selection → fixed 2026-11-06
+  - code-review v2 #13 — a Character Select overlay element anchored at its layer's bottom-left is positioned from
+    that corner, never from the layer's centred rect (`CathedralAtmosphereEffectTests` keeps every mote inside the
+    layer) → fixed 2026-11-06
+  - code-review v2 #14 — a failed scene change gives the screen being left back visible and taking taps, whether
+    the load throws or loads nothing → fixed 2026-11-06
+  - code-review v2 #15 — the animated cathedral layer rebatches on its own nested canvas (no raycaster), not on the
+    screen canvas; a scene's root canvas is the one with no canvas above it → fixed 2026-11-06
+  - code-review v2 #17–#22 — the side panel's plate count equals the roster's cards per page; a length read from a
+    client data file is bounded before it sizes or slices anything; the development server matches accounts with
+    `fullmatch`, binds before announcing itself, survives a socket error and answers a failed request; the
+    dev-character script runs a writing section only when `@Confirm = 1`, and only on the named account
+    → fixed 2026-11-06 (#19, a comment, needs no rule)
+  - code-review v2 #16 — Character Select builds nothing in code except `CathedralAtmosphereEffect`, within the UI
+    architecture exception above: once, never writing the scene or a prefab, on its own nested canvas
+    → resolved 2026-11-06 by the owner's exception
 
 ---
 
@@ -664,6 +822,7 @@ than being a runtime flag someone can set.
 | A-05 | The login server brokers a server list rather than the client connecting to a game server directly | The login flow loses a step; `LoginClient` simplifies | Supported — `ps_login.ini:6` connects to the session server and `ps_session.ini:7-9` holds `GameServerCount=1`, `Game01=Core` |
 | A-06 | A 65,535-byte `MaxFrameSize` accommodates every legitimate packet | A legitimate large packet is rejected as oversize; the constant rises | Unconfirmed — derived from a uint16 length field (A-03) |
 | ~~A-07~~ | ~~The server issues a resumable session token~~ | — | Retired 2026-10-31 — D-11 removes the assumption by detecting the capability at runtime instead of assuming it, which also resolves its conflict with FR-06 |
+| A-08 | The real server can supply the FR-10 fields and answer the FR-11 edits | Online time stays a placeholder (sent as its sentinel). The title and name-colour edits are answered `NotAllowed` or never answered (`Unreachable`, after the timeout), and the player sees the Flow 5 message. No client code changes, because the layouts and opcodes are data (D-09) | Partly. `PS_GameData.dbo.Chars` holds `Family`, `Job`, `Map`, `K1`, `Sex` and `CharName`, and `CharItems` holds the equipped weapon, so a server has a source for those and for a rename. **No column holds a total online time, a title or a name colour.** No packet for any of the three edits has been captured |
 
 ### Technical Decisions
 
@@ -674,17 +833,20 @@ than being a runtime flag someone can set.
 | D-03 | The cipher sits behind `IPacketCipher` with a pass-through default | Hardcoding the cipher once it is known; leaving encryption until later | Lets every other layer be built and tested now, and confines the eventual Q-03 answer to one file |
 | D-04 | Ports live in `NetworkConfig`, not in code constants | Hardcoding the ports once observed | Every `ServerPort` in the server configs is blank, so the ports are compiled into the binaries and must be discovered operationally; configuration keeps that discovery out of the source |
 | D-05 | T00005 implements T00003's `IPlayerStateProvider` rather than the UI calling the network layer | Cards subscribing to `GameClient` directly | AC-26 makes the swap a one-line composition change with no UI edit, which is the whole point of T00003's D-01 |
-| D-06 | A scripted `FakeShaiyaServer` is a first-class deliverable | Testing only against the live server | No live server is currently reachable (`GamePublicIP=127.0.0.1`, blank ports, `PS_GameDefs` in `RECOVERY_PENDING`), and adverse cases — split reads, oversize frames, dropped sockets — cannot be produced on demand against a real server |
+| D-06 | A scripted `FakeShaiyaServer` is a first-class deliverable | Testing only against the live server | No live server is currently reachable (`GamePublicIP=127.0.0.1`, blank ports, `PS_GameDefs` in `RECOVERY_PENDING`), and adverse cases — split reads, oversize frames, dropped sockets — cannot be produced on demand against a real server. *(Corrected 2026-11-06: `RECOVERY_PENDING` was the state on 2026-10-25; the 2026-11-01 check found `PS_GameDefs` ONLINE, and the development database is now restored from `.bak` (D-13). The `ps_*` servers are still not reachable, so this decision stands.)* |
 | D-07 | An unknown opcode is skipped and logged once per value; only an oversize frame closes the connection | Closing the connection on any unknown opcode | This build's `sdev` hooks add packets the client will not know; disconnecting on each would make the client unusable against its own server |
 | D-08 | The client connects to **login `30800`** and **game `30810`** on `NetworkConfig.Host`; `ps_session.exe` is never a client endpoint | Discovering the ports operationally with `netstat` (the Q-01 plan); hardcoding them in source | Resolves Q-01 by evidence, not by operation. `Shaiya Core Client/updater.ini:3-5` -- the launcher shipped with this build -- reads `ServerIP=127.0.0.1`, `LoginPort=30800`, `GamePort=30810`, which is where the PC client already connects. Corroborated: the dword `30810` appears twice in `Server Files/PSM_Client/Bin/ps_game.exe`. `ps_session` is excluded because `ps_login.ini:6` and `ps_game.ini:7` list it under `[CONNECTION]` as a peer, and `ps_session.ini` carries no client-facing setting. D-04 still holds: these are `NetworkConfig` defaults, not constants |
 | D-09 | The wire layout is **data, not code**: framing widths live in `NetworkConfig.Framing` and opcode values in `Assets/Resources/Network/opcodes.json` behind `OpcodeTable` | Compiling A-03's layout into `PacketReader` and the opcodes into `Opcodes.cs` (the v1.0 design), then revising the spec when Q-02 is answered | Resolves Q-02 without inventing wire values, which D-01 forbids. The framing and the opcode table cannot be observed from anything in this repository -- there is no emulator source under `Tools/`, and the values are compiled into `ps_login.exe` and `sdev.dll`. Making them data means the eventual capture is a config edit by whoever runs the capture, with no recompile, no spec version and no code review. It also unblocks TASK-19 and TASK-20, whose contract becomes `FakeShaiyaServer` |
 | D-10 | Credentials are refused before the socket opens when `PassThroughCipher` is active and the host is not loopback | Leaving the pass-through default usable against any host; blocking all non-loopback use until Q-03 is answered | Resolves Q-03 as far as it can be resolved: the cipher itself is still unknown and D-03 still confines it to one file. What changes is the failure mode. A development default that silently sends a plaintext password to a real host is the kind of defect that ships; refusing is a four-line guard. It blocks nothing, because every test host is loopback |
 | D-11 | Resume is **capability-detected**: use a resumable token if the login response carried one, otherwise return to login with the account ID prefilled. The password is never cached | Assuming a token exists (A-07); re-authenticating from a cached password | Resolves Q-04 without knowing the answer, and removes A-07's conflict with FR-06. Both branches are testable against `FakeShaiyaServer` now, so TASK-21 stops being blocked whichever way the real server behaves |
 | D-12 | The client connects directly to `ps_login` and `ps_game`; no gateway | Building a gateway or proxy in this ticket | Resolves Q-05. A gateway solves problems not yet observed -- carrier NAT and handover -- and T00005 already survives a dropped socket through FR-07's backoff. MT-04 on a real device is what would justify one; until it fails, a gateway is speculative infrastructure. It stays in section 4 Not Included as a separate ticket |
-| D-13 | A test server is stood up by **restoring the seven `.bak` files** in `Database/`, not by recovering the `RECOVERY_PENDING` MDF | Repairing `PS_GameDefs_Data.mdf` in place; treating MT-01 as unreachable | Resolves Q-06. `Database/PS_GameDefs.bak` (12.5 MB, 2026-06-20) and six siblings are intact, and `Installation Guide.txt:56` documents RESTORE DATABASE as the normal setup path -- so the stuck MDF is a discardable artifact, not the only copy. MT-01 becomes achievable; it still gates nothing, because D-06's fake server carries all 26 tasks |
+| D-13 | A test server is stood up by **restoring the ~~seven~~ six `.bak` files** in `Database/`, not by recovering the `RECOVERY_PENDING` MDF. *(Corrected 2026-11-06: six files — `PS_Billing`, `PS_ChatLog`, `PS_GameData`, `PS_GameDefs`, `PS_GameLog`, `PS_UserData` — in `Shaiya Core Stable v1.4/Database/`. The database half is done for development: `docker-compose.yml` mounts that folder into the `shaiya-mssql` container and `restore-databases.sh` restores them. The six `ps_*` services are Windows services, so MT-01 still needs a machine that can run them.)* | Repairing `PS_GameDefs_Data.mdf` in place; treating MT-01 as unreachable | Resolves Q-06. `Database/PS_GameDefs.bak` (12.5 MB, 2026-06-20) and six siblings are intact, and `Installation Guide.txt:56` documents RESTORE DATABASE as the normal setup path -- so the stuck MDF is a discardable artifact, not the only copy. MT-01 becomes achievable; it still gates nothing, because D-06's fake server carries all 26 tasks |
 | D-14 | The server host override is **development-only**: the gear button, the modal and the stored override exist only under the compile-time symbols `DEVELOPMENT_BUILD \|\| UNITY_EDITOR`, and in those builds D-10's guard also accepts the RFC 1918 private ranges | Shipping the modal in release with D-10 absolute (the feature then never works); an in-UI "send my password in cleartext" opt-in; trusting private ranges in every build | Ticket owner decision, 2026-11-01. FR-09 exists to let a test device reach a development PC, which D-10 forbids while `PassThroughCipher` is the only cipher — so without a decision the feature is dead code. Confining both the modal and the relaxation to development builds satisfies the real need and leaves §13 untouched where it matters: a shipped build has no host editor and no widened guard. The alternatives each weaken release security — an opt-in prompt is clicked through, and a hostile Wi-Fi network *is* a private LAN. The relaxation is compiled out, not a runtime flag |
 | D-15 | The modal edits the **host only**; `LoginPort` and `GamePort` stay in `NetworkConfig` | Editing and persisting both ports; persisting the login port and deriving the game port as login + 10 | Ticket owner decision, 2026-11-01. D-08 established the ports from `updater.ini` as facts about this server build, not as per-player settings, so a port field invites drift from a value that is already known. It also removes the half-done behaviour that shipped on the branch, where the login port was editable in memory but never persisted and the game port was never touched at all. The login + 10 relationship is an inference about the server, not something this repository evidences, so it is not encoded |
 | D-16 | The Login and Character Select screens are **authored in the Editor**: nested prefabs under `Assets/Prefabs/UI/{Common,Login,CharacterSelect}/` are the only source of the layout. Screen scripts bind, hold state and spawn only server rows, character slots and the scene-change overlay, all from authored prefabs (§14 UI architecture) | Prefabs baked from C# fallback builders (`ScreenPrefabBuilder`, the state on 2026-11-03); building the screens in code at runtime (code-review v1 #5); keeping a code fallback for headless tests | Ticket owner request, 2026-11-04 (`refactor-implementation.md`, carried out by `/webkit-refactor`, `refactor.md` v1). With C# as the source, every Editor change was lost. Re-running the builder overwrote the prefab. `ScreenImageSkin` re-drew 78 sprites on `Awake`. An unwired prefab made the screen destroy the authored roster and rebuild it on every visit. The test fallback is dropped too, although `mobile-game.md` §2.B allows one, because the builders it needs are the code that kept overwriting the prefabs; the tests mount the real prefabs instead |
+| D-17 | The character list entry gains **Family, Job, Map, OnlineSeconds, Kills, WeaponType, WeaponTypeId and Sex** after Level, and three **edit exchanges** (rename, title, name colour) share one `CharacterEditResult` answer. All of it is provisional data under D-09: layouts in `PacketSerializer`, opcode values 775–780 in `opcodes.json`, none captured. A field with no source is sent as a sentinel | Waiting for a capture before adding any field (what T00017 §4 and T00007 A-04 assumed); one response type per edit; sending the class as a display string; leaving the header's edit buttons inert (T00017 D-07) | Ticket owner request, 2026-11-05 (commits `c6030db`, `49e651c`). The Character Select redesign (T00017) shows class, race, location, rank, weapon and gender per character, and the owner wanted the header buttons to act. D-09 already makes a wrong layout guess a data edit, so adding the fields now costs one edit later, not a redesign. Each field mirrors a real `PS_GameData` column so a server has a source for it; online time, title and colour do not (A-08). The packet layer is this ticket's (§4 Included: `PacketSerializer`, `GameClient`), so the contract is specified here; T00017 consumes it |
+| D-18 | A **local development server**, `tools/DevServer/dev_server.py`, stands in for `ps_login` / `ps_game` on `127.0.0.1:30800` / `30810`. It speaks the provisional protocol, checks accounts against and reads characters from the restored local database **read-only**, and answers every character edit `NotAllowed`. The Editor uses it when it listens on the login port and starts `EmbeddedDemoServer` otherwise. `dev_characters.sql` edits test characters in that local database by hand, through the game's own procedures | Only the embedded mock roster; running the `ps_*` stack (MT-01); letting the client read the database (forbidden by `mobile-game.md` §2.C) | Ticket owner, 2026-11-05 (commit `997e30f`). The redesigned roster and dais need real characters (race, class, gender, weapon) from the game's data, and the `ps_*` binaries are Windows services that the current macOS machine does not run. It is not shipped (it lives outside `Assets/`). **It proves nothing about the real wire format**: it implements this client's provisional layout, so D-09 and MT-01 stand |
+| D-19 | Login and Character Select draw the controls listed in `Assets/Tests/Shared/OwnerTouchExceptions.cs` at their **design size**, below `mobile-game.md` §2.B's 48 dp floor. Character Select: the action bar, the three header actions, the roster cards and the roster's page buttons. Login: the original form's controls. `ScreenTouchTargetTests` skips exactly those names and still measures everything else, every popup included | Scaling the designs up to 48 dp (design-review v1 #1's fix); dropping the touch test | Ticket owner decision, 2026-11-05 ("follow the design"), extended 2026-11-06 to the page buttons. A listed name the screen no longer has fails the test, so the exception cannot outlive its controls. The trade-off is smaller targets on small phones; the device checks (MT-02, MT-03, MT-06) are the first time it will be seen on one |
 
 ### Open Questions
 
@@ -720,3 +882,12 @@ than being a runtime flag someone can set.
 | 1.2 | 2026-11-01 | Minor | **Status Approved → Done** — ticket closed. TASK-24 and TASK-25 were retired (plan revision 4) rather than completed: neither was ever attempted, because this machine has no iOS build module and no elevated shell. Their manual scenarios stay tracked in `verify.md` §6 | Closure bookkeeping. No requirement, acceptance criterion or decision changed. **AC-10 remains UNVERIFIED** — its device half is MT-04 in `verify.md` §6 — which verify v4's ✅ PASS (1 AC pending manual check) already accounts for | Metadata |
 | 1.2 | 2026-11-04 | Minor | Screens re-described as **Editor-authored prefabs** (D-16). §8 Frontend lists the prefabs and view components the screens now consist of. §14 gains the UI architecture rule and §2.B among the conventions, and strikes the superseded half of code-review v1 #5. §4 Not Included names the parts of the editor-first brief that are new behavior | `/webkit-refactor` (`refactor.md` v1, 2026-11-04) moved the layout out of code, so §8 (two scripts, no prefabs) and §14 ("screens build their UI at runtime only") no longer described the code. Minor because this is a correction of implementation detail: no flow, requirement, contract, acceptance criterion or data model changed, and the plan is unaffected. Two first-visit differences in `refactor.md` §5 (Back button present on the first roster visit; no stale roster chrome over the first server list) are not decided here, because the spec describes neither state; they await the owner's confirmation | 4, 8, 14, 15 |
 | 1.2 | 2026-11-04 | Minor | Review findings recorded — /webkit-fix T00019 --investigation, applied on this branch: the scene must not remove parts of its screen prefab (server list restored). Also records the T00016 Remember Me fix already on this branch | Bookkeeping only: no requirement changed. Both fixes restore what §8 Frontend and D-16 already describe | §14 |
+| 1.3 | 2026-11-06 | Major | **Roster detail fields and character edit exchanges specified.** FR-10: the character list entry carries Family, Job, Map, OnlineSeconds, Kills, the equipped weapon and Sex, with sentinels for "not sent". FR-11 and Flow 5: rename, set title and set name colour through `GameClient`, with one `CharacterEditResult`, client-side validation and an exact message per answer. D-17 (provisional under D-09), D-18 (local development server `tools/DevServer/`), A-08 (no server column for online time, title or colour). AC-38 to AC-45, EC-08 to EC-10 and MT-08 added. §8 gains both wire layouts, the API rows, the server-side sources and the development server; §13 gains the edit role and five validation rows; §14 exempts `tools/DevServer/` from Do not change | **Reason:** the owner had both built on this branch on 2026-11-05 (commits `c6030db`, `40c9fd3`, `49e651c`, `997e30f`), and no section authorised them. **Major** because the `CharacterListResponse` layout in §8 Backend changes, three exchanges are added, and Flow 5 is a new user flow, all at the owner's request. **Impact:** Status Done → In Review; the ticket reopens. Plan rev 5 appends TASK-29 to TASK-33, whose code largely exists on the branch and is unconfirmed by any implement or verify run. T00017's spec (§4, D-07, FR-01, FR-05) and T00007 A-04 still describe the old roster and inert edit buttons, and need their own `/webkit-specify` runs | 4, 5, 6, 8, 10, 11, 12, 13, 14, 15, Metadata |
+| 1.3 | 2026-11-06 | Minor | D-19 recorded: the owner's touch-target exceptions (`OwnerTouchExceptions`), with design-review v1 #1's rule in §14 amended to match. Two §14 rules from the 2026-11-06 direct fix sessions: every graphic at canvas depth, and the slim dais bodies so the server list does not wait on 1,166 clips | Records owner decisions and fixes already on the branch, each guarded by a test. No requirement, contract or acceptance criterion changed | 14, 15 |
+| 1.3 | 2026-11-06 | Minor | Corrections. Flow 4's entry point, FR-09, AC-37 and §13 Transport Confidentiality now name the compile-time symbols `DEVELOPMENT_BUILD \|\| UNITY_EDITOR`; the 2026-11-01 correction of D-14 had missed these four. D-06 and D-13 facts corrected: six `.bak` files, not seven; `PS_GameDefs` is no longer `RECOVERY_PENDING`; the development database is restored in Docker. §8 Frontend no longer lists the removed `CharacterInformation.prefab`. `refactor.md` §5's first open difference (Back present on the first roster visit) is moot, because the owner deleted Back (commit `0035090`, T00017 D-14); the second is still undecided | Spec errors and stale facts (the D-06/D-13 pair was handed to this skill by the 2026-11-01 reconnaissance). No requirement moves | 5, 6, 8, 10, 13, 15 |
+| 1.3 | 2026-11-06 | Minor | Review findings recorded — /webkit-fix T00005 --verify (run v5): #5 and #6 fixed; #7 not fixed (owner decision, pending a §14 amendment by /webkit-specify) | Bookkeeping only: no requirement changed. Both fixes restore what §8 and §14 already required | §14 |
+| 1.3 | 2026-11-06 | Minor | §14: verify v1 #13's branch rule gains the owner's exception. Branch `T00005` carries T00017's redesign and dais, T00004's asset pipeline, T00001's `DataParityTests` and three Editor packages; each stays graded by its own ticket, and T00017 is verified before the merge request. The Config line no longer says "no new package" for the branch and lists the three packages, with `ai.inference`'s define side effect | **Reason:** owner decision, 2026-11-06, answering verify v5 #7, which `/webkit-verify` routed here because only `/webkit-specify` may change a §14 rule. **Minor** because no flow, data model, API contract or business requirement changes: it is a branch-composition rule, and T00005's requirements and ACs are untouched. Plan unaffected (no task). Closing #7 in `verify.md` is `/webkit-fix`'s bookkeeping | §14 |
+| 1.3 | 2026-11-06 | Minor | Review findings recorded — /webkit-fix T00005 --verify (run v5, fix pass v5.2): #7 already resolved by the §14 exception | Bookkeeping only: no requirement changed | §14 |
+| 1.3 | 2026-11-06 | Minor | Review findings recorded — /webkit-fix T00005 --code-review (run v2): #11–#15 and #17–#22 fixed; #16 not fixed (owner decision: the procedural cathedral layer is to become a named exception to the UI architecture rule, via /webkit-specify) | Bookkeeping only: no requirement changed | §14 |
+| 1.3 | 2026-11-06 | Minor | §14 UI architecture (D-16) gains a named exception: `CathedralAtmosphereEffect` may build its layers (3 fog decks, dais glow and sweep, `dustCount` motes) and 4 procedural textures in code, once, on its own nested canvas. It is the only Character Select code allowed to | **Reason:** owner decision 2026-11-06 on code-review v2 #16, choosing the exception over rewriting the 519-line effect with baked textures and 23 authored scene objects. **Minor** because no flow, data model, contract or requirement changes; it scopes an implementation rule. Plan unaffected. Closing #16 in `code-review.md` is `/webkit-fix`'s bookkeeping | §14 |
+| 1.3 | 2026-11-06 | Minor | Review findings recorded — /webkit-fix T00005 --code-review (run v2, fix pass v2.2): #16 already resolved by the §14 exception | Bookkeeping only: no requirement changed | §14 |

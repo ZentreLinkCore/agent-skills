@@ -7,9 +7,9 @@
 | Ticket | T00005 (shaiya-mobile) |
 | Feature | Authoritative Network Client & Packet Bridge |
 | Branch | `T00005` |
-| Spec | [spec.md](./spec.md) — version **1.2**, status **Done** |
-| Plan | [plan.md](./plan.md) — revision **4**, status **Done** (26 ticked, 2 retired) |
-| Last Updated | 2026-11-04 by `/webkit-fix` (T00019's server-list fix applied on this branch) |
+| Spec | [spec.md](./spec.md) — version **1.3**, status **In Review** |
+| Plan | [plan.md](./plan.md) — revision **5**, status **In Progress** (32 ticked, 2 retired, 1 open: TASK-34) |
+| Last Updated | 2026-11-06 by `/webkit-fix --code-review` (fix pass v2.2: #16 already resolved; code review APPROVED) |
 
 ---
 
@@ -17,17 +17,21 @@
 
 | Stage | File | Last Run | Result |
 | --- | --- | --- | --- |
-| Specify | spec.md · plan.md | 2026-11-04 | Spec **v1.2 Done** (Minor 2026-11-04: D-16, screens are Editor-authored prefabs) · plan rev **4 Done**, unaffected — 26 ticked, TASK-24/25 retired |
-| Implement | plan.md | 2026-11-01 | **26/26 buildable tasks** · TASK-27/28 (FR-09) done · TASK-24/25 retired — never attempted, no iOS module and no elevated shell |
-| Verify | [verify.md](./verify.md) | 2026-11-01 | **v4 full** — ✅ **PASS** (1 AC pending manual check) · **36/37 AC met** · 0 findings open · **READY FOR MERGE** |
-| Code review | [code-review.md](./code-review.md) | 2026-11-01 | v1.1 — ✅ **APPROVED** (after fix pass v1.1) · all 10 findings closed |
+| Specify | spec.md · plan.md | 2026-11-06 | Spec **v1.3 In Review** (Major: FR-10, FR-11, Flow 5, D-17 to D-19, AC-38 to AC-45; then Minors: §14 branch exception for verify v5 #7, §14 `CathedralAtmosphereEffect` exception for code-review v2 #16) · plan rev **5 In Progress**, unaffected by the Minors — TASK-29 to TASK-35 appended, 32 ticked, 2 retired, TASK-34 open |
+| Implement | plan.md | 2026-11-06 | **32/33 buildable tasks** · TASK-29 to TASK-33 and TASK-35 (spec v1.3) done · **TASK-34 open**: MT-08's Editor half not run · EditMode **402/402**, PlayMode **115/115** · version 0.6.0 → **0.7.0**, versionCode 6 → 7 · TASK-24/25 retired |
+| Verify | [verify.md](./verify.md) | 2026-11-06 | **v5 full** (spec v1.3) → ✅ **PASS (1 AC pending manual check) (after fix pass v5.2)** · **44/45 AC met** (AC-10 pending MT-04) · #5, #6 fixed (v5.1), #7 already resolved (v5.2) · **READY FOR MERGE**, after `/webkit-verify T00017` per the §14 exception |
+| Code review | [code-review.md](./code-review.md) | 2026-11-06 | **v2 → APPROVED (after fix pass v2.2)** · 0 CRITICAL, 0 HIGH · #11–#15 and #17–#22 fixed (v2.1) · #16 resolved by the §14 exception (v2.2) · **no finding open** |
 | Design review | [design-review.md](./design-review.md) | 2026-11-01 | v1.1 — ✅ **APPROVED** (after fix pass v1.1) · all 3 findings closed |
 | Investigation | [investigation.md](./investigation.md) | 2026-11-01 | v1.1 — ⚠ PROBABLE ROOT CAUSE · prefab/TMP churn split into two mechanisms; A proven and prepared, **awaiting one commit by the user** |
-| Fix | verify.md · code-review.md · investigation.md · T00016 / T00019 reports | 2026-11-04 | v1 #1–#13 · code-review #1–#10 · v2 #1/#3 + Improvements #3–#6 · v3 #4 fixed · investigation §7 step 1 prepared, not committed · **T00016 Remember Me and T00019 server list fixed on this branch, uncommitted** |
+| Fix | verify.md · code-review.md · investigation.md · T00016 / T00019 reports | 2026-11-06 | **code-review v2: all 12 closed** (#11–#15, #17–#22 fixed in v2.1; #16 resolved in v2.2) · verify v5: #5, #6 fixed, #7 resolved · earlier: v1 #1–#13 · code-review #1–#10 · v2 #1/#3 + Improvements #3–#6 · v3 #4 fixed · **T00016 Remember Me and T00019 server list fixed on this branch, uncommitted** |
 
-**Done:** **TICKET CLOSED** — 26 tasks ticked, 2 retired · verify v4 ✅ PASS · code-review ✅ APPROVED · design-review ✅ APPROVED · every finding across all four reports closed · EditMode **184/184**, PlayMode **101/101** (285 tests, 0 failures) · branch pushed, 3 commits · 13/13 verify v1 · 10/10 code-review · **verify v2: 2 of 3 findings closed, 4 of 6 improvements fixed** · EditMode **183/183**, PlayMode **99/99**
+**Done:** **32 of 35 tasks ticked, 2 retired, 1 open (TASK-34)** · spec v1.3 built · verify v5 all closed (#5, #6 fixed; #7 resolved by the §14 exception), verify **✅ PASS** · the eight T00003 prefabs and two `tools/` files restored, with EditMode **403/403** and PlayMode **115/115** after the fix · version **0.7.0** (versionCode 7). Reopened 2026-11-06 by spec v1.3 (Major). Before that: **TICKET CLOSED** — 26 tasks ticked, 2 retired · verify v4 ✅ PASS · code-review ✅ APPROVED · design-review ✅ APPROVED · every finding across all four reports closed · EditMode **184/184**, PlayMode **101/101** (285 tests, 0 failures) · branch pushed, 3 commits · 13/13 verify v1 · 10/10 code-review · **verify v2: 2 of 3 findings closed, 4 of 6 improvements fixed** · EditMode **183/183**, PlayMode **99/99**
 
-**Next step:** `/webkit-code-review T00005` — the branch now carries the editor-first refactor (`refactor.md` v1) and the T00017 roster column (`bfd5445`), which no review has seen; the merge request follows it. The seven manual checks (MT-01 to MT-07) remain outstanding in `verify.md` §6.
+**Next step:** `/webkit-verify T00017`. Spec §14's branch exception requires T00017's work, carried on this branch, to pass its own verify before the merge request. T00005's own verify (✅ PASS) and code review (APPROVED) have nothing open. Also open:
+
+- MT-08's Editor half closes TASK-34: with the dev server running, log in from the Editor with a local account; the roster shows the database's characters, and Change Name shows "This character cannot be changed."
+- `/webkit-verify T00017`, the §14 exception's condition, then the merge request.
+- MT-01 to MT-07 remain manual.
 
 > **Ticket closed 2026-11-01.** All five closing conditions hold: verify v4 ✅ PASS (full run), no CRITICAL/HIGH open in any report, every task ticked **or retired**, no Open Questions, and spec Status `Approved` → `Done`. **TASK-24 and TASK-25 were retired, not completed** — neither was ever attempted, because this machine had no iOS build module and no administrator shell. Their seven manual scenarios (MT-01 to MT-07) remain outstanding and are tracked in [verify.md](./verify.md) §6 Manual Verification. **AC-10 remains UNVERIFIED** until MT-04 runs. No follow-up ticket was opened: the next free number is reserved by the ROADMAP for Combat / World Scene.
 
@@ -82,9 +86,41 @@
 - [x] TASK-27 — Gate the host override and the D-10 guard on a development build
 - [x] TASK-28 — Validate, persist and clear the host in the server modal
 
+### Backend (spec v1.3)
+
+- [x] TASK-29 — Carry the FR-10 roster fields on `CharacterListEntry`
+- [x] TASK-30 — Define the three edit packets and their provisional opcodes
+- [x] TASK-31 — Send the edits from `GameClient` and answer them in both scripted servers
+
+### Frontend Integration (spec v1.3)
+
+- [x] TASK-32 — Turn an FR-10 entry into the roster card's values
+- [x] TASK-33 — Validate the edits, send them from Character Select and show each answer
+
+### Validation (spec v1.3)
+
+- [ ] TASK-34 — Local development server
+- [x] TASK-35 — Full suite run and CHANGELOG for spec v1.3
+
 ---
 
 ## 3. Findings to Fix
+
+### From `/webkit-code-review` v2 ([code-review.md](./code-review.md)) — 2026-11-06
+
+No CRITICAL or HIGH finding. **All 12 MEDIUM and LOW were named by the user; fix pass v2.1 fixed 11, and #16 was resolved by the §14 exception in fix pass v2.2. All closed.** As reviewed:
+
+- **#11:** edit popups keep CANCEL live during a request, and `Open()` resets the busy flag. A cancelled edit still applies, and a late answer can close the next popup.
+- **#12:** the request lock skips the page bar, new cards and the header buttons.
+- **#13:** dust motes are drawn from the wrong origin, so most are off-screen.
+- **#14:** a failed scene load leaves the Login form untouchable.
+- **#15–#22 (LOW):** a whole-canvas rebatch every frame (unprofiled); the atmosphere builds GameObjects against §14; two slot counts that must match; parser length bounds; a wrong SEED comment; the dev-server allow-list `$`; dev-server robustness; `dev_characters.sql` guards.
+
+### From `/webkit-verify` v5 ([verify.md](./verify.md)) — 2026-11-06 — **all closed**: #5 and #6 fixed (v5.1), #7 already resolved (v5.2)
+
+- [x] **#5 REQUIRED FIX** — fixed 2026-11-06 — v2 #3 regressed, with real changes: eight T00003 prefabs rewritten by a builder re-run in `84a4bdb`. Four are ids only. Four carry real changes: `TouchScaleFeedback.m_Target` set on 24 buttons, and `StatusHud` PortraitFrame lost its sprite. Restore all eight to `c8182c3` in their own commit · `Assets/Prefabs/UI/{Cards/*,Hud/*,CombatActionWheel,HUDCanvas,VirtualJoystick}.prefab` · §8 `StatusHud`, §14 v1 #12 / v2 #3
+- [x] **#6 REQUIRED FIX** — fixed 2026-11-06 — `tools/asset-extractor/AssetExtractor.csproj` and `tools/data-extractor/Program.cs` were changed in `f761ae6`, against §14 Do not change. `Program.cs` hardcodes `Password=shaiya123` as a fallback. Restore both on this branch; do not commit `tools/unity-mcp-server.sh` · §14 Do not change
+- [x] **#7 REQUIRED FIX** — already resolved 2026-11-06 (owner's exception in §14, fix pass v5.2) — other tickets' work and unrelated packages are on this branch: T00017 (dais, weapons, side panel, roster pages), T00004 (`Assets/Editor/AssetPipeline/*`, `Scripts/Formats/*`), T00001 (`tests/DataBridge.Tests`) and `com.unity.ai.assistant` (pre-release) / `com.unity.ai.inference`, which flips `SENTIS_ANALYTICS_ENABLED` on every launch. Move them to their own branches, **or** the owner amends §14 v1 #13 through `/webkit-specify` (Case 2) · §14 v1 #13, §14 Config
 
 From `/webkit-verify` v1 ([verify.md](./verify.md)) — fix order, dependency-first. **all 13 closed** in fix passes v1.1 and v1.2 (2026-11-01); each closed line is backed by a regression test that failed before the fix and passes now:
 
@@ -145,6 +181,10 @@ All three come from work sitting **uncommitted** in the working tree on top of `
 
 **No Open Question remains.** All six were resolved on 2026-10-31 into spec D-08 to D-13, and every BLOCKED marker is gone. 26 of 26 tasks are executable.
 
+- **Spec v1.3 is In Review** (2026-11-06): it waits on the owner's approval. Only `/webkit-specify` flips the Status. All seven new tasks are executable now; none is blocked.
+- **A-08 (spec v1.3), by design and not a blocker:** `PS_GameData.dbo.Chars` has no column for online time, title or name colour. The real server may answer those edits `NotAllowed` or not at all, and the client already shows the message for each. The opcodes 775–780 are provisional data (D-09, D-17).
+- **Other tickets' specs now lag this branch** (not waits for T00005): **T00017** §4, D-07, FR-01 and FR-05 still say five slots, inert edit buttons, an Id/Name/Level roster, `Human.prefab` on the dais and first-character selection on arrival. **T00007** A-04 still assumes Id/Name/Level. **T00004** D-13 says bone indices reach the mesh unchanged (now remapped one-to-one, `SkinOnlyWeightedBones`).
+
 - **Committed and pushed 2026-11-04** to `origin/T00005` (`f761ae6..0035090`):
   - `6bf6a65` chore(unity): TMP fallback asset;
   - `2431807` chore(unity): device simulator definitions;
@@ -162,11 +202,103 @@ All three come from work sitting **uncommitted** in the working tree on top of `
 **Pending manual checks** (from verify v1 §6, all still open): MT-01 real-server login (needs the `Database/*.bak` restores and the six services, D-13 — plan TASK-25); MT-04 iOS IL2CPP device build, the device half of AC-10 (plan TASK-24); MT-02 aeroplane-mode handover and MT-03 30 s background on a phone (both covered in the Editor, the radio and OS behaviour unverified); MT-05 on-device storage inspection (no plaintext write path exists in code, but see finding #2 — the token reaches no secure store at all).
 
 - Plan Â§9 Commands for the User: branch `T00005`, the optional capture, the database restore, `NetworkConfig.Host`, the real cipher before any non-loopback host, an iOS IL2CPP build for MT-04, and the two suite runs.
+- **Verify v5 #7 resolved** 2026-11-06 (fix pass v5.2): §14 carries the owner's exception, and the branch's packages and carried work match its list. #5 and #6 were fixed earlier the same day. **Exception's condition: `/webkit-verify T00017` before the merge request.**
+- **Spec side of #7 done** (2026-11-06, `/webkit-specify`): §14 records the owner's exception and lists everything the branch may carry; the Config line names the three Editor packages. Only `verify.md`'s bookkeeping remains, via `/webkit-fix T00005 --verify`. Under the exception, **T00017 still needs `/webkit-verify T00017` before the merge request**.
+- **Still to run (plan §9, rev 5):** command 8, the local database and dev server, is already up on this machine (`shaiya-mssql`, `dev_server.py` PID 24539). Only MT-08's Editor login remains, and it closes TASK-34. Command 9 (the suites) ran 2026-11-06: 402/402 and 115/115.
 
 ---
 
 ## 5. Activity Log
 
+- 2026-11-06 · merge (owner: "go ahead") · **PR #9 merged into `main` as `5cc3cba` (0.7.0).** MT-08's Editor half (TASK-34) was not run before the merge, at the owner's call; TASK-34 stays unticked until it is.
+
+- 2026-11-06 · `/webkit-fix T00005 --code-review Finding #16` · **#16 already resolved · code-review.md → APPROVED (after fix pass v2.2); no finding open.**
+  - **Evidence:** the §14 exception exists (`spec.md:661`). The effect has no edit-mode or scene-writing hook, builds once (the `_built` guard at `:140`), and runs on its own nested canvas (scene component `1970699775`).
+  - **No code changed:** no tests and no version step.
+  - **Records:** spec §14 +1 entry and a §16 Minor row; plan unaffected.
+  - **Ticket not closed:** TASK-34 is open and the spec is still In Review.
+- 2026-11-06 · `/webkit-specify T00005` ("to close #16") · **Minor, spec stays v1.3 In Review; plan rev 5 unaffected.**
+  - **§14 UI architecture (D-16):** gains a named exception. `CathedralAtmosphereEffect` may build its layers (3 fog decks, dais glow and sweep, `dustCount` motes, 18 by default) and 4 procedural textures in code, once from `Awake` / `EnsureBuilt`, on its own nested canvas. It is the only Character Select code allowed to construct GameObjects or draw textures at runtime.
+  - **Checked against the code:** `Fogs` has 3 specs; `NewLayer` builds DaisGlow, DaisSweep and `Mote0..n`; `BuildFog/Glow/Mote/SweepTexture`.
+  - **§16:** Minor row added.
+  - **Not done here:** closing #16 in `code-review.md` is `/webkit-fix`'s bookkeeping (next step).
+- 2026-11-06 · `/webkit-fix T00005 --code-review` (all MEDIUM and LOW, named by the user) · **11 of 12 fixed, #16 not fixed by owner decision · code-review.md → APPROVED WITH COMMENTS (after fix pass v2.1).**
+  - **#16:** asked first. The owner chose to keep the procedural cathedral layer and record a spec exception rather than rewrite the effect.
+  - **Test-first:** each fix's test was written and watched fail before the fix (6 Python and 9 Unity cases). #17's guard test passes on today's equal values (latent defect), and #19 is a comment.
+  - **#15:** the scene change went through Unity's API by a one-off batch step, deleted afterwards. The scene diff is the Canvas alone (25 lines). Knock-on: `TheScene_RunsThePrefabs_OnOneCanvasWithOneEventSystem` now detects root canvases structurally, because `isRootCanvas` is true for the inactive nested layer.
+  - **#22:** each guarded section was run as written against the local database, stopping before any write.
+  - **Suites:** EditMode **410/410** (409 + the knock-on fixture re-run 69/69), PlayMode **119/119**, dev server 7/7.
+  - **No version change:** every defect was introduced on this branch.
+  - **Records:** spec §14 rules and a §16 Minor row; plan unaffected; graph refreshed.
+  - **Owner to do:** restart the running dev server (PID 24539) to pick up the #20/#21 fixes.
+- 2026-11-06 · `/webkit-code-review T00005` · **v2 — APPROVED WITH COMMENTS (READY TO MERGE): 0 CRITICAL, 0 HIGH, 4 MEDIUM, 8 LOW.**
+  - **Scope:** base `c8182c3` → working tree, 84 code files, reviewed risk-first. I reviewed the network layer and screens myself; two parallel read-only reviewers covered the visual scripts and the parsers / SEED port / dev tool. Every finding they returned was re-checked at its line, and two were dropped: the side-panel plate cloning is T00017 D-12, and the glass-blur context loss is unconfirmed.
+  - **MEDIUM:** #11 popup CANCEL/reopen during a request; #12 request lock misses the page bar; #13 mote origin; #14 transition failure path.
+  - **v1's fixes:** #1–#10 all hold.
+  - **INFO:** four pre-existing issues (realm label from `servers[0]`; failed list → "No characters"; always-"Online" badge; `Refresh` no-op), a spec clarification on the inert Remember Me toggle, and stray files not to commit (`mono_crash.0.0.json`, `InitTestScene*.unity`).
+  - **Not reviewed in depth:** the Editor asset pipeline (T00004, under §14's exception).
+  - No code or spec changed.
+- 2026-11-06 · `/webkit-fix T00005 --verify` · **Finding #7 already resolved · verify.md → ✅ PASS (1 AC pending manual check) (after fix pass v5.2), READY FOR MERGE.**
+  - **Evidence:** §14 carries the owner's exception (`spec.md:695`), and the branch matches its list. The manifest adds exactly `ai.assistant`, `ai.inference` and `device-simulator.devices`. `MultiplayerCenterSettings.asset` belongs to `com.unity.multiplayer.center` 2.1.0, already on `main`.
+  - **#5 and #6 re-checked:** still no diff against `c8182c3`.
+  - **Changes:** no code, so no tests run and no version step (none was needed). Spec §14 +1 entry and a §16 Minor row. Plan unaffected: TASK-34 is still open, so the ticket is not closed; the spec is also still In Review.
+  - **Merge condition:** `/webkit-verify T00017` before the merge request, per the exception.
+- 2026-11-06 · `/webkit-specify T00005` ("to close #7") · **Minor, spec stays v1.3 In Review; plan rev 5 unaffected.**
+  - **§14 Review findings:** verify v1 #13's branch rule gains the owner's 2026-11-06 exception. Branch `T00005` carries T00017's redesign and dais, T00004's asset pipeline, T00001's `DataParityTests` and three Editor packages. The list is closed, each item stays graded by its own ticket, T00017 gets its own verify before the merge request, and verify v5 #5 and #6 still bind.
+  - **§14 Config:** "no new package" now applies to T00005's own code, and the line lists `com.unity.ai.assistant` (runs the owner's Unity MCP relay), `com.unity.ai.inference` and `com.unity.device-simulator.devices`.
+  - **Checked in `packages-lock.json`:** `ai.inference` is a top-level package that nothing depends on, the assistant included, and it is what strips `SENTIS_ANALYTICS_ENABLED` on each launch. Recorded as carried per the owner's decision; not changed here.
+  - **Why Minor, though verify routed it as Case 2:** no flow, data model, API contract or business requirement moves. §16 Minor row added.
+  - **Not done here:** closing #7 in `verify.md` and ticking it in §3 belong to `/webkit-fix` (next step).
+- 2026-11-06 · `/webkit-fix T00005 --verify` · **Findings #5 and #6 fixed, #7 not fixed (owner decision) · verify.md → ⚠ PASS WITH FIXES (after fix pass v5.1).** The owner answered the three questions first: the four real prefab changes were not theirs; restore the `tools/` files; keep the other tickets' work on T00005.
+  - **#5:** eight T00003 prefabs restored to `c8182c3` with `git restore --worktree`, nothing staged. New regression test `HudDesignTests.PortraitFrame_KeepsItsRoundFrameSprite` failed before (sprite null) and passes now. The diff against the base stayed empty through two Unity runs.
+  - **#6:** `tools/asset-extractor/AssetExtractor.csproj` and `tools/data-extractor/Program.cs` restored. The `shaiya123` literal is gone from `tools/`. `tools/unity-mcp-server.sh` is left untracked, because the owner's MCP setup runs it.
+  - **Suites:** EditMode **403/403**, PlayMode **115/115**.
+  - **Additional issue discovered, requires separate review:** `tests/DataBridge.Tests/DataParityTests.cs` (commit `f761ae6`) carries the same `Password=shaiya123` fallback. #6 does not cite it and #7 kept that file, so it was not touched.
+  - **No version change:** both defects were introduced on this branch and never shipped, so it stays 0.7.0.
+  - **Records:** spec §14 +2 rules and a §16 Minor row. Plan: no task ticked. Graph refreshed.
+- 2026-11-06 · `/webkit-verify T00005` (full, spec v1.3) · **v5 — ⚠ PASS WITH FIXES, FIX REQUIRED BEFORE MERGE.**
+  - **Behaviour complete:** all 11 FRs, 5 flows, 10 ECs and every §13 client rule are cited at `file:line`. 44/45 AC are met by tests reproduced in this run: EditMode **402/402**, PlayMode **115/115**. AC-10 stays UNVERIFIED (MT-04).
+  - **Earlier findings:** v2 #1, #2 and v3 #4 hold; **v2 #3 does not**.
+  - **Three REQUIRED FIX, all branch hygiene against §14's own rules:**
+    - **#5:** eight T00003 prefabs rewritten by a builder re-run in `84a4bdb`. Four carry real changes: 24 `TouchScaleFeedback` targets set, and `StatusHud` PortraitFrame lost its sprite.
+    - **#6:** two `tools/` projects edited in `f761ae6`, one with a hardcoded `shaiya123` fallback password.
+    - **#7:** T00017 and T00004 work, T00001's `DataParityTests` and two Unity AI packages on this branch. `ai.inference` flips `SENTIS_ANALYTICS_ENABLED` each launch.
+  - **Improvement #1 grew:** `Resources/UI` is 31.2 MB, with 113 PNGs (18.2 MB) referenced by nothing and loaded by no code. **New Improvement #9:** parameterise the dev server's SQL.
+  - **MT-08:** the server half was probed 6/6. The Editor half needs a real account, and none was read from the database.
+  - **Ticket updates:** no spec change (no Case 1; #7 may become Case 2 if the owner keeps the work combined). No plan task ticked: TASK-34 still needs the Editor login. Plan rev 5 In Progress.
+- 2026-11-06 · `/webkit-implement T00005` (owner confirmed spec v1.3 for building; Status stays In Review on disk) · **TASK-29 to TASK-33 and TASK-35 done, 32/35; TASK-34 open.**
+  - **Reused:** TASK-29, 30, 32 and 33 were already on the branch (`c6030db`, `40c9fd3`, `49e651c`). They were confirmed against their Done when, and nothing was rebuilt.
+  - **New tests:**
+    - `CharacterEditTests.Edit_WithNoConnectionOrNoAnswer_ReturnsUnreachable` (AC-45, network half), supported by a new `FakeShaiyaServer.AnswerEdits` switch.
+    - `CharacterEditTests.ARefusedEdit_LeavesTheCharacterUnchanged_AndThePopupOpen` (AC-44 and AC-45, UI half). It covers NameTaken, Invalid, NotAllowed and the no-answer case through the real screen prefab and `TextEntryPopup`.
+    - **Plan drift:** the plan put the refused-edit test in EditMode `RosterAndHeaderActionTests`. It is in PlayMode, because the refusal has to come back from a live `GameClient`, which needs `MainThreadDispatcher`'s Update.
+  - **Suites:** EditMode **402/402**, PlayMode **115/115** (113 → 115). No application code changed.
+  - **TASK-34 left unticked:** a read-only probe of the running dev server passed 6/6 (malformed account rejected, bogus token refused, empty roster without a session, all three edits answered NotAllowed). MT-08's Editor half was not run: a real login showing the database roster, with no `EmbeddedDemoServer`.
+  - **Version:** 0.6.0 → **0.7.0**, versionCode 6 → 7 (MINOR, auto). CHANGELOG `[Unreleased]` → `[0.7.0] - 2026-11-06`, with three T00005 lines, and the stale "only Name and Level on the wire" line corrected.
+  - **Side effect, not reverted:** Unity's launch removed `SENTIS_ANALYTICS_ENABLED` from the Standalone defines in `ProjectSettings.asset` (the known recurring flip).
+  - Graph refreshed · plan rev 5 In Progress
+- 2026-11-06 · `/webkit-specify T00005` ("update the specs based on the new changes") · **Spec v1.2 → v1.3 (Major), Status Done → In Review; plan rev 4 → 5, Done → In Progress; ticket reopened.** Read the work since the last specify run (2026-11-04): commits `c6030db`, `40c9fd3`, `49e651c`, `997e30f`, `0035090` and the uncommitted 2026-11-06 sessions.
+  - **Specified here, because the packet layer is T00005's:**
+    - FR-10: the roster entry's Family, Job, Map, OnlineSeconds, Kills, weapon and Sex, with sentinels for "not sent".
+    - FR-11 and Flow 5: rename, title and name colour through `GameClient`, with client validation and a message per answer.
+    - D-17: provisional under D-09, opcodes 775–780.
+    - D-18: `tools/DevServer/`, exempted from §14 Do not change.
+    - A-08: no server column for online time, title or colour.
+    - D-19: the owner's touch-target exceptions.
+    - AC-38 to AC-45, EC-08 to EC-10 and MT-08.
+  - **§14 gains two rules from the 2026-11-06 fixes:** canvas depth, and slim dais bodies so the server list does not wait on 1,166 clips.
+  - **Corrections:**
+    - Flow 4's entry point, FR-09, AC-37 and §13 now name `DEVELOPMENT_BUILD || UNITY_EDITOR`; the D-14 fix of 2026-11-01 had missed them.
+    - D-06 and D-13: six `.bak` files, restored in Docker `shaiya-mssql`. This closes the 2026-11-01 reconnaissance handoff.
+    - §8 drops the removed `CharacterInformation.prefab`.
+    - `refactor.md` §5 difference #1 is moot (Back deleted).
+  - **Plan:** TASK-29 to TASK-35 appended, unticked. Their code is mostly on the branch, but no implement or verify run has confirmed it. Two tests are marked *(new)*: the no-answer edit and the refused edit. No ticked task edited.
+  - **Not specified here:** the roster's 10 slots with 5 a page, the dais bodies and weapons, the left-hand bow, and no selection on arrival belong to T00017. T00007 A-04 and the T00004 D-13 wording also need their own specify runs.
+  - **For code review:** `dev_server.py` builds SQL by interpolation behind an allow-list. Whether that meets `security-baseline.md` is a code-review call, not made here.
+  - No application file touched · spec v1.3 In Review, plan rev 5 In Progress (26/35 ticked, 2 retired)
+- 2026-11-06 · direct session, continued (owner: "make it 10 slots, add pagination for the next 5") · **Character Select roster: 10 slots, 5 a page, with a page bar; EditMode 401/401, PlayMode 113/113.** `CharacterSelectionView` gains `slotsPerPage` (5) and `PageCount`; `maxSlots` 5 → 10 in `CharacterSelectionUI.prefab`; `ShowSlots` now caps at one page. `CharacterSelectScreen.ShowRosterPage` binds slots `page×5…` in list order (the roster packet has no slot index), keeps the selected character across pages, drops the old page's cards from `Rows`, and clamps to the two pages. `CharacterSidePanelView.ShowPage` drives the new authored **PageBar** in `CharacterSidePanel.prefab` (under the fifth slot, one 14-unit row gap, 50 tall; panel 732 → 796, still unscaled at 1080): `PrevPage` / `NextPage` 150×44 on the unused ornate plates (`TA_2D_Btn_Red_Default` normal, `Blue_Hover`, `Bronze_Pressed`, `Slate_Disabled`) with TMP labels, and a "1 / 2" `PageLabel`. `TA_2D_Btn_prev.png` was not used: despite its name it is a "Cancel" sheet. Owner chose design size over 48 dp → `PrevPage`, `NextPage` added to `OwnerTouchExceptions.CharacterSelect`. Prefab diffs checked: only the 25 new objects, the panel height and the four wired fields. Tests: new `TheRoster_PagesTenSlots_FiveAtATime` (PlayMode), `ThePageBar_SitsUnderTheSlots_AtTheColumnWidth`, `ShowPage_…`; updated the five-slot assertions in `ScreenPrefabTests` and `CharacterSelectionLayoutTests`, and `OnANotchedPhone_…` now measures the page bar as the last row. **Follow-up (owner: "the pagination buttons don't display"):** `CharacterSelectionUI.prefab` places the nested side column at local z 32118.15 and every visible row cancels it (TopPills/TopHeader −32118, each EmptySlot −32118.15); the new PageBar sat at local z 0, so 34,815 units deep on the Screen Space Overlay canvas — not drawn, yet still clickable. Then, on the owner's go-ahead, the stray offset was zeroed throughout: the side column's z override in `CharacterSelectionUI.prefab` (32118.152 → 0) and the five rows that cancelled it in `CharacterSidePanel.prefab` (TopPills, TopHeader, EmptySlot, CharacterSlots, PageBar → 0); final depths unchanged (≈ 0), diffs contain only those z values. Guard: `ScreenPrefabTests.EveryGraphic_IsDrawnAtTheCanvasDepth` (every graphic of the screen within 1 unit of z 0). EditMode **402/402**, PlayMode **113/113**
+- 2026-11-06 · direct fix session, continued (owner: fix the remaining failure) · **`ValidateBudget_BuiltPlayableRacePrefabs_AllMeetMobileBudget` fixed; EditMode 399/399, PlayMode 112/112.** HumanMageFemale (`huwm`) declares a 65-bone rig in all six parts but its body is weighted to only 43 bones; the builder listed every declared bone on the `SkinnedMeshRenderer`. Owner chose to skin only weighted bones rather than raise the 64 budget: new `CharacterPrefabBuilder.SkinOnlyWeightedBones` lists only bones a vertex weights, in rig order, and remaps the mesh's bone indices one-to-one (bind poses follow); every declared bone stays in the hierarchy, so clips and weapon mounts are unchanged. Skinned bones per body now 31–49 (was up to 65). `CharacterRigAndClipTests.…IsSkinnedToTheSourceRigNotTheEightBoneFallback` now checks one transform per declared bone in the hierarchy (not `smr.bones.Length`), plus skinned ⊆ rig and one bind pose per skinned bone; 2 new `SkinnedBonesTests`. **Spec follow-up for `/webkit-specify T00004`:** D-13 / verify v1 #1 say source bone indices "reach the mesh unchanged"; they are now remapped one-to-one onto the skinned list (never folded) — the wording needs that clarification
+- 2026-11-06 · direct fix session (no `/webkit-*` skill; owner said fix these in T00005, no new ticket) · **Three issues fixed on branch `T00005`, uncommitted.** **(1) Archer bow in the wrong hand:** `CharacterDaisPreview.Arm` sent every weapon except a dual's second copy to the right mount, so a bow (item type 13) sat in the sword hand with its lower limb through the forearm; bows now go to the left mount only (`IsLeftHanded`), crossbows (14) stay right; `WeaponMount` docs and the `dev_characters.sql` note updated; new `Show_ABow_IsHeldInTheLeftHandOnly_…` test. Not checked visually in the Editor. **(2) Server list slow after login:** the blocking `LoadScene("CharacterSelect")` loaded all 1,166 clips of the 16 dais bodies' full controllers (measured 5.6 s of a 7.3 s cold load). The pipeline now also writes `<Body>_Dais.controller` (select + stance only) and `<Body>_Dais.prefab` (a file copy of the body prefab, so local IDs and scene overrides survive), and the new menu **Shaiya > Use Dais Bodies In Character Select** (`DaisBodyWiring`) switched the 16 scene instances to them and removed two dead `m_Layer` overrides on the Human that still pulled in `Human.prefab`. A scene-level controller override alone was tried first and did not help in the Editor (source prefabs still load). Cold Editor load **7,731 → 1,141–1,515 ms**; scene diff = GUID swaps only, plus the two dead overrides. Guarded by `ScreenPrefabTests.TheDais_BodiesInstanceTheirSlimDaisPrefabs` and 5 `DaisControllerTests`. **(3) Slow test runner:** four Art fixtures each ran the full character pipeline (1,171 of 1,197 s); new `ArtPipelineBuild` SetUpFixture builds once per run and tags them `[Category("ArtPipeline")]` (quick loop: `-testCategory "!ArtPipeline"`). EditMode **1,197 → 186–196 s**. Suites: EditMode **396/397** (the one failure, `HumanMageFemale` 65 bones vs 64, predates this work), PlayMode **112/112**, with `InputAllocationTests.AC17` failing once in a later full run and passing 4/4 twice in isolation (load-sensitive). Not done: `ReconnectTests` real 23 s backoff; the `SENTIS_ANALYTICS_ENABLED` define flip that recompiles on every launch; dais crossbow/javelin hand unverified against the real game. No version bump (unreleased branch work)
 - 2026-11-04 · `/webkit-fix T00019 --investigation`, applied on this branch at the owner's request (no new branch) · **Server selection restored.**
   - **Cause:** an interactive Editor save at 13:39 had removed five parts of the `CharacterSelectionUI` instance in `CharacterSelect.unity` (`StatusPanel`, `RosterSlots`, `CharacterPreview`, `BackBtn`, `CharacterInformation`). `ShowServers` threw at `CharacterSelectScreen.cs:113` before listing any server.
   - **Fix:** the removals were reverted; the scene's other overrides were kept.
