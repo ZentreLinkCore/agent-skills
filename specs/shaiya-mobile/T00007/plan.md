@@ -11,7 +11,7 @@
 | Based on Spec Version | 1.2 |
 | Plan Revision | 3 |
 | Created Date | 2026-11-01 |
-| Plan Status | In Progress — 15/20 tasks complete. Rev 2 (spec v1.1) added TASK-17 – TASK-19; rev 3 (spec v1.2) adds TASK-20. All four wait on §9 step 0 (T00005's refactor, T00017 and T00018 merged into `main`, then `main` merged into `T00007`); TASK-15 runs after them. Spec §15 holds Q-01…Q-05 (non-blocking per D-02) |
+| Plan Status | In Progress — 19/20 tasks complete. TASK-17 – TASK-20 landed on the merged base (§9 step 0 done: T00005, T00017 and T00018 are all in `main`). Only TASK-15's full-suite run and manual Editor gate remain |
 
 ---
 
@@ -228,7 +228,7 @@
   - **Depends on:** TASK-05, TASK-12
   - **Done when:** The modal gates on exact match and a confirmed delete removes the character from the refreshed list
 
-- [ ] **TASK-17 — Port the creation screen to authored prefabs** (rev 2)
+- [x] **TASK-17 — Port the creation screen to authored prefabs** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Create); `Assets/Prefabs/UI/CharacterCreate/CharacterOptionButton.prefab` (Create); `Assets/Scenes/CharacterCreate.unity` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
     - **Script.** Replace the `ScreenUi` / `EnsureCanvas` / `ClearRows` construction with `[SerializeField]` references: the faction, race and class row containers, `CharacterOptionButton` prefab, name `TMP_InputField`, Create, Back and status label. Only option buttons are instantiated, into their rows (spec D-12). TASK-09 / TASK-10's option state machine, name gating, result mapping and `_busy` guard are kept as built.
@@ -241,7 +241,7 @@
   - **Depends on:** §9 step 0
   - **Done when:** both test files green; `grep -rn "ScreenUi" Assets/` finds nothing
 
-- [ ] **TASK-18 — Delete confirmation as a Popup variant** (rev 2)
+- [x] **TASK-18 — Delete confirmation as a Popup variant** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/DeleteCharacterPopup.cs` (Create); `Assets/Prefabs/UI/CharacterSelect/DeleteCharacterPopup.prefab` (Create); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Tests/PlayMode/UI/DeleteCharacterPopupTests.cs` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
     - **Component.** `DeleteCharacterPopup : MonoBehaviour` on a variant of `Popup.prefab`, as `ServerConfigPopup` is, with `[SerializeField]` `PopupController popup`, `TMP_InputField confirmField`, `TMP_Text message`.
@@ -256,7 +256,7 @@
   - **Depends on:** §9 step 0
   - **Done when:** both test files green
 
-- [ ] **TASK-19 — Wire the action row's Create and Delete** (rev 2)
+- [x] **TASK-19 — Wire the action row's Create and Delete** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify)
   - **Change:**
     - **Field.** + `[SerializeField] DeleteCharacterPopup? deletePopup`, wired in `CharacterSelectionUI.prefab`.
@@ -271,7 +271,7 @@
   - **Depends on:** TASK-18; T00017 merged (spec A-07)
   - **Done when:** both PlayMode files green; `grep -rn "Character_Create" Assets/Scripts` finds nothing
 
-- [ ] **TASK-20 — Creation starts at race from the account's faction** (rev 3)
+- [x] **TASK-20 — Creation starts at race from the account's faction** (rev 3)
   - **Files:** `Assets/Resources/Game/character-options.json` (Modify); `Assets/Tests/EditMode/Data/CharacterOptionsTableTests.cs` (Modify); `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/Network/CharacterCreatePacketTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify)
   - **Change:**
     - **Data.** Faction ids `1` / `2` become `0` (Light) / `1` (Fury) (spec §8 Data, D-13).

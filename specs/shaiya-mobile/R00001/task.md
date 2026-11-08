@@ -9,7 +9,7 @@
 | Branch | `R00001` |
 | Spec | [spec.md](./spec.md) — version 1.2, status Done |
 | Plan | [plan.md](./plan.md) — revision 4, status Done |
-| Last Updated | 2026-10-31 by `/webkit-verify` |
+| Last Updated | 2026-11-08 by `/webkit-investigate` — investigation v5: **root cause confirmed** and isolated to `AllocatingGCMemoryConstraint.cs:76`; fix plan ready |
 
 ---
 
@@ -19,14 +19,18 @@
 | --- | --- | --- | --- |
 | Specify | spec.md · plan.md | 2026-10-31 | Spec v1.2 Approved (Major: joystick cancels Auto, Q-02) · plan rev 4, 20 tasks |
 | Implement | plan.md | 2026-10-31 | 20/20 tasks · TASK-19/20 (spec 1.2 cancel-on-move) · EditMode 112/112, PlayMode 58/58 · v0.4.0 (build 4), unchanged |
-| Verify | verify.md | 2026-10-31 | v4 — ✅ PASS · READY FOR MERGE · 21/21 AC · EditMode 112/112, PlayMode 58/58 on `4c5c2c2` |
+| Verify | verify.md | 2026-11-08 | **v5 — ✅ PASS (1 AC pending manual check)** · 20/21 AC MET, **AC-17 UNVERIFIED** (its fixture is the open investigation's subject) · 0 BLOCKER, 0 REQUIRED FIX, 2 improvements · EditMode 444/444, PlayMode 154/157 (3 skipped, T00018 demo-server) on `2301c6c` · Case 1 applied to spec §15 A-03 |
+| ~~Verify (v4)~~ | verify.md | 2026-10-31 | superseded by v5 — 21/21 AC on `4c5c2c2`; its AC-17 MET rested on `InputAllocationTests`, since shown nondeterministic |
 | Code review | code-review.md | 2026-10-31 | v1.1 — APPROVED (after fix pass v1.1) · READY TO MERGE |
 | Design review | design-review.md | 2026-10-31 | v1.1 — APPROVED (after fix pass v1.1) · READY TO MERGE |
+| Investigate | [investigation.md](./investigation.md) | 2026-11-08 | **v5 — ✅ ROOT CAUSE CONFIRMED (High), open.** `AllocatingGCMemoryConstraint` calls `CollectFromAllThreads()` **before** reading `sampleBlockCount` (`AllocatingGCMemoryConstraint.cs:74-80`), so the thread filter it set for the window is undone before it is used and **another thread's allocations are reported as the delegate's**. Isolated by controlled probe: removing that one call took contamination from 133/3000 windows to **0/3000**, while detection of real main-thread allocation stayed **3000/3000**. Model matches the field data (predicted 87.0% of failures in `CodeReview06`, observed 83.3%). Fix plan in §7; AC-17 / NFR-02 / SC-03 stay unverified until it lands |
+| ~~Investigate (v4)~~ | investigation.md | 2026-11-08 | superseded by v5 — proposed two mechanisms; its own probe refuted the "previous frame" one, and never tested the thread-filter one that v5 confirms |
+| ~~Investigate (v3)~~ | investigation.md | 2026-11-08 | superseded by v4 — `InputAllocationTests` fails about one run in three at a random control and frame (6 seen on 2026-11-08; 3 filtered runs of one unchanged tree gave pass, pass, fail). The fixture builds an interpolated message and reads `Object.name` inside every measured window — ~12,000 allocations per run — while the constraint counts allocation blocks from **all threads**. Raised by `/webkit-verify T00018` v3 |
 | Fix | investigation.md | 2026-10-31 | `--investigation` (v2): target level label 4.43 → 5.01:1 · EditMode 109/109, PlayMode 57/57 · earlier: `--design-review` #1–#7, `--investigation` v1, `--code-review` #1–#7, `--verify` #1, #4–#8 |
 
-**Done:** 20/20 tasks · 0 required findings open
+**Done:** 20/20 tasks · 0 required findings open · **branch merged** (PR #6 `cbaf953`; `R00001` = `origin/main` = `2301c6c`) · **1 open investigation** (v4, test infrastructure) · **1 AC unverified** (AC-17)
 
-**Next step:** `/webkit-summarize R00001`
+**Next step:** `/webkit-fix R00001 --investigation` — apply the §7 fix plan: a shared `GcAllocMeasure.BlocksOnThisThread` helper in `Assets/Tests/Shared/` that reads the count **while the thread filter is still applied**, swapped into the three fixtures that use the constraint (`InputAllocationTests`, `HudAllocationTests`, `FactionSelectionLayoutTests`). `Tests.Shared` is already referenced by both test assemblies, so no asmdef change. The restore must stay **out** of the per-measurement path — probe cell G showed restoring per window still leaks 1.7%. Confirmation is **ten consecutive green** `InputAllocationTests` runs (p ≈ 1.7% before the fix), at least one with the Editor open. Then re-run `/webkit-verify R00001` to grade AC-17 on evidence again. The plan also carries verify v5's two improvements (qualify cross-ticket AC ids; commit the uncommitted v3 fixture change) and a re-test of the `SafeAreaAdapter` `[ExecuteAlways]` conclusion, whose six supporting data points came from this measurement.
 
 ---
 
@@ -66,7 +70,10 @@
 
 ## 3. Findings
 
-From [verify.md](./verify.md) v1 (all closed). verify v3: no BLOCKER, no REQUIRED FIX, no improvements open.
+From [verify.md](./verify.md) v1 (all closed). **verify v5 (2026-11-08): no BLOCKER, no REQUIRED FIX open.** Two optional improvements, neither touching shipped behaviour:
+
+- [ ] **Improvement #1** — test messages cite bare cross-ticket AC ids (`InputAllocationTests.cs:18, 98, 147` says T00002's `AC-15`; `HudAllocationTests.cs:77` says T00003's `AC-18`), which already sent investigation v4 to the wrong criterion — qualify them with the ticket
+- [ ] **Improvement #2** — the investigation fix-pass 1 change to `Assets/Tests/PlayMode/Input/InputAllocationTests.cs` is uncommitted on a merged ticket; commit it on its own branch before it is lost
 
 - [x] **Finding #1** (BLOCKER) — Utility buttons publish the wrong action ("Target" → `Rest`, "Rest" → `TargetSwitch`): `ScaffoldBuilder.cs:306` vs `SideUtilityBar.cs:55` — fixed 2026-10-31
 - [x] **Finding #2** (REQUIRED FIX) — 9 skill slots and 8 potion slots, not 8 and 4 (AC-08 fails); settle via Case 2 amendment or revert — resolved by spec 1.1, verify v2 2026-10-31
@@ -104,13 +111,19 @@ From [design-review.md](./design-review.md) v1:
 - ~~**Q-01**~~ — Resolved 2026-10-31: 4 inner + 5 outer (spec 1.1, A-01).
 - ~~**Q-02**~~ — Resolved 2026-10-31: moving the joystick cancels Auto-Attack (spec 1.2 FR-04, AC-10).
 - **Closed 2026-10-31** by verify v4: spec and plan `Done`. Before release (not blocking): MT-01–MT-03 incl. right-thumb reach, and a Device Simulator check of the top HUD at 1080 × 1920 / 1920 × 1080.
-- **Pending manual checks (verify v1 §6):** AC-17 Profiler GC check while tapping every new control; MT-01–MT-03 after the fixes.
+- **Pending manual checks (verify v5 §6):** **AC-17 Profiler GC check** while tapping every new control over ≥ 300 frames — this is now the criterion's only trustworthy evidence, since its automated fixture is the open investigation's subject; MT-01–MT-03; Device Simulator at 1080 × 1920 and 1920 × 1080.
 - **Commands for the User:** none outstanding (`Shaiya/Build Scaffold Assets` now also runs Card UI + Restyle HUD; already run). Spec is still `Draft`: approve or confirm A-01/A-02.
 
 ---
 
 ## 5. Skill Log
 
+- 2026-11-08 · `/webkit-investigate R00001` · **v5 — ✅ ROOT CAUSE CONFIRMED (High).** Read Unity's constraint source rather than its docs: `ApplyTo` filters the shared `GC.Alloc` recorder to the current thread for the window, then calls `CollectFromAllThreads()` in its `finally` **before** reading `sampleBlockCount`, so the scoping is undone before use. Proven by two throwaway PlayMode probes (3,000 windows per cell, both deleted after): **A** constraint/idle bg = 0, **B** constraint/loaded bg = 121, **C** hand-rolled copy keeping the call = 133, **D** same copy without it = **0** — one line, 133 → 0. **B** guarded the fix against detecting nothing: **E/F** allocating delegate = 3000/3000 detected idle and loaded; **G** quiet delegate with the restore left inside the loop = 51/3000, which is why the restore moves to teardown. Arithmetic matches the field data: p ≈ 5.9e-5 per window over 6,900 windows/run predicts 87.0% of failures in `CodeReview06`; 83.3% were observed — closing v4's "unexplained" asymmetry. v3's fixture garbage is reclassified as a real main-thread amplifier, not the cause. No spec error. No application code, data or package touched. · fix plan in §7
+- 2026-11-08 · `/webkit-verify R00001` · **v5 — ✅ PASS (1 AC pending manual check)**, full re-grade against spec 1.2 on the merged tip `2301c6c`. R00001's production files are byte-identical to the merge commit; only `CardPalette.cs` (+57, later tickets, R00001's tokens intact), `HudDesignTests.cs` (+13 guard) and `HudAllocationTests.cs` (T00003's AC-18) moved since. 20/21 AC MET with fresh file:line or test evidence; **AC-17 downgraded MET → UNVERIFIED** because its only evidence is the nondeterministic `InputAllocationTests` (passed this run, but the cause of the ~1-in-3 failures is unexplained). 0 BLOCKER, 0 REQUIRED FIX; Improvement #1 cross-ticket AC-id collisions in test messages, #2 uncommitted fixture change. **Corrected the investigation's scope:** its claim that R00001's AC-15 is unverifiable is an ID collision — that `AC-15` is T00002's allocation criterion and predates R00001; R00001's AC-15 is touch size and passes. **Case 1 applied:** §15 A-03's outer step 25° → 28°, contradicting §8 and `CombatActionWheel.cs:117`; §16 row added, version still 1.2, plan untouched (Done, and the stale copy sits in a ticked task). EditMode 444/444, PlayMode 154/157 (3 skipped, T00018 demo-server) · no code changed
+- 2026-11-08 · `/webkit-fix R00001 --investigation` (v4 plan) · **PARTIALLY COMPLETED — and the plan's own Step 1 refuted the plan.** The probe showed, 5/5 rounds, that an allocating delegate **is** caught in its own frame, that a previous frame's allocation does **not** leak forward, and that three measurements inside one frame are independent (`True`, `False`, `False`). So `sampleBlockCount` is a **window** here, not "the previous frame", and `CodeReview06`'s ~20 measurements per frame are sound. Steps 2–4 dropped as unjustified — about two hours of wrong work avoided. Steps 5 and 6 applied (probe deleted; two further constraint uses found). Step 7 deferred. §9 records what still stands for v5: the `CollectFromAllThreads()` cross-thread question, untested by this probe. No production code changed.
+- 2026-11-08 · `/webkit-fix R00001 --investigation` (v3 plan) · **PARTIALLY COMPLETED.** Applied: lazy failure message, constraint resolved once, control names hoisted — about 12,000 fewer fixture allocations per run. Added `TheZeroAllocationCheck_StillFails_WhenSomethingReallyAllocates`, which proved the explicit `Resolve()` kept the negation; without it all four tests would have passed **only while allocating**. Fixture **5/5**. Two compile errors of my own were fixed first (`using System;` made `Object` ambiguous; `Constraint.Resolve()` is an explicit interface implementation). Not committed.
+- 2026-11-08 · `/webkit-investigate` · **v4 — supersedes v3's root cause.** Reading `AllocatingGCMemoryConstraint.cs` and the `Recorder` docs showed the measurement is not scoped to the delegate: `sampleBlockCount` is documented as the **previous frame**, and `CollectFromAllThreads()` runs before the read. v3 had blamed the fixture's own garbage, which is real but only an amplifier. New plan: one measurement per frame, attribution recovered on failure. No code changed.
+- 2026-11-08 · `/webkit-investigate R00001 the flaky InputAllocationTests` · **v3 — ⚠ PROBABLE ROOT CAUSE.** Raised against T00018 but re-routed here, because R00001 owns AC-15 / AC-17 and the fixture. H1 (a T00018 regression) and H2 (stale shadow-DB locks) ruled out by evidence; H5 — the fixture allocating inside its own measurement, counted through an all-thread recorder — supported by source, by Unity's documented constraint behaviour, and by the failure distribution (5 of 6 in the one test with ~20× more measurement windows). Fix plan in §7; confirmation is 10 consecutive green runs. No code changed.
 - 2026-10-31 · `/webkit-summarize R00001` · summary.md v2 (spec 1.2 Done, 20/20 tasks, 12 decisions, 4 open items; notes commit `52a0c71` also added URP light data to the scene) · spec Done
 - 2026-10-31 · `/webkit-verify R00001` · verify.md v4 against spec 1.2 on `4c5c2c2`: 21/21 AC (AC-10 reversed and AC-21 new, both met), no findings, EditMode 112/112 and PlayMode 58/58 (run after the editor was closed); ticket closed: spec and plan Done · ✅ PASS
 - 2026-10-31 · `/webkit-implement R00001` · TASK-19 (`MobileInputManager.SetMoveInput` cancels Auto on a non-zero move, event once) and TASK-20 (wheel repaints AUTO on `AutoAttackToggled`); old A-02 test replaced by AC-10 / AC-21 / EC-09 tests (2 EditMode + 1 PlayMode failed before, pass after); EditMode 112/112, PlayMode 58/58; plan Done 20/20; version 0.4.0 kept (same unreleased MINOR), CHANGELOG Auto line updated · next: verify
