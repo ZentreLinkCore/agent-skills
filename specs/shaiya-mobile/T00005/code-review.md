@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | Ticket | T00005 (shaiya-mobile) |
-| Branch | `T00005` (base `origin/main`, 50 files changed — 5 modified, 45 added; all uncommitted, 0 commits) |
+| Branch | `T00005` (base `c8182c3` on `origin/main` → the working tree: 12 commits `84a4bdb`…`997e30f` plus the uncommitted 2026-11-06 work; 327 files changed excluding `.meta`, of which 84 are code, config or tests) |
 | Reviewer Role | Senior Developer Review |
-| Review Date | 2026-11-01 |
-| Review Run | v1.1 — fix pass 2026-11-01 by /webkit-fix: Findings #1–#10 fixed; not re-reviewed. Originally v1 — initial. Reviews the branch after `/webkit-verify` v1 and its fix passes v1.1/v1.2, so the code under review includes the eleven fixes that run applied. |
+| Review Date | 2026-11-06 |
+| Review Run | v2.2 — fix pass 2026-11-06 by /webkit-fix: Finding #16 already resolved by the §14 exception; not re-reviewed. (v2.1: #11–#15 and #17–#22 fixed.) Originally v2 — full re-review of everything since v1. That covers the editor-first screens (D-16), the T00017 redesign and dais, the T00004 pipeline changes carried under spec §14's exception, FR-10/FR-11, the dev server and the 2026-11-06 sessions. The working tree is reviewed rather than `origin/T00005` alone, because it already reverts what fix pass v5.1 restored. Past ~40 files, the review went risk-first: see INFO "Not reviewed" |
 
 ---
 
@@ -16,20 +16,58 @@
 
 ### Overall Code Quality
 
-APPROVED (after fix pass v1.1)
+APPROVED (after fix pass v2.2)
 
 ### Summary
 
-Fix pass v1.1 (2026-11-01): Findings #1–#10 fixed by /webkit-fix and confirmed by their own scenarios. The layered design is sound and the transport core is genuinely well built — framing, bounds-checking, the AOT-safe serialiser and the data-driven opcode table are the strongest parts of this branch. Three defects should be fixed before merge, all in lifecycle and concurrency rather than in the protocol logic: an unhandled exception on the socket thread when the dispatcher is torn down (#1), a single-slot request/response field that a double-tap corrupts (#2), and JNI calls in the new Android Keystore bridge that will fail method resolution on device and silently downgrade the secure store (#3).
+Fix pass v2.2 (2026-11-06): Finding #16 was found already resolved by /webkit-fix. Spec §14 now names `CathedralAtmosphereEffect` as the one exception to its prefab-only rule, and the code stays within that exception's limits. No finding of any severity remains open.
+
+Fix pass v2.1 (2026-11-06): Findings #11–#15 and #17–#22 were fixed by /webkit-fix and confirmed by their own scenarios. Ten have tests that failed before and pass now; #17's guard test passes on today's equal values; #19 is a comment and needs no test. #16 stays open by the owner's decision, pending a `/webkit-specify` exception. Suites after: EditMode 410/410, PlayMode 119/119.
+
+Mergeable: no CRITICAL or HIGH finding. The network and protocol changes are sound, and the earlier review's fixes still hold.
+
+The most consequential problem is in the new edit popups (Finding #11). CANCEL stays live while a request is in flight, and reopening a popup resets its busy flag. A player who taps OK then CANCEL still gets the edit applied, and a late answer can close or overwrite the next popup they open.
+
+Three more MEDIUM findings:
+
+- **#12:** the screen's request lock does not cover the page bar.
+- **#13:** most of the cathedral dust is drawn off-screen.
+- **#14:** a failed scene load leaves an untouchable Login form.
 
 ---
 
 ## Changed Areas
 
-- **Frontend:** New `UI.Screens` assembly — `LoginScreen`, `CharacterSelectScreen`, `NetworkSessionManager` (composition root), `ScreenUi` (runtime UI builder); scenes `Login.unity`, `CharacterSelect.unity`; 18 extracted textures under `Assets/Resources/UI/Login/`.
-- **Backend:** New `Network` assembly — `AsyncSocketClient`, `PacketReader`/`PacketWriter`, `PacketSerializer`, `IPacketCipher`/`PassThroughCipher`, `OpcodeTable`, `LoginClient`, `GameClient`, `MainThreadDispatcher`, `SessionStore`, `PlatformSecureStorage`, `NetworkConfig`, `ReconnectPolicy`, and `State/` (`PlayerState`, `WorldState`, `ServerPlayerStateProvider`). New native shim `Assets/Plugins/iOS/ShaiyaKeychain.m`.
-- **Database:** None — the client reaches no database by design (`mobile-game.md` §2.C). Correctly absent.
-- **Other:** `Assets/Resources/Network/opcodes.json`; new `Tests.Shared` assembly plus 13 test files; `Tests.EditMode`/`Tests.PlayMode` asmdef references; `EditorBuildSettings.asset` (two new scenes); `ProjectSettings.asset` (0.5.0 → 0.6.0, versionCode 5 → 6); `CHANGELOG.md`.
+- **Frontend:**
+  - The Login and Character Select screens are rewritten as Editor-authored prefabs: `LoginScreen`, `CharacterSelectScreen`, `ServerConfigPopup`, `TextEntryPopup`, `NameColorPopup`, `ScreenTransition`, `PopupController`, `PlateButton`, `GlassBackdrop`.
+  - The roster column, the 10-slot roster with 5 slots a page, and the side panel: `CharacterSelectionView`, `CharacterSlotView`, `CharacterSidePanelView`, `KillRankTable`, `MapNameTable`, `RosterFields`, `CharacterProfile`.
+  - The dais: `CharacterDaisPreview`, `WeaponMount`, `WeaponModelTable`.
+  - `CathedralAtmosphereEffect` and `FitHeightToParent`, plus 15 new prefabs.
+- **Backend:**
+  - `PacketSerializer`: the roster entry's FR-10 fields; four new packet types.
+  - `GameClient`: `RenameCharacterAsync`, `SetTitleAsync`, `SetNameColorAsync`.
+  - `OpcodeTable`, and `opcodes.json` with provisional values 775–780.
+  - `NetworkSessionManager`'s Editor-only `EmbeddedDemoServer`.
+- **Database:** none in the client. `tools/DevServer/dev_server.py` reads the local `shaiya-mssql` database read-only, and `dev_characters.sql` holds hand-run queries against it.
+- **Other:**
+  - The Editor asset pipeline: `CharacterPrefabBuilder`, `ShaiyaRaceSourceLoader`, `CharacterAnimationImporter`, and the new `ShaiyaSeed`, `WeaponArtBuilder` and `DaisBodyWiring`.
+  - The format readers: `Shaiya3doReader` (new), `ShaiyaAniReader`, `TextureConverter`.
+  - 30 test files.
+  - `Packages/manifest.json` with three Editor packages, `ProjectSettings` (0.7.0), `CHANGELOG.md`, `.vscode/`.
+
+**Earlier findings re-checked against the changed code:**
+
+| Finding | Re-check | Result |
+| --- | --- | --- |
+| v1 #1 | `MainThreadDispatcher.cs` | Unchanged since the base; holds |
+| v1 #2 | `SendAndWait` still refuses a second exchange (`GameClient.cs:203`) | Holds, but see the new #12 for the screen-side lock |
+| v1 #3 | `PlatformSecureStorage.cs` | Unchanged; holds |
+| v1 #4 | A rejected token at server select still ends the session (`CharacterSelectScreen.cs:214-220`) | Holds |
+| v1 #5 | Both screens return early outside Play mode (`LoginScreen.cs:59,65`; `CharacterSelectScreen.cs:88`) | Holds |
+| v1 #6 | All new UI text is `TMP_Text` / `TMP_InputField` | Holds |
+| v1 #7 | `LoginClient.Validate` is unchanged; the new edit validators refuse non-ASCII (`CharacterSelectScreen.cs:526-545`) | Holds |
+| v1 #8 | `ScreenUi.cs` was deleted along with its sprite cache | Moot |
+| v1 #9, #10 | The `internal` seams remain (`LoginScreen.cs:208-222`); the Android prefs handle is unchanged | Holds |
 
 ---
 
@@ -41,117 +79,209 @@ None.
 
 ### HIGH
 
-#### Finding #1
-
-- **Finding:** Lifecycle — `MainThreadDispatcher.Post` throws on the socket thread once the dispatcher is destroyed
-- **File:** [`Assets/Scripts/Network/MainThreadDispatcher.cs`](shaiya-mobile/Assets/Scripts/Network/MainThreadDispatcher.cs#L35)
-- **Line:** 35–39, called from `AsyncSocketClient.cs:192`, `:211`, `:228`, `:262`
-- **Issue:** `Post` throws `InvalidOperationException` when `_instance` is null, and `OnDestroy` sets `_instance = null`. Three of its four call sites run on a socket thread: `HandleReceive` posts `_remoteClosedAction` (192) and `_drainAction` (211), and `Fail` posts its closure (262) whenever `IsMainThread` is false. `MainThreadDispatcher` and `NetworkSessionManager` are separate `DontDestroyOnLoad` objects, and Unity does not define the order in which it destroys them on quit or on exiting Play mode. If the dispatcher is destroyed before `NetworkSessionManager.OnDestroy` disposes the `GameClient`, the next inbound packet — or the socket error produced by the shutdown itself — calls `Post`, which throws out of `OnReceiveCompleted` into the IOCP callback with no handler above it.
-- **Why It Matters:** An unhandled exception on a socket callback thread is not caught by `MainThreadDispatcher.Update`'s `try/catch`, which only guards queued actions. On device this surfaces as an app-termination crash report on exit or backgrounding; in the Editor it appears as intermittent exceptions when stopping Play mode with a live connection — the EmbeddedDemoServer makes that the normal development path. The window is small but it is hit on every shutdown that races, and the symptom (a crash at quit) is the kind that gets written off as "Unity being Unity" rather than diagnosed.
-- **Recommended Fix:** Make `Post` total instead of throwing: change it to `public static bool Post(Action action)` returning `false` when `_instance == null`, and have `AsyncSocketClient` treat `false` as "the main thread is gone" — set `_closing = true` and return `false` from `HandleReceive` rather than continuing the receive loop. Keep the throwing behaviour, if it is wanted as a programming-error guard, in `EnsureInstance`, which is called from the main thread. Add an EditMode test that calls `Post` with no instance and asserts it returns `false` without throwing.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `MainThreadDispatcher.Post` returns `bool` and no longer throws when the instance is gone (`MainThreadDispatcher.cs:35-46`); `AsyncSocketClient.HandleReceive` treats `false` as "the main thread is gone", sets `_closing` and stops the receive loop (`AsyncSocketClient.cs:211-218`), and the budget re-post clears `_drainPosted` on failure (`:228`). Test: `Assets/Tests/PlayMode/Network/ClientRobustnessTests.cs` `Post_AfterTheDispatcherIsDestroyed_ReturnsFalseInsteadOfThrowing` (throws before, returns false now).
-
-#### Finding #2
-
-- **Finding:** Concurrency — `GameClient.SendAndWait` keeps one request slot, and no screen guards against a double tap
-- **File:** [`Assets/Scripts/Network/GameClient.cs`](shaiya-mobile/Assets/Scripts/Network/GameClient.cs#L165)
-- **Line:** 44–46 (`_waitTcs`, `_waitOpcode`, `_waitParse`), 165–180; callers `CharacterSelectScreen.cs:118`, `:177`, `:193`
-- **Issue:** `SendAndWait` stores the pending `TaskCompletionSource`, the awaited opcode and the parser in three single-value fields. A second call before the first completes overwrites all three. `CharacterSelectScreen` wires `EnterAsync` to every character button (193) and to the Game Start button (177), and `SelectServerAsync` to every server row (118), and never sets `interactable = false` while a request is in flight — unlike `LoginScreen`, which does guard with `LoginClient.InFlight`. Tapping two character rows in quick succession issues two `EnterCharacterAsync` calls: the second replaces `_waitTcs`, so the first can only finish by hitting the 10 s `Task.Delay` timeout and returning `false`. Meanwhile the second succeeds, `EnteredWorld` fires and the Bootstrap scene loads, destroying the screen. Ten seconds later the orphaned first call resumes at `EnterAsync`'s `else` branch and writes to `StatusText.text` on a destroyed component.
-- **Why It Matters:** Two failures from one ordinary double tap: a `MissingReferenceException` ten seconds into gameplay, and — on the server-select path, where `ConnectCoreAsync` calls `DropSocket()` — the second request tearing down the socket the first is still waiting on. Double tapping a list row on a touch screen is not an edge case, and the ten-second delay puts the exception far enough from the cause to be hard to attribute.
-- **Recommended Fix:** Two changes. In `GameClient.SendAndWait`, reject re-entry: `if (_waitTcs != null) return false;` before assigning the fields, and clear `_waitOpcode` alongside `_waitTcs` and `_waitParse` at line 178. In `CharacterSelectScreen`, disable the row and Game Start buttons for the duration of `SelectServerAsync` and `EnterAsync` (set `interactable = false` on entry, restore in a `finally`), mirroring `LoginScreen.Refresh`'s existing `InFlight` guard. Add a PlayMode test that calls `EnterCharacterAsync` twice without awaiting the first and asserts exactly one `EnterCharacterRequest` reaches `FakeShaiyaServer`.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `SendAndWait` refuses re-entry with `if (_waitTcs != null) return false;` and clears `_waitOpcode` alongside the other wait fields (`GameClient.cs:167-183`); `CharacterSelectScreen` gained a `_busy` flag and `SetRowsInteractable`, which lock the rows and Game Start for the duration of `SelectServerAsync` and `EnterAsync` and restore them in a `finally` (`CharacterSelectScreen.cs:121-191`). Test: `Assets/Tests/PlayMode/Network/ClientRobustnessTests.cs` `SecondEnterCharacter_WhileOneIsInFlight_IsRejected` fires both calls before either completes and asserts the second is refused rather than orphaned, plus `AfterARejectedOverlap_TheClientStillAcceptsRequests` proving the slot is released (both fail before).
-
-#### Finding #3
-
-- **Finding:** Android — JNI calls pass bare `null`, so Keystore method resolution fails and the secure store silently degrades
-- **File:** [`Assets/Scripts/Network/PlatformSecureStorage.cs`](shaiya-mobile/Assets/Scripts/Network/PlatformSecureStorage.cs#L64)
-- **Line:** 64 (`keyStore.Call("load", new object[] { null })`), 96 and 124 (`keyStore.Call<AndroidJavaObject>("getKey", KeyAlias, null)`)
-- **Issue:** Unity builds a JNI signature from the runtime types of the arguments. A `null` argument has no runtime type, and `AndroidJNIHelper.GetSignature` maps it to `Ljava/lang/Object;`. So `load` resolves as `load(Ljava/lang/Object;)V` against a class that declares `load(Ljava/io/InputStream;)V`, and `getKey` resolves as `getKey(Ljava/lang/String;Ljava/lang/Object;)Ljava/security/Key;` against `getKey(Ljava/lang/String;[C)Ljava/security/Key;`. Both raise `NoSuchMethodError`. Every call is inside a `try/catch` that sets `_prefs = null` or returns `false`, so the constructor completes, `IsAvailable` reports `false`, and `SessionStore` falls back to memory-only with a single warning line.
-- **Why It Matters:** This is the whole of FR-06 on Android. The failure is not visible in CI (the code is excluded from Editor builds by `#if UNITY_ANDROID && !UNITY_EDITOR`), not visible in the suites, and on device it looks exactly like "the device has no secure store" — the documented, legitimate fallback. The branch would ship believing the Keystore works while every cold start silently loses the session token. The safe degradation is what makes it dangerous: nothing ever reports that the bridge is broken rather than absent.
-- **Recommended Fix:** Resolve both methods explicitly instead of relying on signature inference. For `load`: `var mid = AndroidJNIHelper.GetMethodID(AndroidJNI.GetObjectClass(keyStore.GetRawObject()), "load", "(Ljava/io/InputStream;)V");` then `AndroidJNI.CallVoidMethod(keyStore.GetRawObject(), mid, new[] { new jvalue { l = System.IntPtr.Zero } });` and the same pattern for `getKey` with `"(Ljava/lang/String;[C)Ljava/security/Key;"`. Separately, distinguish "no bridge on this platform" from "the bridge failed": have `AndroidKeystoreSecureStorage` log at error level (not warning) when construction fails, so a broken bridge is not read as an absent one. This path cannot be verified in the Editor — MT-05 on a device is the only real check, and it should run before this is trusted.
-- **Resolution:** ✅ FIXED (traced) — 2026-11-01, /webkit-fix: added `MethodId` and `GetSecretKey`, which resolve `load(Ljava/io/InputStream;)V` and `getKey(Ljava/lang/String;[C)Ljava/security/Key;` by exact JNI signature and pass the nulls as `jvalue { l = IntPtr.Zero }`, so no call relies on inference from a bare null (`PlatformSecureStorage.cs:66-112`); both former `Call("getKey", KeyAlias, null)` sites now go through the helper. A construction failure additionally logs `Debug.LogError("[SecureStorage] Android Keystore bridge FAILED…")` so a broken bridge is no longer indistinguishable from an absent one (`:58-66`). Test: none runnable here — the code is excluded from Editor builds by `#if UNITY_ANDROID && !UNITY_EDITOR`. Traced: `SessionStore.SaveToken` → `TrySet` → `OpenKeystore`/`GetSecretKey` → `Cipher.doFinal`. **MT-05 on a device is still the only real check**, and the error log is what will make a failure visible when it runs.
+None.
 
 ### MEDIUM
 
-#### Finding #4
+#### Finding #11
 
-- **Finding:** Session handling — a token the game server rejects is not cleared on the character-select path
-- **File:** [`Assets/Scripts/UI/Screens/CharacterSelectScreen.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs#L132)
-- **Line:** 132–140, against `GameClient.cs:280-288`
-- **Issue:** `GameClient.ReconnectAsync` handles a rejected token properly — it clears the session and ends with "Session expired". The non-reconnect path does not: `GameClient.ConnectAsync` returns `EnterResult.InvalidToken`, `SelectServerAsync` shows "Session expired" and calls `ShowServers(servers)`, and the stale token stays in `_token` and in `SessionStore`. The player is returned to a server list where every row retries the same rejected token, and nothing routes them back to login.
-- **Recommendation:** Treat the two paths the same. In `SelectServerAsync`, on `EnterResult.InvalidToken` call `_game.Logout()` (which already clears the session and all state) and then `NetworkSessionManager.EnsureInstance().HandleReturnToLogin()`, so the player lands on the login form with the account prefilled — the behaviour `GameClient` already implements for the reconnect case and which spec EC-03 describes as "rather than looping".
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `SelectServerAsync` now treats `EnterResult.InvalidToken` as the end of the session — `_game.Logout()` clears the token and all state, then `HandleNotice(SessionExpiredMessage)` and `HandleReturnToLogin()` send the player back to login (`CharacterSelectScreen.cs:139-150`), matching what `GameClient.ReconnectAsync` already did. Test: `Assets/Tests/PlayMode/Network/SessionManagerWiringTests.cs` `RejectedTokenAtServerSelect_ReturnsToLogin_AndClearsTheSession` (before: the screen showed the message, loaded no scene and left the token in the store).
+- **Finding:** Bug prevention — an edit popup's CANCEL stays live during the request, and reopening resets the busy flag
+- **File:** [`Assets/Scripts/UI/Screens/TextEntryPopup.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/TextEntryPopup.cs#L47) (also [`NameColorPopup.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/NameColorPopup.cs#L74))
+- **Line:** 47, 60, 64, 102 (`NameColorPopup.cs`: 74, 101–118)
+- **Issue:**
+  - While a request is in flight, `ConfirmAsync` disables only OK and the input field (`SetInteractable`, `:102-106`; `NameColorPopup` only OK, `:105`). CANCEL stays wired to `Close` (`:60`).
+  - `Open()` sets `_busy = false` unconditionally (`:47`; `NameColorPopup.cs:74`).
+  - When the awaited answer arrives, `ConfirmAsync` calls `Close()` or `SetError()` on whatever the popup is showing by then (`:91-92`).
+  - **(a)** Change Name → OK → CANCEL before the answer. The popup closes, but the request was already sent. On `Ok`, the screen's callback still runs `profile.Rename(name)` and `RebindSelected()` (`CharacterSelectScreen.cs:487-488`), so the name the player "cancelled" is applied.
+  - **(b)** After cancelling, the player opens Title. `Open` clears `_busy`, so its OK can be pressed; `SendAndWait` refuses the second exchange, so it shows "Cannot reach server". The first request then completes: its `finally` re-enables OK on the Title session, and its `Close()` closes the Title popup and drops what was typed. On a refusal, its error appears in the wrong popup.
+  - No test covers CANCEL during a request.
+- **Recommendation:**
+  - Include `CancelButton` in `TextEntryPopup.SetInteractable`, and disable `Popup.SecondaryButton` in `NameColorPopup.ConfirmAsync`.
+  - In both `Open()` methods, return early while `_busy` is true instead of resetting it.
+  - Add a PlayMode test beside `CharacterEditTests.ARefusedEdit_…` with `FakeShaiyaServer.AnswerEdits = false`: confirm, assert CANCEL is non-interactable, then let the answer arrive and assert the popup state.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: `TextEntryPopup.SetInteractable` now locks CANCEL too (`TextEntryPopup.cs:108`). Both `Open()` methods return while a request is in flight instead of resetting `_busy` (`TextEntryPopup.cs:47`, `NameColorPopup.cs:74`). `NameColorPopup.ConfirmAsync` locks its CANCEL for the request (`:108`). Test: `Assets/Tests/PlayMode/Network/CharacterEditTests.cs` `AnEditInFlight_CannotBeCancelledOrReplaced` failed before ("CANCEL is locked while the rename is in flight — Expected: False, But was: True") and passes now.
 
-#### Finding #5
+#### Finding #12
 
-- **Finding:** Editor tooling — `[ExecuteAlways]` screens rebuild their UI on scene open, producing recurring scene churn
-- **File:** [`Assets/Scripts/UI/Screens/LoginScreen.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/LoginScreen.cs#L13)
-- **Line:** `LoginScreen.cs:13` and `:29-32`, `CharacterSelectScreen.cs:16` and `:35-44`
-- **Issue:** Both screens are `[ExecuteAlways]` and call `BuildUi()` / `EnsureCanvas()` from `OnEnable`, which constructs `GameObject`s, `Image`s, `Text`s and `Button`s in edit mode. Merely opening `Login.unity` or `CharacterSelect.unity` therefore mutates the scene and marks it dirty, and the regenerated objects take new local file IDs. This is the same class of change that `/webkit-verify` Finding #12 reverted from this branch: 6,974 lines of file-ID churn across nine assets. Building the UI in code is a deliberate choice here and not itself a defect, but doing it in edit mode on every scene open means the churn will come back on every branch that opens these scenes.
-- **Recommendation:** Keep the builder but stop it writing to the scene unattended. Either drop `[ExecuteAlways]` and build only at runtime (`Awake`/`OnEnable` while `Application.isPlaying`), or keep the preview behind an explicit `[ContextMenu("Rebuild UI")]` the author invokes deliberately. If the edit-mode preview is wanted, mark the generated children `HideFlags.DontSave` so they are never serialised into the scene.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: dropped `[ExecuteAlways]` from both screens and made `OnEnable` return unless `Application.isPlaying`, so the UI is built only at runtime (`LoginScreen.cs:12, 28-35`, `CharacterSelectScreen.cs:16, 36-42`); the now-unreachable editor preview row was removed with it. Test: `Assets/Tests/EditMode/Network/SecureStorageFactoryTests.cs` `Screens_DoNotRunInEditMode` asserts neither type carries the attribute. Confirmed empirically as well: two full Unity runs after the change left the tracked diff at the five files this ticket owns, with no prefab or scene re-serialisation.
+- **Finding:** Bug prevention — the screen's request lock does not cover the page bar, and a page turn recreates enabled cards
+- **File:** [`Assets/Scripts/UI/Screens/CharacterSelectScreen.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs#L188)
+- **Line:** 188–203, 364–371, 385–390, 446
+- **Issue:**
+  - `SetRowsInteractable(false)` locks only the buttons in `_rows`. `WirePageBar` wires Prev/Next through `Wire()`, which sets them interactable (`:470-475`) and never adds them to `_rows` (`:385-390`).
+  - During "Entering world..." (`EnterAsync`, `:568-584`), a page turn runs `ShowRosterPage`. That re-instantiates the cards from `CharacterSlot.prefab` (`m_Interactable: 1`) and adds them to `_rows` already enabled (`:364-371`).
+  - Clicking one runs `SelectCharacter`, which sets READY interactable without checking `_busy` (`:446`), and moves the highlight and the dais to the new character.
+  - The world then loads with the character READY was first pressed for, while the roster shows a different one selected. The Change Name / Title / Name Color buttons are unlocked during the request too; an edit sent then is refused and shows "Cannot reach server".
+  - This breaks the rule in spec §14 (code-review v1 #2): "the screen locks its buttons while one is in flight".
+- **Recommendation:**
+  - Have `SetRowsInteractable` also set `PrevPageButton`, `NextPageButton` and the three header buttons.
+  - Have `ShowRosterPage` bind new cards with `interactable = !_busy`.
+  - Guard `SelectCharacter` (and READY at `:446`) with `if (_busy) return;`.
+  - Test: start `EnterAsync` against a server scripted not to answer, turn the page, and assert every card and READY stay non-interactable.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: `SetRowsInteractable` also locks Prev/Next and the three header buttons, and on unlock restores the page bar's page bounds through `ShowPage` (`CharacterSelectScreen.cs:203-215`). New cards are created with `interactable = !_busy` (`:385`). `SelectCharacter` returns while `_busy` (`:449`), so READY and the selection stay put. Test: `CharacterEditTests.ARequestInFlight_LocksThePageBarCardsAndReady` failed before ("the page bar is locked while entering — Expected: False, But was: True") and passes now.
 
-#### Finding #6
+#### Finding #13
 
-- **Finding:** Consistency — the new screens use legacy `UnityEngine.UI.Text`/`InputField` while the rest of the UI is TextMeshPro
-- **File:** [`Assets/Scripts/UI/Screens/ScreenUi.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/ScreenUi.cs#L105)
-- **Line:** 105 (`Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf")`), 131–162, 173–217
-- **Issue:** `Assets/Scripts/UI/Hud/ResourceBar.cs:2,23` uses `TMPro` and `TMP_Text`, as do `StatusHud`, `QuickPotionBar` and `Input/CombatActionWheel` — TextMeshPro is the established text stack in this project. `UI.Screens.asmdef` does not reference `Unity.TextMeshPro` and `ScreenUi` builds legacy `Text` with the builtin legacy font, plus legacy `InputField` rather than `TMP_InputField`. `code-quality.md` §1 asks that adjacent files be read and mirrored rather than a new style introduced.
-- **Recommendation:** Add `Unity.TextMeshPro` to `UI.Screens.asmdef` and switch `CreateTextAt` to `TextMeshProUGUI` and `CreateInputAt` to `TMP_InputField`. The concrete cost of leaving it is a second font pipeline in the build — a dynamic legacy font atlas alongside the TMP atlases — and login screens that will not pick up any future TMP styling or localisation the rest of the UI gets.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `UI.Screens.asmdef` references `Unity.TextMeshPro`, and `ScreenUi` builds `TextMeshProUGUI` and `TMP_InputField` with a `ToTmpAlignment` mapping that keeps the existing `TextAnchor` call sites unchanged (`ScreenUi.cs:105-115, 158-190, 232-262`); `LoginScreen.AccountField`/`PasswordField` are `TMP_InputField` and both screens' `StatusText` is `TMP_Text`. **Side effect:** the legacy `Shadow` component was dropped, because TMP does not honour `BaseMeshEffect` — the drop shadow behind the status and label text is gone. That is a visual change `/webkit-design-review` owns; no re-styling was invented here. Test: `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` `LoginScreen_BuildsWithTextMeshPro_NotLegacyUiText` asserts no `UI.Text` or `UI.InputField` survives in the built hierarchy (fails before).
+- **Finding:** Correctness — dust motes are positioned from the wrong origin, so most are off-screen
+- **File:** [`Assets/Scripts/UI/CathedralAtmosphereEffect.cs`](shaiya-mobile/Assets/Scripts/UI/CathedralAtmosphereEffect.cs#L307)
+- **Line:** 296, 307–308 (anchor set at 197)
+- **Issue:**
+  - Each mote is anchored at the layer's bottom-left (`rect.anchorMin = rect.anchorMax = Vector2.zero`, `:197`), so its `anchoredPosition` is measured from that corner.
+  - `Step` then adds `area.xMin` / `area.yMin`, taken from `_self.rect` (`:296, 307-308`). The `CathedralAtmosphere` layer stretches with pivot (0.5, 0.5) (`CharacterSelect.unity:5929`), so those are −W/2 and −H/2.
+  - Every mote is therefore drawn half a screen left and down. Only motes with x ≥ 0.5 and y ≥ 0.5 are visible, crowded into the lower-left quadrant. The "over the dais" motes (x 0.36–0.70) never appear over the dais.
+  - `CathedralAtmosphereEffectTests` only asserts that a mote moves, so this passes the suite.
+- **Recommendation:**
+  - Change it to `rect.anchoredPosition = new Vector2(x * area.width, _moteY[i] * area.height);`.
+  - Add a test that every mote's position lies inside `[0, W] × [0, H]` of the layer.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: a mote's position is measured from the layer's bottom-left, `new Vector2(x * area.width, _moteY[i] * area.height)` (`CathedralAtmosphereEffect.cs:308`). Test: `Assets/Tests/EditMode/UI/CathedralAtmosphereEffectTests.cs` `Step_KeepsEveryMoteInsideTheLayer` failed before ("Mote0 y at step 0 — Expected: in range (-32.4, 1112.4), But was: -114.35") and passes now.
 
-#### Finding #7
+#### Finding #14
 
-- **Finding:** Input handling — non-ASCII account names and passwords are silently mangled before being sent
-- **File:** [`Assets/Scripts/Network/PacketWriter.cs`](shaiya-mobile/Assets/Scripts/Network/PacketWriter.cs#L72)
-- **Line:** 72–78, against `LoginClient.cs:71-79`
-- **Issue:** `WriteFixedString` encodes with `Encoding.ASCII`, which replaces every character above U+007F with `?` (0x3F) rather than failing. `LoginClient.Validate` checks emptiness, length and control characters, but not the character range. An account or password containing any accented or non-Latin character is therefore transmitted as a different string than the player typed, and the server answers with a credential rejection. The player sees "Invalid account or password" for a password they entered correctly, with nothing anywhere indicating the client altered it.
-- **Recommendation:** Reject at the boundary instead of corrupting at the wire. Add a range check to `LoginClient.Validate` — reject when any character is above U+007F, with an inline message such as "Account and password must use Latin letters and digits" — so the user is told rather than silently failed. Keep `Encoding.ASCII` in `PacketWriter`, since the wire format is fixed-width bytes; the validator is the right place for the rule. Note the real encoding of this server build is still unobserved (spec D-09), so this should be revisited when a capture lands.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `LoginClient.Validate` rejects any character above U+007F with "Use Latin letters, digits and symbols only", so the player is told rather than silently failed by `Encoding.ASCII`'s `?` substitution (`LoginClient.cs:77-95`). `PacketWriter` keeps ASCII, since the wire fields are fixed-width bytes. Test: `Assets/Tests/EditMode/Network/SecureStorageFactoryTests.cs` `NonAsciiCredentials_AreRefusedWithAReason` and `PlainAsciiCredentials_StillPass` (the first returns null before the fix).
+- **Finding:** Error handling — a failed scene load leaves the outgoing screen visible but untouchable
+- **File:** [`Assets/Scripts/UI/Screens/ScreenTransition.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/ScreenTransition.cs#L112)
+- **Line:** 98–99, 112–118
+- **Issue:**
+  - Before loading, `Sequence` turns off the outgoing canvas's `interactable` and `blocksRaycasts` (`:98-99`). The `catch` around `loadScene()` puts back only `alpha` (`:115`).
+  - **(a)** If the load throws, the Login form reappears but ignores every tap, and the player is stuck.
+  - **(b)** The only caller (`LoginScreen.cs:95`) uses `SceneManager.LoadScene`. For a scene missing from the build list, that logs an error rather than throwing, so the `catch` never runs. The overlay fades out and destroys itself over a Login canvas at `alpha = 0` with input off: a blank, dead screen.
+  - `CharacterSelect` is registered in `EditorBuildSettings` today, so this needs a broken build list or a throwing load to trigger. But the `catch` exists to handle exactly that, and it does not.
+- **Recommendation:**
+  - In the `catch`, restore `interactable = true` and `blocksRaycasts = true` along with `alpha`.
+  - Before fading the overlay out, confirm the active scene changed (`SceneManager.GetActiveScene().name`). If it did not, restore the outgoing group the same way.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: a new `GiveBack` restores `alpha`, `interactable` and `blocksRaycasts` (`ScreenTransition.cs:168`). It runs in the `catch` (`:118`) and when the active scene did not change after the load frames (`:129-131`). Tests, in the new `Assets/Tests/PlayMode/UI/ScreenTransitionTests.cs`: `AThrowingLoad_GivesTheScreenBackItsInput` (failed before: "the screen takes input again — But was: False") and `ALoadThatChangesNoScene_GivesTheScreenBack` (failed before: "the screen is visible again — Expected: 1.0, But was: 0.0"). Both pass now.
 
 ### LOW
 
-#### Finding #8
+#### Finding #15
 
-- **Finding:** Memory — `ScreenUi._spriteCache` never evicts and the sprites it drops are never destroyed
-- **File:** [`Assets/Scripts/UI/Screens/ScreenUi.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/ScreenUi.cs#L14)
-- **Line:** 14, 60–86
-- **Suggestion:** Each `LoadFullSprite`/`LoadSubSpriteTopDown` miss calls `Sprite.Create`, which allocates a Unity object the cache then holds for the process lifetime. The `cached != null` check means a sprite destroyed by a scene unload is silently replaced and the old one leaks. In a build the set is bounded at roughly twenty sprites, so this is small — but with `[ExecuteAlways]` rebuilding in the Editor (Finding #5) the misses repeat across scene opens. Either `Object.DestroyImmediate` the stale entry before replacing it, or key the cache off the texture and let the sprites live with it.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: added `TryGetCached`, which drops a cache entry whose sprite was destroyed instead of shadowing it, and `ClearCache`, which destroys every cached sprite (`ScreenUi.cs:60-90`). Test: none — the change has no observable behaviour to assert (the stale entry was previously replaced rather than leaked into use); it is covered by the existing screen-build tests continuing to pass. With Finding #5 applied, the edit-mode rebuild that drove the growth is gone.
+- **Finding:** Performance (unprofiled) — the animated atmosphere rebuilds the whole screen canvas every frame
+- **File:** [`Assets/Scripts/UI/CathedralAtmosphereEffect.cs`](shaiya-mobile/Assets/Scripts/UI/CathedralAtmosphereEffect.cs#L283)
+- **Line:** 283–334 (`Step`)
+- **Suggestion:**
+  - `Step` changes `uvRect`, colour or position on 3 fog layers, 18 motes and 2 dais layers every frame. Its graphics share the one Canvas from `ScreenCanvas.prefab`: `CharacterSelect.unity` contains no other `Canvas`, and the `CathedralAtmosphere` object has only its RectTransform and the effect.
+  - So the roster's cards, TMP labels and buttons are re-batched every frame on an idle screen. `Step` itself allocates nothing.
+  - Give the `CathedralAtmosphere` object its own nested `Canvas` (no `GraphicRaycaster`) in the scene, so only that layer re-batches.
+  - Confirm with the Profiler's UI module on a device.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: `CharacterSelect.unity`'s `CathedralAtmosphere` object now has its own nested `Canvas`: no `GraphicRaycaster`, `overrideSorting` off. It was added through Unity's API by a one-off batch step, which was deleted. Against a snapshot, the scene diff is that component alone (25 lines). Test: `ScreenPrefabTests.TheAtmosphere_RebatchesOnItsOwnCanvas` failed before ("Expected: not null, But was: null") and passes now.
+  - **Knock-on, fixed:** `ScreenPrefabTests.TheScene_RunsThePrefabs_OnOneCanvasWithOneEventSystem` counted root canvases with `Canvas.isRootCanvas`, which reports true for an inactive, unregistered canvas, and the layer is authored inactive. It now detects a root structurally (no canvas above it). That is equally strict: it still counts an inactive root.
+  - **Not done:** the per-frame cost was not profiled on a device.
 
-#### Finding #9
+#### Finding #16
 
-- **Finding:** Design — a public mutable test seam on a production `MonoBehaviour`
-- **File:** [`Assets/Scripts/UI/Screens/NetworkSessionManager.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/NetworkSessionManager.cs#L62)
-- **Line:** 62 (`public Action<string> LoadScene = SceneManager.LoadScene;`)
-- **Suggestion:** The field exists so `SessionManagerWiringTests` can observe the return to login without loading a scene, which is reasonable, but as a public mutable field any code can silently repoint scene loading. Make it `internal` and expose it to the test assembly with `[assembly: InternalsVisibleTo("Tests.PlayMode")]`, or wrap it in a `protected virtual void LoadScene(string)` the test overrides via a subclass. Same applies to `PendingNotice`, which only `LoginScreen` should clear.
-- **Resolution:** ✅ FIXED — 2026-11-01, /webkit-fix: `PendingNotice` and `LoadScene` are now `internal` (`NetworkSessionManager.cs:46, 49`), exposed to the test assembly by a new `Assets/Scripts/UI/Screens/AssemblyInfo.cs` carrying `[assembly: InternalsVisibleTo("Tests.PlayMode")]`. `LoginScreen` reads `PendingNotice` from inside the same assembly, so nothing outside `UI.Screens` can repoint scene loading. Test: compile-time — `SessionManagerWiringTests` still compiles and passes against the internal members, which is the proof the visibility is correct.
+- **Finding:** Architecture — the atmosphere builds 23 GameObjects at runtime, outside spec §14's prefab-only rule
+- **File:** [`Assets/Scripts/UI/CathedralAtmosphereEffect.cs`](shaiya-mobile/Assets/Scripts/UI/CathedralAtmosphereEffect.cs#L220)
+- **Line:** 220 (`NewLayer`, called from `Awake`)
+- **Suggestion:**
+  - Spec §14 UI architecture (D-16): "The only things instantiated at runtime are authored prefabs: a server row per server, a `CharacterSlot` per character, and `LoadingOverlay` per scene change… Nothing generates or re-bakes these prefabs from code."
+  - The effect creates its fog, mote and dais layers with `new GameObject(...)` (`:220`) under a scene object authored with `m_Children: []`. It escapes `ScreenPrefabTests`' source scan only because it sits in `Assets/Scripts/UI/`, not `UI/Screens/`.
+  - Author the layers as children in the scene or a prefab and bind them with `[SerializeField]`. If procedural layers stay, record that as an exception to the rule with `/webkit-specify`.
+- **Resolution:** ✅ ALREADY RESOLVED — 2026-11-06 (fix pass v2.2). The rule this finding cited now names the effect as its one exception (`spec.md:661`, added by `/webkit-specify` on the owner's decision). The code stays inside the exception's limits:
+  - It has no edit-mode or scene-writing hook: no `ExecuteAlways`, `EditorSceneManager`, `PrefabUtility`, `SetDirty` or `AssetDatabase` in `CathedralAtmosphereEffect.cs`.
+  - It builds once: `Build()` returns early once `_built` is set (`:140`).
+  - It animates on its own nested canvas (`CharacterSelect.unity`, component `1970699775`, from #15).
+  - No code changed.
 
-#### Finding #10
+#### Finding #17
 
-- **Finding:** Android — the cached `SharedPreferences` `AndroidJavaObject` is never disposed
-- **File:** [`Assets/Scripts/Network/PlatformSecureStorage.cs`](shaiya-mobile/Assets/Scripts/Network/PlatformSecureStorage.cs#L49)
-- **Line:** 49, 58
-- **Suggestion:** `_prefs` holds a global JNI reference for the lifetime of the store while every other `AndroidJavaObject` in the file is correctly wrapped in `using`. The object lives as long as the app so this leaks nothing in practice, but it is inconsistent with the rest of the class. Give `AndroidKeystoreSecureStorage` an `IDisposable` implementation that disposes `_prefs`, and dispose it from `NetworkSessionManager.OnDestroy` alongside `GameClient`.
-- **Resolution:** ✅ FIXED (traced) — 2026-11-01, /webkit-fix: `AndroidKeystoreSecureStorage` implements `IDisposable` and disposes the `SharedPreferences` handle (`PlatformSecureStorage.cs:40, 214-220`); `NetworkSessionManager` keeps the created store in `_secureStorage` and disposes it in `OnDestroy` alongside `GameClient` (`NetworkSessionManager.cs:26, 74-75, 131`). Test: none runnable here — the class is Android-only. Traced: `Init` → `SecureStorageFactory.Create` → `_secureStorage` → `OnDestroy` → `(_secureStorage as IDisposable)?.Dispose()`.
+- **Finding:** Bug prevention — two settings must stay equal and nothing checks them
+- **File:** [`Assets/Scripts/UI/Screens/CharacterSidePanelView.cs`](shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSidePanelView.cs#L37)
+- **Line:** 37 (`slotCount`), with `CharacterSelectionView.cs:32` (`slotsPerPage`)
+- **Suggestion:**
+  - The side panel clones `slotCount` empty plates (5, in `CharacterSidePanel.prefab`), while the roster places `slotsPerPage` cards per page (5, in `CharacterSelectionUI.prefab`). Nothing ties the two together.
+  - If either changes, `ShowOccupied` silently leaves plates empty or drops cards.
+  - Read one from the other (the panel takes `SlotsPerPage` from the selection view), or add an EditMode assertion that they match.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: the report's assertion option. `ScreenPrefabTests.TheSidePanel_ShowsOnePlatePerRosterSlot` asserts `CharacterSidePanel.slotCount == CharacterSelectionView.slotsPerPage` in `CharacterSelectionUI.prefab`. It passes on the current prefabs, because both are 5 and the defect is latent, so it could not fail first. It fails on any future mismatch.
+
+#### Finding #18
+
+- **Finding:** Robustness — two parser paths take a length from the file without a bound
+- **File:** [`Assets/Scripts/Formats/Shaiya3doReader.cs`](shaiya-mobile/Assets/Scripts/Formats/Shaiya3doReader.cs#L183)
+- **Line:** 183–184 (`ShaiyaItmReader.ReadNames`); 256–258 and 271–273 (`ShaiyaItemTableReader.Need` / `Str`)
+- **Suggestion:**
+  - `ReadNames` passes an unchecked `ReadInt32()` to `ReadBytes`. A negative value throws `ArgumentOutOfRangeException`, which escapes the end-of-stream-only `catch` at `:160`; a huge value allocates up to 2 GB.
+  - `Need` checks `at + bytes > data.Length`, which overflows for large values, and `Str` casts a `uint` length to `int` (negative from 2^31 up). Both throw the wrong exception rather than `ShaiyaParseException`.
+  - These run on local game files in the Editor, so the impact is a confusing import error, not a security issue.
+  - Bound the name length as the 3DO reader does at `:44`, write `if (bytes < 0 || bytes > data.Length - at)`, and reject `length > int.MaxValue` before the cast.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: the ITM name length is bounded by `Shaiya3doReader.MaxNameBytes`, now `internal` so there is one limit (`Shaiya3doReader.cs:186`). `Need` is written so it cannot overflow (`:263`). `Str` rejects a length above `int.MaxValue` before the cast (`:277`). Test: new `Assets/Tests/EditMode/Art/ShaiyaReaderBoundsTests.cs`. Before the fix it failed for ITM length −5 and item-table lengths 0x80000000 and 0x7FFFFFFF, each with `ArgumentOutOfRangeException`; all pass now. The ITM 0x7FFFFFF0 case already ended as a parse error under Mono (no 2 GB allocation) and stays as a guard.
+
+#### Finding #19
+
+- **Finding:** Maintainability — wrong comment in the cipher port
+- **File:** [`Assets/Editor/AssetPipeline/ShaiyaSeed.cs`](shaiya-mobile/Assets/Editor/AssetPipeline/ShaiyaSeed.cs#L119)
+- **Line:** 119
+- **Suggestion:** The comment says `Swap` "swaps the bytes within each 16-bit half". The expression reverses all four bytes: b3b2b1b0 → b0b1b2b3, so a big-endian read followed by `Swap` is a little-endian read. The code matches Parsec; correct the comment, which is the first thing a maintainer would trust in crypto code.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: the comment now says `Swap` reverses all four bytes (`ShaiyaSeed.cs:119`). Test: none — a comment-only change (testing.md exemption).
+
+#### Finding #20
+
+- **Finding:** Security (dev tool) — the account allow-list accepts a trailing newline
+- **File:** [`tools/DevServer/dev_server.py`](shaiya-mobile/tools/DevServer/dev_server.py#L46)
+- **Line:** 46 (used at 70–72)
+- **Suggestion:**
+  - `re.compile(r"^[A-Za-z0-9_]{1,12}$")` with `.match` accepts `"admin\n"`, because Python's `$` also matches before a final newline. Checked: it returns a match. `read_fixed` keeps the `\n`, so it reaches the f-string SQL at `:72`.
+  - Not exploitable today: one LF, then the closing quote, gives no break-out. But the allow-list is the only barrier in front of interpolated SQL.
+  - Use `re.fullmatch(r"[A-Za-z0-9_]{1,12}", account)`. This sits alongside verify v5 Improvement #9 (bind parameters via `sqlcmd -v`).
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: the pattern has no anchors, and `find_account` uses `ACCOUNT_RE.fullmatch` (`dev_server.py:72`). Test: new `tools/DevServer/test_dev_server.py` `AccountAllowList`. It failed before (`query` was called for `"admin\n"`) and passes now.
+
+#### Finding #21
+
+- **Finding:** Robustness (dev tool) — a socket error silently stops a port, and a failed request gets no reply
+- **File:** [`tools/DevServer/dev_server.py`](shaiya-mobile/tools/DevServer/dev_server.py#L210)
+- **Line:** 210–218, 200–203, 221–224
+- **Suggestion:**
+  - `listen()` runs `accept()` and `setsockopt` with no `try`. Any `OSError`, such as an abortive client close on macOS or `EMFILE`, ends that port's thread while the process keeps running and the banner still says it is listening.
+  - The bind also happens inside the thread, after the banner is printed (`:221-224`). A second instance on 30800 fails silently.
+  - When `handle()` raises (`:200-203`), the client gets no answer and waits out its 10 s timeout.
+  - Bind and listen both sockets on the main thread before printing the banner, wrap the accept-loop body in `except OSError: continue`, and send the refusal reply (`LOGIN_INVALID`, an empty list, `NotAllowed`) when a handler fails.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix. The running instance (PID 24539) still has the old code until it is restarted.
+  - `open_listener` binds and listens on the main thread before the banner (`dev_server.py:238`).
+  - `accept_loop` survives an `OSError` (`:251`).
+  - `dispatch` answers a failed request through the new `Connection.refuse`: a login refusal, an invalid token, an empty list, enter refused, or `NotAllowed` (`:226`, `:131`).
+  - Test: `test_dev_server.py` `Listener` and `HandlerFailure`. Before the fix, five errors (the functions did not exist); after, 7/7.
+
+#### Finding #22
+
+- **Finding:** Data safety (local dev DB) — the character script does more than its comments say
+- **File:** [`tools/DevServer/dev_characters.sql`](shaiya-mobile/tools/DevServer/dev_characters.sql#L150)
+- **Line:** 150; 5, 131, 164–167
+- **Suggestion:**
+  - Section 5 says "Run only the UPDATE lines you need (remove the -- in front)", but its gender line is already active (`:150`). Running the section to change a level or class also turns the character male.
+  - The file is protected against a whole-file run only by the header comment (`:5`). A full run creates `Archer`, deletes its weapon row (`:131`), sets it male and soft-deletes it (`:164-167`).
+  - Sections 4–6 match by `CharName` alone, so they act on any account's character of that name.
+  - Comment out `:150` like its siblings, and give sections 4–6 a `DECLARE @Confirm bit = 0; -- Edit here` / `IF @Confirm = 0 BEGIN RAISERROR(…); RETURN; END` guard. Scope their lookups to `@UserID`.
+- **Resolution:** ✅ FIXED — 2026-11-06, /webkit-fix: the section 5 gender line is commented out like its siblings. Sections 4–6 each have an `@Confirm bit = 0` guard, and their character lookups are scoped to `@UserID` through `Users_Master`.
+  - **Check:** each section was run as written against the local `shaiya-mssql`. Each stopped with "Section N not confirmed" before any write.
+  - Section 5, confirmed, is now read-only and returned `Archer` (CharID 7) on `admin1` through the scoped lookup, unchanged.
+  - No SQL test runner exists; these runs are the scenario check.
 
 ### INFO
 
-- **Observation — Not reviewed:** the 18 PNG textures under `Assets/Resources/UI/Login/` (binary), and `Login.unity` / `CharacterSelect.unity` beyond confirming via `SceneAssetTests` that each carries its screen component. Serialised scene YAML is not meaningfully reviewable by reading; the `[ExecuteAlways]` builder in Finding #5 is what actually determines their contents.
-- **Observation — Reviewed at lower depth:** `FakeShaiyaServer.cs`, `TestNetwork.cs` and the 13 test files, beyond the ones cited in findings. They are test-only and excluded from player builds by `Tests.Shared`'s `UNITY_INCLUDE_TESTS` define constraint.
-- **Observation — Expected, not a finding:** `ProjectSettings.asset` (0.5.0 → 0.6.0, `AndroidBundleVersionCode` 5 → 6) and the `CHANGELOG.md` 0.6.0 entry are the versioning phase's output per `versioning.md`.
-- **Observation — Already tracked, not re-raised here:** `/webkit-verify` v1 Improvements #1–#5 remain open by design (4.3 MB of login art in `Resources/`, `EmbeddedDemoServer` duplicating `FakeShaiyaServer`, marking `opcodes.json` provisional, a suspended-state send guard, and the NFR-02 test tolerances). Improvement #1 and #2 are code-quality matters this review would otherwise have raised; they are recorded in `verify.md` and need no second entry.
-- **Observation — Pre-existing:** none. Every finding above is in code this branch adds.
+- **Observation — Pre-existing:** `CharacterSelectScreen.cs:260` builds the status line's realm from `servers[0]`, not the server the player entered. It is the same at the base (`realmName = servers[0].Name`).
+- **Observation — Pre-existing:** a failed or timed-out character-list request returns an empty array (`GameClient.cs:139`), so the screen shows "No characters" and the empty-roster popup instead of "Cannot reach server". Unchanged since the base.
+- **Observation — Pre-existing:** the Login badge always prints `● Online` (`LoginScreen.cs:202`), whatever the connection state. Same string at the base.
+- **Observation — Pre-existing:** `LoginScreen.Refresh` has a no-op branch (`:167`), so a validation message stays on screen after the input becomes valid. Same at the base.
+- **Observation — Specification clarification required:** the Remember Me toggle (`LoginScreen.cs:25, 51`, added in `bfd5445`) can be ticked but nothing reads it. Spec §4 leaves Remember Me persistence to its own specification. Either specify it, or disable the toggle like the screens' other unimplemented controls (`CharacterSelectScreen.cs:320-324`). The account pre-fill is unaffected: `SessionStore.LastAccountId` is memory-only (`SessionStore.cs:40`).
+- **Observation — Unconfirmed, device-dependent:** `GlassBackdrop` (`:56, 82`) rebuilds its blurred RenderTexture only when a pane starts. After a graphics-context loss, such as some Android pause/resume cycles, panes on screen may show an empty texture until the scene reloads. Traced, not reproduced; check on a device before acting.
+- **Observation — Do not commit:** `mono_crash.0.0.json` (5,427 lines, an untracked Mono crash dump at the project root) and `Assets/InitTestScene373207a1-….unity` (a Test Runner leftover). `tools/unity-mcp-server.sh` stays untracked per spec §14 (verify v5 #6).
+- **Observation — Expected, not a finding:** `ProjectSettings.asset` 0.7.0 / versionCode 7 and the `CHANGELOG.md` `[0.7.0]` section are the versioning phase's output.
+- **Observation — Not reviewed in depth** (risk-first, past the 40-file guideline):
+  - The Editor-only asset pipeline (`CharacterPrefabBuilder.cs` +392/−29, `ShaiyaRaceSourceLoader.cs` +188, `CharacterAnimationImporter.cs` +43, `WeaponArtBuilder.cs`, `DaisBodyWiring.cs`). It is T00004's work carried under spec §14's exception, runs only in the Editor, and is exercised by the green Art suites.
+  - `CharacterInformationView`, `CharacterActionsView`, `ServerRowView` and `CharacterProfile`, which were skimmed.
+  - The 30 test files, beyond those cited.
+  - Prefabs, scenes, art and `ProjectSettings`. Those are `/webkit-design-review`'s, and `design-review.md` v1.1 predates this diff.
 
 ---
 
 ## Positive Feedback
 
-- **`PacketReader` bounds-checks before it sizes anything.** `TryRead` widens the declared length into a `long`, compares against `MaxFrameSize` and sets an error *before* the value is used to slice or allocate (`PacketReader.cs:133-146`), and reports the fault through a field rather than an exception so even the failure path allocates nothing. `OversizeDeclaredLength_FaultsWithoutAllocating` asserts a zero-byte allocation delta — the test proves the property rather than the behaviour around it.
-- **The framing descriptor genuinely keeps the wire format out of the code.** `FourByteBigEndianDescriptor_SplitReadYieldsPacket` switches length width, endianness and header inclusion and the reader handles it with no source change, which is exactly what spec D-09 set out to buy. Few "configurable" designs are actually tested at a second configuration.
-- **`AsyncSocketClient`'s receive path is carefully allocation-free.** The receive buffer, drain buffer and queue are allocated once in the constructor, and `_drainAction`/`_remoteClosedAction` are cached delegate fields rather than closures created per callback (`AsyncSocketClient.cs:61-62`) — the detail that is usually missed.
-- **`SessionStore` has no API that accepts a password**, and `SessionStoreTests.PasswordHasNoStorageApi` reflects over the type to keep it that way. Enforcing the absence of a thing is harder than testing its presence, and it is the right guard for FR-06.
-- **`PlayerState` and `WorldState` bound hostile growth** (`PlayerState.cs:38` caps slot index at 1024, `WorldState.cs:80` caps entities at 4096), so a malicious server cannot grow client memory without limit — a defence the spec did not ask for.
+- **The FR-11 exchanges run through the existing single-slot `SendAndWait`** (`GameClient.cs:169-178`) instead of a new request path. A concurrent edit, a suspended session or a dead socket all collapse into one client-only `CharacterEditResult.Unreachable` that never comes off the wire.
+- **Unknown roster values stop at the boundary.** `RosterFields.Fill` turns every sentinel into `null` (`RosterFields.cs:24-27`), `ClassName` returns null for an unknown job or family, and the dais hides for an unknown race (`CharacterDaisPreview.cs:82-88`). A 255 is never drawn as a value.
+- **`ShaiyaSeed` checks out against the reference:**
+  - Compared by script against Parsec's source, its tables, key schedule, round function and output order are byte-identical.
+  - The MIT notice is kept verbatim.
+  - It is stricter than the original: files under 64 bytes, and a `realSize` past the payload, are rejected.
+- **The parsers validate the counts that matter.** `Shaiya3doReader` checks the name length, the vertex count (1–65,535), the face count and every triangle index against the vertex count. `TextureConverter` caps dimensions at 16,384 and checks payload length before allocating.
+- **`CathedralAtmosphereEffect.Step` is allocation-free** (value-type writes, no LINQ, closures or strings), and **`ShowRosterPage` clamps both the page and the per-page count** before indexing. `Wire()` clears listeners first, so paging back and forth does not stack handlers.
+- **`OwnerTouchExceptions` expires itself.** A listed control that leaves the screen fails `ScreenTouchTargetTests` (`:118`), so an owner exception cannot quietly outlive its control.
 
 ---
 
@@ -161,19 +291,20 @@ None.
 
 **Conditions:** No CRITICAL or HIGH findings.
 
-All ten findings are closed. Eight are confirmed by a regression test that failed before the change and passes
-now; #3 (Android Keystore JNI) and #10 (handle disposal) are Android-only and could only be traced. Suites after
-the pass: EditMode 174/174, PlayMode 94/94.
+**After fix pass v2.2:** every finding is closed. #11–#15 and #17–#22 were fixed in v2.1, and #16 was resolved by the §14 exception in v2.2.
 
-Two things still gate release rather than merge:
+As originally recommended, now fixed:
 
-- **MT-05** — Finding #3's JNI signatures and the iOS Keychain shim have never executed. The bridge now logs
-  an error rather than failing silently, so a device run will say plainly whether it works.
-- **MT-04** — the IL2CPP device build for AC-10.
+1. **Finding #11:** lock CANCEL during an edit request, and stop `Open()` from clearing an in-flight request's busy flag.
+2. **Finding #12:** extend the request lock to the page bar, new cards and the header buttons.
+3. **Finding #13:** drop `area.xMin` / `area.yMin` from the mote position.
+4. **Finding #14:** restore input on the outgoing screen when a scene load fails.
 
-One deliberate visual change rides along: Finding #6's move to TextMeshPro dropped the legacy `Shadow` effect,
-which TMP does not honour. `/webkit-design-review` owns whether the text still reads against the background art.
+Findings #15–#22 are LOW. #18–#22 sit in Editor-only or development-only code. All are closed.
 
 <!-- Run history -->
 - v1 — 2026-11-01 — initial review of the 50-file branch after verify v1 and fix passes v1.1/v1.2; 0 CRITICAL, 3 HIGH, 4 MEDIUM, 3 LOW — CHANGES REQUIRED
 - v1.1 — 2026-11-01 — fix pass by /webkit-fix: all 10 findings fixed (HIGH, MEDIUM and LOW, the latter two named by the user); EditMode 174/174, PlayMode 94/94 — APPROVED
+- v2 — 2026-11-06 — full re-review of base `c8182c3` → working tree (84 code files, risk-first; two parallel reviewers for the visual scripts and for the parsers / dev tool, every finding re-checked at its line); v1's fixes hold; 0 CRITICAL, 0 HIGH, 4 MEDIUM (#11–#14), 8 LOW (#15–#22) — APPROVED WITH COMMENTS
+- v2.1 — 2026-11-06 — fix pass by /webkit-fix (MEDIUM and LOW, named by the user): #11–#15 and #17–#22 fixed, #16 not fixed (owner decision: keep procedural, spec exception via /webkit-specify); one knock-on test (`TheScene_RunsThePrefabs_OnOneCanvasWithOneEventSystem`) moved to structural root-canvas detection; EditMode 410/410, PlayMode 119/119, dev server 7/7 — APPROVED WITH COMMENTS
+- v2.2 — 2026-11-06 — fix pass by /webkit-fix (Finding #16, named by the user): already resolved by `/webkit-specify`'s §14 exception for `CathedralAtmosphereEffect`; the code checked against the exception's limits; no code changed — APPROVED

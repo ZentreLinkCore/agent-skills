@@ -8,12 +8,14 @@
 | Ticket Number | T00005 |
 | Feature Name | Authoritative Network Client & Packet Bridge |
 | Specification | `.agents/specs/shaiya-mobile/T00005/spec.md` |
-| Based on Spec Version | 1.2 |
-| Plan Revision | 4 |
+| Based on Spec Version | 1.3 |
+| Plan Revision | 5 |
 | Created Date | 2026-10-25 |
-| Plan Status | Done |
+| Plan Status | In Progress |
 
 > **Plan Status was Ready at rev 2** — it is now In Progress (24/26), see Metadata above. Spec v1.1 closed every Open Question, so no task is blocked. The framing widths, opcode values and cipher are still unobserved, but D-09 and D-10 moved them out of code: they are a JSON asset and a `NetworkConfig` field that a capture fills in later, with no code change and no new plan revision. All 26 tasks run against `FakeShaiyaServer` (spec D-01, D-06); TASK-25 additionally needs the restored server stack of D-13.
+
+> **Rev 5 (spec v1.3, 2026-11-06).** TASK-29 to TASK-35 build FR-10, FR-11 and D-18. Most of their code was written on this branch on 2026-11-05 (commits `c6030db`, `40c9fd3`, `49e651c`, `997e30f`) before any spec covered it, so each task names what already exists. They stay unticked until an implement run confirms each **Done when**, adds the tests marked *(new)*, and ticks them. Nothing here is re-planned: no ticked task is edited.
 
 ---
 
@@ -48,6 +50,13 @@
 | Serialisation library | Unity package registry: MessagePack, protobuf-net | Available but reflection/codegen based | CREATE hand-written â€” IL2CPP forbids runtime emit (D-02) |
 | Secure storage API | Unity `PlayerPrefs`; Android Keystore; iOS Keychain | `PlayerPrefs` is plaintext | CREATE `SessionStore` over Keystore/Keychain â€” `security-baseline.md` forbids tokens in plain storage |
 | Test server | context.md v1.0 â€” `GamePublicIP=127.0.0.1`, blank ports; `PS_GameDefs` in `RECOVERY_PENDING` | No reachable server | CREATE `FakeShaiyaServer` (D-06) |
+| Roster entry type (rev 5) | `PacketSerializer.cs:21` `CharacterListEntry`; T00017 §4 and T00007 A-04 | `Id`, `Name`, `Level` only before `c6030db` | EXTEND — fields appended after `Level` with sentinels (spec D-17) |
+| Character edit exchange (rev 5) | grep `Rename\|SetTitle\|NameColor` in `Assets/Scripts/Network/` at `0035090`; `opcodes.json` | NONE | CREATE — three requests, one `CharacterEditResponsePacket`, opcodes 775–780 |
+| Single request/response wait (rev 5) | `GameClient.SendAndWait`, `GameClient.cs:192` | One slot; refuses re-entry, a suspended session and a dead socket | REUSE — every edit goes through it, which gives EC-09 for free |
+| Scripted servers (rev 5) | `Assets/Tests/Shared/FakeShaiyaServer.cs`; `EmbeddedDemoServer` in `NetworkSessionManager.cs` | Answer login, list and enter | EXTEND — mock roster with detail fields; answer the three edits |
+| Roster card mapping (rev 5) | `ls Assets/Scripts/UI/Screens/` (2026-11-06) | `RosterFields.cs` on the branch since `40c9fd3` | CREATE — no earlier mapping existed; TASK-32 confirms it |
+| Development stand-in server (rev 5) | `tools/` holds `asset-converter`, `asset-extractor`, `data-extractor`; spec D-06, D-13 | No stand-in outside the Editor | CREATE `tools/DevServer/` (spec D-18), on the branch since `997e30f` |
+| Local database (rev 5) | `docker-compose.yml`, `restore-databases.sh`, `Shaiya Core Stable v1.4/Database/*.bak` | Six `.bak` restored into `shaiya-mssql` | REUSE — TASK-34 reads it; this ticket changes nothing in it |
 
 ---
 
@@ -97,6 +106,22 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | 37 | `Assets/Scripts/Network/LoginClient.cs` | Modify | TASK-27 | FR-09, AC-36 |
 | 38 | `Assets/Tests/EditMode/Network/HostOverrideTests.cs` | Create | TASK-27 | AC-36, AC-37 |
 | 39 | `Assets/Tests/PlayMode/Network/HostModalTests.cs` | Create | TASK-28 | AC-33, AC-34, AC-35 |
+| 40 | `Assets/Scripts/Network/PacketSerializer.cs` | Modify | TASK-29, TASK-30 | FR-10, FR-11, AC-38 |
+| 41 | `Assets/Scripts/UI/Screens/NetworkSessionManager.cs` | Modify | TASK-29, TASK-31 | FR-10, FR-11 (`EmbeddedDemoServer`) |
+| 42 | `Assets/Tests/EditMode/Network/PacketSerializerTests.cs` | Modify | TASK-29, TASK-30 | AC-09, AC-38 |
+| 43 | `Assets/Resources/Network/opcodes.json` | Modify | TASK-30 | FR-11, D-17 |
+| 44 | `Assets/Scripts/Network/OpcodeTable.cs` | Modify | TASK-30 | FR-11 |
+| 45 | `Assets/Scripts/Network/GameClient.cs` | Modify | TASK-31 | FR-11, AC-40, AC-41, AC-45 |
+| 46 | `Assets/Tests/Shared/FakeShaiyaServer.cs` | Modify | TASK-31 | AC-40, AC-41, AC-45 |
+| 47 | `Assets/Tests/PlayMode/Network/CharacterEditTests.cs` | Create | TASK-29, TASK-31 | AC-39, AC-40, AC-41, AC-45 |
+| 48 | `Assets/Scripts/UI/Screens/RosterFields.cs` | Create | TASK-32 | FR-10, AC-39, EC-08 |
+| 49 | `Assets/Scripts/UI/Screens/TextEntryPopup.cs` | Create | TASK-33 | FR-11, EC-09 |
+| 50 | `Assets/Scripts/UI/Screens/NameColorPopup.cs` | Create | TASK-33 | FR-11, §13 Validation |
+| 51 | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-33 | FR-11, AC-42 to AC-45 |
+| 52 | `Assets/Tests/EditMode/UI/RosterAndHeaderActionTests.cs` | Create | TASK-32, TASK-33 | AC-39, AC-42, AC-43, AC-44 |
+| 53 | `tools/DevServer/dev_server.py` | Create | TASK-34 | D-18, MT-08 |
+| 54 | `tools/DevServer/dev_characters.sql` | Create | TASK-34 | D-18 |
+| 55 | `CHANGELOG.md` | Modify | TASK-35 | FR-10, FR-11, D-18 |
 
 ---
 
@@ -248,6 +273,30 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Depends on:** TASK-15
   - **Done when:** Substituting it for `MockPlayerStateProvider` drives the HUD with no UI file edited.
 
+- [x] **TASK-29 — Carry the FR-10 roster fields on `CharacterListEntry`** *(spec v1.3)*
+  - **Files:** `Assets/Scripts/Network/PacketSerializer.cs`, `Assets/Scripts/UI/Screens/NetworkSessionManager.cs` (`EmbeddedDemoServer` only)
+  - **Change:** `CharacterListEntry` gains `Family`, `Job` (u8), `Map` (u16), `OnlineSeconds`, `Kills` (u32), `WeaponType`, `WeaponTypeId`, `Sex` (u8) after `Level`, plus the sentinels `UnknownByte` 255, `UnknownMap` 65,535, `UnknownOnline` and `UnknownKills` 0xFFFFFFFF. The three-argument constructor fills the sentinels. `Write` / `TryRead` for `CharacterListResponsePacket` follow spec §8's layout, 52 bytes per entry. `EmbeddedDemoServer`'s mock roster carries family, job, map and online time. *Exists on the branch (`c6030db`, `49e651c`).*
+  - **Test:** `PacketSerializerTests.CharacterList_RoundTripsFamilyJobMapAndOnlineTime` (EditMode) asserts AC-38 (every field, the sentinels, unsent Sex reads 0). `CharacterEditTests.CharacterList_CarriesFamilyJobMapAndOnlineTime` (PlayMode) asserts AC-39's first clause end-to-end through `FakeShaiyaServer`.
+  - **Covers:** FR-10, AC-38, AC-39, D-17
+  - **Depends on:** TASK-08, TASK-14
+  - **Done when:** Both tests pass, and the `RegisteredTypes` guard test still passes.
+
+- [x] **TASK-30 — Define the three edit packets and their provisional opcodes** *(spec v1.3)*
+  - **Files:** `Assets/Resources/Network/opcodes.json`, `Assets/Scripts/Network/OpcodeTable.cs`, `Assets/Scripts/Network/PacketSerializer.cs`
+  - **Change:** `opcodes.json` gains `RenameCharacterRequest` 775 / `Response` 776, `SetTitleRequest` 777 / 778, `SetNameColorRequest` 779 / 780, all left out of `_confirmed`. `OpcodeNames` gains the six names. `PacketSerializer` gains `CharacterEditResult` (`Ok` 0, `NameTaken` 1, `Invalid` 2, `NotAllowed` 3, `Unreachable` 255), `RenameCharacterRequestPacket` / `SetTitleRequestPacket` (u32 id + 32-byte ASCII), `SetNameColorRequestPacket` (u32 id + u32 RGBA) and `CharacterEditResponsePacket` (u8), with hand-written `Write` / `TryRead`, all four added to `RegisteredTypes`. *Exists on the branch (`c6030db`).*
+  - **Test:** `PacketSerializerTests.CharacterEditPackets_RoundTrip` (EditMode) round-trips all four. The `RegisteredTypes` guard test fails if any lacks a round-trip.
+  - **Covers:** FR-11, AC-09, D-17
+  - **Depends on:** TASK-08, TASK-09
+  - **Done when:** Both tests pass, and no reflection is used on the new paths (AC-10's static half).
+
+- [x] **TASK-31 — Send the edits from `GameClient` and answer them in both scripted servers** *(spec v1.3)*
+  - **Files:** `Assets/Scripts/Network/GameClient.cs`, `Assets/Tests/Shared/FakeShaiyaServer.cs`, `Assets/Scripts/UI/Screens/NetworkSessionManager.cs` (`EmbeddedDemoServer` only)
+  - **Change:** `RenameCharacterAsync`, `SetTitleAsync` and `SetNameColorAsync` send through `SendAndWait` and return the parsed `CharacterEditResult`, or `Unreachable` when `SendAndWait` returns false (no socket, busy slot, suspended session, or no answer within `ConnectTimeoutSeconds`). `FakeShaiyaServer` records `LastRename` / `LastTitle` / `LastNameColor` and answers with a scriptable `EditResult`. `EmbeddedDemoServer` answers `NameTaken` for a mock roster name, `Invalid` for an empty or unparsable request, and `Ok` otherwise. *Exists on the branch (`c6030db`, `40c9fd3`), except the no-answer test.*
+  - **Test:** `CharacterEditTests` (PlayMode). `Rename_SendsTheName_AndReturnsTheServersAnswer` asserts AC-40. `TitleAndNameColour_ReachTheServer` asserts AC-41. *(new)* `Edit_WithNoConnectionOrNoAnswer_ReturnsUnreachable` asserts AC-45's network half: unconnected → `Unreachable` at once; a server scripted not to answer → `Unreachable` after `ConnectTimeoutSeconds`.
+  - **Covers:** FR-11, AC-40, AC-41, AC-45, EC-09
+  - **Depends on:** TASK-14, TASK-30
+  - **Done when:** All three tests pass.
+
 ---
 
 ## 6. Phase 3 â€” Frontend Integration
@@ -286,6 +335,22 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Covers:** FR-09, AC-33, AC-34, AC-35, EC-06, D-15
   - **Depends on:** TASK-27
   - **Done when:** The PlayMode test passes and no port field remains in the modal.
+
+- [x] **TASK-32 — Turn an FR-10 entry into the roster card's values** *(spec v1.3)*
+  - **Files:** `Assets/Scripts/UI/Screens/RosterFields.cs`
+  - **Change:** `RosterFields.Fill(profile, entry, maps)` sets class name (from `Job` and `Family`), online time, location (from `MapNameTable`, else `Map <id>`) and PvP kills. A sentinel leaves its field `null`, so the card shows its placeholder and never the sentinel as a number (EC-08). Card layout and placement are T00017's and are not touched here. *Exists on the branch (`40c9fd3`, `49e651c`).*
+  - **Test:** `RosterAndHeaderActionTests` (EditMode): `Fill_TurnsTheEntryIntoTheCardsValues`, `Fill_CarriesTheKillsTheRankBadgeReads`, and `Fill_LeavesWhatTheEntryDoesNotCarryToThePlaceholder`, which asserts AC-39's second clause.
+  - **Covers:** FR-10, AC-39, EC-08
+  - **Depends on:** TASK-29
+  - **Done when:** The three tests pass.
+
+- [x] **TASK-33 — Validate the edits, send them from Character Select and show each answer** *(spec v1.3)*
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs`, `Assets/Scripts/UI/Screens/TextEntryPopup.cs`, `Assets/Scripts/UI/Screens/NameColorPopup.cs`
+  - **Change:** `OpenRename`, `OpenTitle` and `OpenNameColor` open the popups for the selected character with `ValidateName` (1–30, ASCII letters and digits), `ValidateTitle` (0–30, printable ASCII; empty clears) and the palette, per spec §13. `EditMessage` maps each `CharacterEditResult` to its Flow 5 text. The profile and side panel change only on `Ok`. `TextEntryPopup` trims, validates, locks its buttons while the request is in flight, shows the error and stays open, or closes on success. The button placement is T00017's. *Exists on the branch (`40c9fd3`), except the refused-edit test.*
+  - **Test:** `RosterAndHeaderActionTests` (EditMode): `ValidateName_AcceptsAsciiLettersAndDigits`, `ValidateName_HoldsTheCharNameColumnWidth` (AC-42), `ValidateTitle_AcceptsPrintableAscii_AndEmptyClears` (AC-43), `EditMessage_SaysWhyTheServerRefused` (AC-44, AC-45 messages), `TheTextPopup_IsWired`, `TheColourPopup_ShowsASwatchPerPaletteColour_AndPickingRecolorsTheName`. *(new)* `ARefusedEdit_LeavesTheCharacterUnchanged_AndThePopupOpen` asserts AC-44's "unchanged" and "stays open" clauses.
+  - **Covers:** FR-11, Flow 5, AC-42, AC-43, AC-44, AC-45, EC-09, EC-10, §13 Validation
+  - **Depends on:** TASK-31, TASK-32
+  - **Done when:** All seven tests pass, and `ScreenPrefabTests.TheScreenScripts_BuildNoUiInCode` still passes (spec §14 UI architecture).
 
 ---
 
@@ -343,6 +408,22 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Depends on:** TASK-25
   - **Done when:** Both suites report 100% pass and `CHANGELOG.md` carries the entry with its pending-verification note.
 
+- [ ] **TASK-34 — Local development server** *(spec v1.3)*
+  - **Files:** `tools/DevServer/dev_server.py`, `tools/DevServer/dev_characters.sql`
+  - **Change:** `dev_server.py` listens on `127.0.0.1:30800` / `30810` with the client's framing and `opcodes.json`. It checks accounts against `PS_UserData.dbo.Users_Master` after allow-listing the account (`^[A-Za-z0-9_]{1,12}$`), serves the roster with every FR-10 field from `PS_GameData` (sentinel where no source exists), and answers every edit `NotAllowed`. It writes nothing. `dev_characters.sql` is a set of hand-run sections over the game's own procedures for the local database only (spec D-18). *Exists on the branch (`997e30f`, plus uncommitted edits to `dev_characters.sql`).*
+  - **Test:** Manual MT-08. A Python tool outside the Unity project has no runner here; its contract is the client's, which TASK-29 to TASK-31 test.
+  - **Covers:** D-18, MT-08, §13 Validation (development server row)
+  - **Depends on:** TASK-29, TASK-30
+  - **Done when:** MT-08 passes on a machine with `shaiya-mssql` restored: roster from the database, no `EmbeddedDemoServer` started, and a rename answered "This character cannot be changed."
+
+- [x] **TASK-35 — Full suite run and CHANGELOG for spec v1.3** *(spec v1.3)*
+  - **Files:** `CHANGELOG.md`
+  - **Change:** Run both suites. Add the roster detail fields, the three provisional edit exchanges and the development server to `[Unreleased]`, noting that every layout and opcode is provisional (D-09, D-17) and that title, name colour and online time have no server column yet (A-08). Version per `conditional/versioning.md`.
+  - **Test:** Both suites: `-testPlatform EditMode` and `-testPlatform PlayMode`.
+  - **Covers:** FR-10, FR-11, D-18
+  - **Depends on:** TASK-29 to TASK-34
+  - **Done when:** Both suites report 100% pass and `CHANGELOG.md` carries the entry.
+
 ---
 
 ## 8. Acceptance Walk
@@ -386,6 +467,14 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | AC-35 | Automated | PlayMode — `HostModalTests` (malformed host rejected) | TASK-28 |
 | AC-36 | Automated | EditMode — `HostOverrideTests` (private range permitted in dev, refused in release; public refused in both) | TASK-27 |
 | AC-37 | Automated | EditMode — `HostOverrideTests` (release build ignores the stored override) | TASK-27 |
+| AC-38 | Automated | EditMode — `PacketSerializerTests.CharacterList_RoundTripsFamilyJobMapAndOnlineTime` | TASK-29 |
+| AC-39 | Automated | PlayMode — `CharacterEditTests.CharacterList_CarriesFamilyJobMapAndOnlineTime`; EditMode — `RosterAndHeaderActionTests.Fill_LeavesWhatTheEntryDoesNotCarryToThePlaceholder`; manual MT-08 | TASK-29, TASK-32 |
+| AC-40 | Automated | PlayMode — `CharacterEditTests.Rename_SendsTheName_AndReturnsTheServersAnswer` | TASK-31 |
+| AC-41 | Automated | PlayMode — `CharacterEditTests.TitleAndNameColour_ReachTheServer` | TASK-31 |
+| AC-42 | Automated | EditMode — `RosterAndHeaderActionTests.ValidateName_*` | TASK-33 |
+| AC-43 | Automated | EditMode — `RosterAndHeaderActionTests.ValidateTitle_AcceptsPrintableAscii_AndEmptyClears` | TASK-33 |
+| AC-44 | Automated | EditMode — `RosterAndHeaderActionTests.EditMessage_SaysWhyTheServerRefused` and *(new)* `ARefusedEdit_LeavesTheCharacterUnchanged_AndThePopupOpen`; manual MT-08 | TASK-33 |
+| AC-45 | Automated | PlayMode — *(new)* `CharacterEditTests.Edit_WithNoConnectionOrNoAnswer_ReturnsUnreachable`; EditMode — `EditMessage_SaysWhyTheServerRefused` (`Unreachable` → "Cannot reach server") | TASK-31, TASK-33 |
 
 ---
 
@@ -395,11 +484,13 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | --- | --- | --- | --- |
 | 1 | `git checkout -b T00005` in `shaiya-mobile/` | Before the first edit, per the Mandatory Branch Gate | `git checkout <base> && git branch -D T00005` |
 | 2 | **Optional, unblocks nothing.** Supply the real opcode table, frame layout and cipher for this build (from the `sdev` author or a packet capture). Deliver the opcodes as edits to `Assets/Resources/Network/opcodes.json` and the layout as `NetworkConfig.Framing` values â€” no code change is needed (D-09) | Any time; before TASK-25 for a real login | Restore the shipped `opcodes.json` and the default descriptor |
-| 3 | Restore all seven databases from `Database/*.bak` per `Installation Guide.txt:56`, then start the six services listed in `PSM_Client/Config/PSM_Service.ini` (D-13). Do **not** try to recover `PS_GameDefs_Data.mdf` | Before TASK-25 | Stop the services; the `.bak` files are never modified |
+| 3 | Restore all six databases (rev 5 correction: six, not seven) from `Database/*.bak` per `Installation Guide.txt:56`, then start the six services listed in `PSM_Client/Config/PSM_Service.ini` (D-13). Do **not** try to recover `PS_GameDefs_Data.mdf` | Before TASK-25 | Stop the services; the `.bak` files are never modified |
 | 4 | Set `NetworkConfig.Host` if the server is not on `127.0.0.1`. The ports already default to 30800 and 30810 (D-08) | Before TASK-25 | Clear the field; tests fall back to the fake server |
 | 5 | Supply the real cipher behind `IPacketCipher` before pointing the client at any non-loopback host â€” until then `LoginClient` refuses to send credentials there (D-10) | Before any non-loopback use | N/A â€” the guard is the rollback |
 | 6 | Produce an iOS IL2CPP device build for MT-04 | TASK-24 | N/A â€” read-only |
 | 7 | Run both suites: `Unity.exe -runTests -projectPath shaiya-mobile -testPlatform EditMode` then `-testPlatform PlayMode` | TASK-26 | N/A â€” read-only |
+| 8 | Local development database and server (spec D-18): at the repository root `docker compose up -d` then `./restore-databases.sh`; then, from `shaiya-mobile/`, `python3 tools/DevServer/dev_server.py`. Restart the server after `opcodes.json` or the roster layout changes | Before MT-08 (TASK-34) | Stop the server: the Editor falls back to `EmbeddedDemoServer`. `docker compose down` keeps the restored volume; the `.bak` files are mounted read-only |
+| 9 | Run both suites for spec v1.3; for a quicker loop while iterating, add `-testCategory "!ArtPipeline"` to the EditMode run (the art-pipeline fixtures build every character once) | TASK-35 | N/A — read-only |
 
 ---
 
@@ -411,3 +502,4 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | 2 | 2026-10-31 | 1.1 | Rebased on spec v1.1, which closed every Open Question (D-08 to D-13). **Status Draft â†’ Ready; all four BLOCKED markers removed** (TASK-19, TASK-20, TASK-21, TASK-25). TASK-09 rewritten from a constants file to `OpcodeTable` over `Resources/Network/opcodes.json`; TASK-10 gains the port defaults and the framing descriptor, and a test it did not have. TASK-19, TASK-20, TASK-21 and TASK-25 unblocked, with AC-30 added to TASK-20 and AC-31 to TASK-21. Â§8 gains AC-29 to AC-32; Â§9 commands 2 to 5 rewritten â€” the "answer Q-01" command is gone and the database restore is now a `.bak` restore. No task ticked, added or retired; the count stays 26 | TASK-09, TASK-10, TASK-19, TASK-20, TASK-21, TASK-25, TASK-26; Â§3, Â§8, Â§9 |
 | 3 | 2026-11-01 | 1.2 | Spec v1.2 (Major) specified the development-build server host override. Appended **TASK-27** (gate the override and the D-10 private-range relaxation on a development build) and **TASK-28** (validate, persist and clear the host; remove the port field per D-15), plus six §3 rows and the AC-33 to AC-37 walk. No existing task edited or unticked — TASK-18 and TASK-19 are ticked, so the change to the Login screen is new work at the end of its phase | TASK-27, TASK-28 |
 | 4 | 2026-11-01 | 1.2 | **TASK-24 and TASK-25 retired**, never attempted — no iOS build module and no elevated shell on this machine. Plan Status → Done: 26 tasks ticked, 2 retired. No task edited or unticked; the retired pair is struck through, not deleted, and their seven manual scenarios remain tracked in `verify.md` §6 | TASK-24, TASK-25 |
+| 5 | 2026-11-06 | 1.3 | Spec v1.3 (Major) specified the roster detail fields (FR-10), the character edit exchanges (FR-11, Flow 5) and the local development server (D-18). Appended **TASK-29 to TASK-31** (Backend), **TASK-32, TASK-33** (Frontend Integration) and **TASK-34, TASK-35** (Validation), plus §2 rows, §3 rows 40–55, the AC-38 to AC-45 walk and §9 commands 8 and 9. Command 3 corrected: six `.bak` files, not seven. Plan Status Done → In Progress. Most of the new tasks' code exists on the branch from 2026-11-05; they stay unticked until an implement run confirms them, and two tests are marked *(new)*. No ticked task edited or unticked; the count is 35, with 26 ticked and 2 retired | TASK-29 to TASK-35; §2, §3, §8, §9 |

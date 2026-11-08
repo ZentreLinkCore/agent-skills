@@ -73,6 +73,45 @@ Applies to any Unity 3D / C# mobile client project (e.g. `shaiya-mobile`, `Asset
 - **Git Ignore**:
   - Always ignore `Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, and `.vs/`. Never track cache folders.
 
+### F. Unity Editor & Test Runner Performance
+**Purpose**: Keep Unity verification cheap. Slow EditMode runs are almost always caused by unnecessary recompilation, asset refreshes, or repeated full test runs — not by the tests themselves.
+
+- **Avoid unnecessary recompilation**:
+  - Batch related changes before triggering Unity verification. Never edit one small file, wait for compilation, run tests, and repeat for every change.
+  - Wait for Unity to finish **asset importing**, **script compilation**, **assembly reload**, and **package refresh** before issuing the next command. A command sent mid-reload is discarded or queued behind the reload.
+- **EditMode test execution**:
+  - Never run the full EditMode suite by default during development. Run **affected tests only**, a **specific test class**, or a **test category**.
+  - The full suite runs only: before final delivery, during CI validation, or after major architecture changes.
+  - If EditMode tests take longer than **5 minutes**, stop and investigate the cause before continuing.
+- **Assembly Definition optimization**:
+  - Production code and test code must be separated by `.asmdef`. Test assemblies reference only the runtime assemblies they need.
+  - A single large assembly containing all scripts is prohibited: it inflates compilation time, domain reload time, and test startup time.
+  - Recommended structure:
+
+    ```
+    Assets/
+     ├── Scripts/
+     │    ├── Core/Core.asmdef
+     │    ├── UI/UI.asmdef
+     │    ├── Network/Network.asmdef
+     │    └── Combat/Combat.asmdef
+     │
+     └── Tests/
+          └── EditMode/EditModeTests.asmdef
+    ```
+- **Unity iteration optimization**:
+  - Enable **Enter Play Mode Options** where the project is compatible.
+  - Consider disabling **Domain Reload** and **Scene Reload**.
+  - Before disabling Domain Reload, make sure static fields and singleton state are reset explicitly (`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]`); otherwise stale state leaks between play sessions and tests pass or fail for the wrong reason.
+- **AI Agent Unity workflow**: agents must follow this order, once per change set — not once per file:
+  1. **Plan** the full set of edits before touching anything.
+  2. **Apply all related edits** in one batch (scripts, prefabs, asmdefs, data).
+  3. **Trigger one refresh** and wait for importing, compilation, and assembly reload to complete.
+  4. **Read the compile errors** and fix them all in one pass; return to step 3 only if new errors appear.
+  5. **Run the affected tests only** (class or category), never the full suite.
+  6. **Run the full suite once** at the end of the ticket, or when architecture changed.
+  7. **Report** the command actually run and its result; never claim a Unity run that was not completed.
+
 ---
 
 ## 3. Review & Verification Checklist
@@ -83,3 +122,5 @@ When reviewing or verifying changes to mobile game code:
 4. **Data Contract**: Are item IDs, mob IDs, and skill formulas faithful to the Shaiya server definitions?
 5. **Asset Cleanliness**: Are all `.meta` files present and matched?
 6. **Prefab-First UI**: Are screens built as Unity Prefabs with `[SerializeField]` bindings instead of procedurally hardcoded in C#?
+7. **Assembly Boundaries**: Does each new script sit in the right `.asmdef`, and do test assemblies reference only the runtime assemblies they use?
+8. **Verification Cost**: Were the edits batched into one compile cycle, and was the test run scoped to the affected tests rather than the full EditMode suite?
