@@ -37,7 +37,7 @@ Every document a skill writes is filled from its template in `.agents/template/`
 
 ## 4. Writing a report
 
-For `investigation.md`, `refactor.md`, `verify.md`, `code-review.md`, `design-review.md` ([ticket-numbering.md §5](./ticket-numbering.md#5-the-file-contract)):
+For `investigation.md`, `refactor.md`, `verify.md`, `code-review.md`, `design-review.md`, `test-cases.md` ([ticket-numbering.md §5](./ticket-numbering.md#5-the-file-contract)):
 
 1. **Where.** Ticket folder → `.agents/specs/<project>/T#####/<fixed-name>.md`. A legacy portal spec (`specs/<project>/<portal>/<feature>.md`) → `.agents/reports/<domain>-<feature>-<kind>-<YYYYMMDD>.md`. No ticket folder → `.agents/reports/<scope>-<kind>-<YYYYMMDD>.md`, with the branch named in Metadata. The Ticket row names the `F####` ticket when the work has one (both IDs when a `T#####` folder also exists, [ticket-numbering.md §8.4](./ticket-numbering.md#84-where-the-report-goes)); work with no ticket at all says `None — <reason>`. Never allocate a ticket just to have somewhere to write.
 2. **Re-run.** Before overwriting, append the previous run's line under `<!-- Run history -->` (`- vN — <date> — <what that run found> — <status>`), then bump the Metadata run row and its date, and write one line on what changed. A previous `vN.k` row is a [fix pass](./ticket-numbering.md#fix-pass): append it like any run, number this run `v(N+1)`, and re-check every `✅ FIXED` line rather than trusting it. Never delete a history line.
@@ -84,6 +84,7 @@ For `implement`, `fix`, `refactor`, `migrate`:
 | `/webkit-document` finds the page does not work as specced | Record it under Known Issues. Do not change the code or the spec. |
 | `/webkit-context` finds the request is really a bug | Write the map, then hand off: `/webkit-investigate` owns the root cause. |
 | `/webkit-summarize` notices an open finding | Record it in `summary.md` as open. Do not close it. |
+| `/webkit-test-cases` records a case that failed | Write it in §6 with its hand-off command. Do not diagnose it, grade the spec, or edit `verify.md`. |
 
 ## 9. Who owns what
 
@@ -95,6 +96,7 @@ For `implement`, `fix`, `refactor`, `migrate`:
 | `/webkit-verify` | Checking the implementation against its spec and reporting; then a **Case 1** spec correction (Minor, in place) with its plan change, ticks for plan tasks it proved done, `task.md` | Fixes → `/webkit-fix`; requirement changes and new spec versions (Case 2) → `/webkit-specify`; code quality → `/webkit-code-review` |
 | `/webkit-code-review` | Reviewing a diff's code quality and reporting (with its rows in `task.md`) | Fixes → `/webkit-fix`; spec conformance → `/webkit-verify`; visual depth → `/webkit-design-review` |
 | `/webkit-design-review` | Reviewing the visual layer and reporting (with its rows in `task.md`) | Fixes → `/webkit-fix`; code correctness → `/webkit-code-review`; spec conformance → `/webkit-verify` |
+| `/webkit-test-cases` | The manual test script and the results a tester reports (with its rows in `task.md`) | Grading against the spec → `/webkit-verify`; automated tests → `/webkit-implement`, `/webkit-fix`; a failed case's cause → `/webkit-investigate`; fixing → `/webkit-fix` |
 | `/webkit-investigate` | Finding and proving a root cause, and recommending the fix | Applying it → `/webkit-fix`; new behavior → `/webkit-specify`; cleanup → `/webkit-refactor` |
 | `/webkit-fix` | Applying one report's approved fixes, the version bump and CHANGELOG, then closing the loop: Resolution lines and recomputed status in that report (a fix pass), plan ticks, the spec's §14 Review findings note, `Done` when the ticket closes, `task.md` | New findings → the review skills or `/webkit-investigate`; new behavior or requirement changes → `/webkit-specify`; unapproved cleanup → `/webkit-refactor` |
 | `/webkit-refactor` | Behavior-preserving restructuring toward a stated goal | Bugs → `/webkit-investigate`, then `/webkit-fix`; new behavior → `/webkit-specify`, then `/webkit-implement` |

@@ -2,7 +2,7 @@
 
 <!--
 TEMPLATE: task-tracker (task.md — created by /webkit-specify beside spec.md and plan.md; kept current by
-/webkit-implement, /webkit-verify, /webkit-fix, /webkit-code-review and /webkit-design-review; /webkit-context
+/webkit-implement, /webkit-verify, /webkit-fix, /webkit-code-review, /webkit-design-review and /webkit-test-cases; /webkit-context
 and /webkit-summarize add only a §5 line)
 
 The one page that answers "what is done, what is still open, what comes next" for this ticket. It is a VIEW: the
@@ -42,6 +42,7 @@ Generic fill rules: .agents/rules/conditional/skill-protocol.md §3.
 | Verify | verify.md | — | — |
 | Code review | code-review.md | — | — |
 | Design review | design-review.md | — | — |
+| Manual test | test-cases.md | — | — |
 | Fix | — | — | — |
 
 **Done:** {{done}}/{{N}} tasks · {{fixed}}/{{required}} required findings fixed
@@ -93,7 +94,7 @@ None yet.
 ## 4. Waiting On
 
 <!-- What keeps the ticket from Done that no skill can finish by itself: spec §15 Open Questions, ACs pending a
-     manual check (verify §6), plan §9 Commands for the User not yet run, a spec still Draft / In Review.
+     manual check (verify §6), cases still to run (test-cases.md §3), plan §9 Commands for the User not yet run, a spec still Draft / In Review.
      "Nothing." when empty. -->
 
 - {{Q-01 — <question> — blocks TASK-xx}}

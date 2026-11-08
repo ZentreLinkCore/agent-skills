@@ -25,6 +25,7 @@ What lives where in `.agents/`, and when to load it. This file states no rules; 
 | [webkit.verify](./skills/webkit.verify/SKILL.md) | Adversarial spec conformance | `spec.md` (all of it) | `verify.md` |
 | [webkit.code-review](./skills/webkit.code-review/SKILL.md) | Code quality of the diff | the diff | `code-review.md` |
 | [webkit.design-review](./skills/webkit.design-review/SKILL.md) | Visual-layer fit | the diff, `ui-design.md` | `design-review.md` |
+| [webkit.test-cases](./skills/webkit.test-cases/SKILL.md) | The manual test script, and what a run by hand produced | `spec.md` (the sections that produce cases) | `test-cases.md` |
 | [webkit.fix](./skills/webkit.fix/SKILL.md) | Apply one report's approved fixes and close the loop | that report | code + tests, the report's fix pass |
 | [webkit.investigate](./skills/webkit.investigate/SKILL.md) | Prove a bug's root cause | the symptom, the graph | `investigation.md` |
 | [webkit.refactor](./skills/webkit.refactor/SKILL.md) | Behavior-preserving restructuring | the target | code + tests, `refactor.md` |
@@ -37,7 +38,7 @@ Who owns what, and the handoffs: [skill-protocol.md §9](./rules/conditional/ski
 ## 3. The flow
 
 ```text
-feature:  context ─▶ specify ─▶ implement ─▶ verify · code-review · design-review ─▶ fix ─▶ (Done) ─▶ summarize ─▶ document
+feature:  context ─▶ specify ─▶ implement ─▶ verify · code-review · design-review · test-cases ─▶ fix ─▶ (Done) ─▶ summarize ─▶ document
 bug:      investigate ─▶ fix
 cleanup:  refactor (standalone, or on a ticket's code-review findings)
 ```

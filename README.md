@@ -7,7 +7,7 @@ Rules, workflow commands, and document templates that make AI coding agents (Cla
 Three things, used together:
 
 - **Rules** ([rules/](./rules/)): what is always true in our codebases and how code must be written there. A small **core** set is loaded on every turn ([rules/core/](./rules/core/): the project gate, authority boundary, git workflow, security baseline), plus the [context budget](./rules/context-budget.md) and the [rule router](./rules/rule-router.md); everything else lives in [rules/conditional/](./rules/conditional/) (backend, database, frontend, mobile, realtime, payroll, testing, …) and is read only when the router says the task needs it.
-- **Skills** ([skills/](./skills/)): twelve `/webkit-*` commands, one per stage of the work: context, specify, implement, verify, code-review, design-review, fix, investigate, refactor, document, migrate, summarize. Each one is a written procedure the agent follows step by step; the steps they all share are written once in [skill-protocol.md](./rules/conditional/skill-protocol.md).
+- **Skills** ([skills/](./skills/)): thirteen `/webkit-*` commands, one per stage of the work: context, specify, implement, verify, code-review, design-review, test-cases, fix, investigate, refactor, document, migrate, summarize. Each one is a written procedure the agent follows step by step; the steps they all share are written once in [skill-protocol.md](./rules/conditional/skill-protocol.md).
 - **Templates** ([template/](./template/)): the fixed format of every document a skill writes (spec, plan, task tracker, reports, summaries), so every ticket's documents look the same and a later skill knows where to find each fact.
 
 The skills write their documents into a **ticket folder** (`specs/<project>/T00001/`). Everything a later session needs is on disk there, not in someone's chat history.
@@ -80,6 +80,7 @@ specs/<project>/T00012/
 ├── verify.md          does the code match the spec?                                     (/webkit-verify)
 ├── code-review.md     is the code any good?                                             (/webkit-code-review)
 ├── design-review.md   does the UI fit the design system?                                (/webkit-design-review)
+├── test-cases.md      the manual test script, and what a run by hand produced           (/webkit-test-cases)
 ├── investigation.md   root cause of a bug and its fix plan                              (/webkit-investigate)
 ├── refactor.md        what was restructured, with before/after evidence                 (/webkit-refactor)
 └── summary.md         the whole history compressed; later sessions read it first          (/webkit-summarize)
@@ -96,9 +97,11 @@ flowchart LR
     I --> V["/webkit-verify<br/>verify.md"]
     I --> C["/webkit-code-review<br/>code-review.md"]
     I --> D["/webkit-design-review<br/>design-review.md"]
+    I --> T["/webkit-test-cases<br/>test-cases.md"]
     V --> F["/webkit-fix<br/>fixes + regression tests,<br/>findings marked FIXED"]
     C --> F
     D --> F
+    T --> F
     F --> M["commit · PR · merge"]
     M --> G["/webkit-document<br/>docs/feature.md"]
     M --> Z["/webkit-summarize<br/>summary.md"]
@@ -126,7 +129,7 @@ Run the commands in Claude Code. In another agent, ask it to follow `.agents/ski
    You get a new ticket (say `T00012`) with `spec.md`, `plan.md`, and `task.md`. Read the spec, answer its Open Questions (§15) in the file, and set its Status to `Approved`.
 2. **Implement.** `/webkit-implement T00012`
    It creates branch `T00012` and works through the plan: backend first, then frontend, each task with its test, ticking `plan.md` and `task.md` as it goes. Run any migrations it lists under Commands for the User.
-3. **Check.** `/webkit-verify T00012`, then `/webkit-code-review T00012`, plus `/webkit-design-review T00012` when the change has UI.
+3. **Check.** `/webkit-verify T00012`, then `/webkit-code-review T00012`, plus `/webkit-design-review T00012` when the change has UI. To check it by hand, `/webkit-test-cases T00012` writes the script and `/webkit-test-cases T00012 --record` saves what the run produced.
    Each writes its report into the ticket folder. If verify proves the spec itself was wrong, it corrects the spec and the plan in place.
 4. **Fix.** `/webkit-fix T00012 --verify`, then `/webkit-fix T00012 --code-review`
    Each required finding gets a regression test and the smallest fix. The fix skill then marks the findings `✅ FIXED` in the report, recomputes its status (e.g. `❌ FAILED` → `✅ PASS (after fix pass v1.1)`), and updates the plan, the spec's §14, and `task.md`. **You do not need to re-run the review**, unless its Fix Summary says so.
@@ -151,6 +154,7 @@ Run the commands in Claude Code. In another agent, ask it to follow `.agents/ski
 | `/webkit-verify [T#####]` | Check the code against the spec, adversarially | `verify.md` |
 | `/webkit-code-review [T#####] [path]` | Review a diff for bugs, security, performance, duplication, missing tests | `code-review.md` |
 | `/webkit-design-review [T#####] [path]` | Review the visual layer against the design system | `design-review.md` |
+| `/webkit-test-cases [T#####] [ids]` · `--record` | Write the manual test script a person runs by hand; `--record` saves what the run produced | `test-cases.md` |
 | `/webkit-fix T##### --verify` · `--code-review` · `--design-review` · `--investigation` · `--refactor` | Apply one report's required findings; add `Finding #n` to include an optional one | code, tests, updated report |
 | `/webkit-investigate [path] <symptom>` | Find and prove a bug's root cause | `investigation.md` |
 | `/webkit-refactor <path> <goal>` · `T##### --code-review Finding #n` | Restructure working code without changing behavior | code, tests, `refactor.md` |

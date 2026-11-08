@@ -123,6 +123,7 @@ grep -ril '<feature name or route>' ".agents/specs/$project" --include='*.md' 2>
 | `task.md` | `/webkit-specify` creates it; `/webkit-implement`, `/webkit-verify`, `/webkit-fix`, `/webkit-code-review`, `/webkit-design-review`, `/webkit-context`, `/webkit-summarize` keep it current | Update in place, never overwritten: see [task.md upkeep](#taskmd-upkeep). |
 | `context.md`, `dependency-map.md`, `touched-files.md` | `/webkit-context` | Update in place, filled from [ticket-context](../../template/ticket-context.md), [dependency-map](../../template/dependency-map.md), and [touched-files](../../template/touched-files.md); bump the Metadata **Context Run** row in `context.md` and append the superseded run to its run history. A later skill that finds a listed file wrong does not edit these files: it says so, and the next `/webkit-context` run corrects them. |
 | `summary.md` | `/webkit-summarize` | Overwrite with the latest run, filled from [the ticket-summary template](../../template/ticket-summary.md); bump the Metadata **Summary Run** row and append the superseded run to the run history. It is a compression: the sources stay, and where they disagree the source wins. |
+| `test-cases.md` | `/webkit-test-cases` (results filled by its own `--record` run) | Update in place, filled from [the manual-test-cases template](../../template/manual-test-cases.md); bump the Metadata **Test Run** row and append the superseded run to the run history. Case ids are stable across runs: a case whose requirement changed is retired (`~~TC-07~~`) and replaced, never renumbered or reused. |
 | `investigation.md` | `/webkit-investigate` | Update in place, filled from [the investigation-report template](../../template/investigation-report.md); bump the Metadata **Investigation Run** row and append the superseded run to the run history. Its Fix Plan checkboxes and §9 Resolution are filled by the skill that applies the fix. |
 | `refactor.md` | `/webkit-refactor` | Update in place, filled from [the refactor-report template](../../template/refactor-report.md); bump the Metadata **Refactor Run** row so successive cleanups on one ticket each leave a line, and append the superseded run to the run history. |
 | `verify.md` | `/webkit-verify` (findings closed by `/webkit-fix`) | Overwrite with the latest run, filled from [the verification-report template](../../template/verification-report.md); bump the Metadata **Verification Run** row and append the superseded run to the run history. A scoped run (`/webkit-verify T##### <ids>`) updates it in place instead: the run history and Verification Run row as above, then only §1, §8, and its scoped rows and findings. `/webkit-fix` edits it in place as a [fix pass](#fix-pass). |
@@ -140,7 +141,7 @@ grep -ril '<feature name or route>' ".agents/specs/$project" --include='*.md' 2>
 
 ### Run-history block
 
-`investigation.md`, `refactor.md`, `verify.md`, `code-review.md`, `design-review.md`, `context.md`, and `summary.md` each record their current run in a Metadata **… Run** row (`Investigation Run`, `Refactor Run`, `Verification Run`, `Review Run`, `Context Run`, `Summary Run`) and end with:
+`investigation.md`, `refactor.md`, `verify.md`, `code-review.md`, `design-review.md`, `test-cases.md`, `context.md`, and `summary.md` each record their current run in a Metadata **… Run** row (`Investigation Run`, `Refactor Run`, `Verification Run`, `Review Run`, `Test Run`, `Context Run`, `Summary Run`) and end with:
 
 ```markdown
 <!-- Run history -->
@@ -169,6 +170,7 @@ Findings, evidence, and numbering are otherwise left as the review wrote them. T
 | `/webkit-implement` | §2 ticks (same as plan.md), the §1 Implement row (`done/total tasks`), §4 commands for the user. |
 | `/webkit-verify` | The §1 Verify row, its own §3 items (this run's BLOCKER / REQUIRED FIX), §2 ticks it added to plan.md, §4 pending manual checks, Metadata after a Case 1 correction or a closing. |
 | `/webkit-code-review` · `/webkit-design-review` | Their §1 row and their own §3 items (CRITICAL / HIGH). |
+| `/webkit-test-cases` | The §1 Manual test row, §4 for the cases still to run, and one §5 line. Never §3: a recorded failure is an observation, not a finding. |
 | `/webkit-fix` | Ticks the §3 items it closed (`— fixed <date>`), the §1 Fix row and the source report's row, §2 ticks it added to plan.md, Metadata after a closing. |
 | `/webkit-context` · `/webkit-summarize` | One §5 line (and **Last Updated**) when `task.md` exists; nothing else. `/webkit-context` usually runs before `task.md` exists: `/webkit-specify` then mentions the context map in its own §5 line. |
 

@@ -11,7 +11,7 @@
 | Based on Spec Version | 1.3 |
 | Plan Revision | 4 |
 | Created Date | 2026-11-01 |
-| Plan Status | In Progress — 15/24 tasks complete. Rev 2 (spec v1.1) added TASK-17 – TASK-19; rev 3 (v1.2) TASK-20; rev 4 (v1.3) TASK-21 – TASK-24. All open tasks wait on §9 step 0: T00018 is built next (owner, 2026-11-06), then `main` is merged into `T00007`. TASK-15 runs last. Spec §15 holds Q-01, Q-02, Q-04 and Q-05 (non-blocking per D-02) |
+| Plan Status | In Progress — 18/24 tasks complete. Rev 2 (spec v1.1) added TASK-17 – TASK-19; rev 3 (v1.2) TASK-20; rev 4 (v1.3) TASK-21 – TASK-24. §9 step 0 is **done** (2026-11-09): T00005, T00017 and T00018 are all in `main`, and `main` is merged into `T00007`. TASK-17, TASK-18 and TASK-20 landed on that base; TASK-19's rev-2 half landed, its rev-4 additions did not. Open: TASK-15, TASK-19 (rev 4), TASK-21 – TASK-24. Spec §15 holds Q-01, Q-02, Q-04 and Q-05 (non-blocking per D-02) |
 
 ---
 
@@ -274,7 +274,7 @@
   - **Depends on:** TASK-05, TASK-12
   - **Done when:** The modal gates on exact match and a confirmed delete removes the character from the refreshed list
 
-- [ ] **TASK-17 — Port the creation screen to authored prefabs** (rev 2)
+- [x] **TASK-17 — Port the creation screen to authored prefabs** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Create); `Assets/Prefabs/UI/CharacterCreate/CharacterOptionButton.prefab` (Create); `Assets/Scenes/CharacterCreate.unity` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
     - **Script.** Replace the `ScreenUi` / `EnsureCanvas` / `ClearRows` construction with `[SerializeField]` references: the race, gender and class row containers (no faction row, v1.2; the gender row is filled by TASK-24, rev 4), `CharacterOptionButton` prefab, name `TMP_InputField`, Create, Back and status label. Only option buttons are instantiated, into their rows (spec D-12). TASK-09 / TASK-10's option state machine, name gating, result mapping and `_busy` guard are kept as built.
@@ -287,7 +287,7 @@
   - **Depends on:** §9 step 0
   - **Done when:** both test files green; `grep -rn "ScreenUi" Assets/` finds nothing
 
-- [ ] **TASK-18 — Delete confirmation as a Popup variant** (rev 2)
+- [x] **TASK-18 — Delete confirmation as a Popup variant** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/DeleteCharacterPopup.cs` (Create); `Assets/Prefabs/UI/CharacterSelect/DeleteCharacterPopup.prefab` (Create); `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` (Modify); `Assets/Tests/PlayMode/UI/DeleteCharacterPopupTests.cs` (Create); `Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` (Modify)
   - **Change:**
     - **Component.** `DeleteCharacterPopup : MonoBehaviour` on a variant of `Popup.prefab`, as `ServerConfigPopup` is, with `[SerializeField]` `PopupController popup`, `TMP_InputField confirmField`, `TMP_Text message`.
@@ -304,6 +304,7 @@
 
 - [ ] **TASK-19 — Wire the action row's Create and Delete** (rev 2)
   - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Scripts/UI/Screens/CharacterActionsView.cs` (Modify, rev 4); `Assets/Prefabs/UI/CharacterSelect/EmptyRosterPopup.prefab` (Modify, rev 4); `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify); `Assets/Tests/PlayMode/UI/ScreenPrefabRuntimeTests.cs` (Modify, rev 4)
+  - **Merge note (2026-11-09).** The rev-2 half landed on 2026-11-08 (`CharacterSelectScreen`, `CharacterActionsView.UnimplementedActions()`, both flow test files). The rev-4 half did **not**: the T00018 merge retired the empty-roster popup, so `EmptyRosterPopup.prefab` and its `ScreenPrefabRuntimeTests` case no longer exist on this base, and D-15 has nothing left to attach to. **Needs `/webkit-specify`** to retire or re-target D-15 before this task can close.
   - **Change:**
     - **Field.** + `[SerializeField] DeleteCharacterPopup? deletePopup`, wired in `CharacterSelectionUI.prefab`.
     - **Create.** In `ShowCharacters`, `CharacterActionsView.Create` becomes interactable with 0 or more characters (replacing T00017 FR-06's disabled state). Its `onClick` loads `NetworkSessionManager.CharacterCreateSceneName` through the `LoadScene` seam.
@@ -325,7 +326,7 @@
   - **Depends on:** TASK-18; T00017 merged (spec A-07)
   - **Done when:** the three PlayMode files green; `grep -rn "Character_Create" Assets/Scripts` finds nothing
 
-- [ ] **TASK-20 — Creation starts at race from the account's faction** (rev 3)
+- [x] **TASK-20 — Creation starts at race from the account's faction** (rev 3)
   - **Files:** `Assets/Resources/Game/character-options.json` (Modify); `Assets/Tests/EditMode/Data/CharacterOptionsTableTests.cs` (Modify); `Assets/Scripts/UI/Screens/CharacterCreateScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterCreate/CharacterCreateScreen.prefab` (Modify); `Assets/Tests/EditMode/UI/CharacterCreateScreenTests.cs` (Modify); `Assets/Tests/EditMode/Network/CharacterCreatePacketTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterCreateFlowTests.cs` (Modify)
   - **Change:**
     - ~~**Data.** Faction ids `1` / `2` become `0` (Light) / `1` (Fury)~~ — rev 4: done by TASK-21 with the rest of D-17's ids.

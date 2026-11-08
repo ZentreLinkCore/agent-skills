@@ -8,12 +8,12 @@
 | Ticket Number | T00018 |
 | Feature Name | Faction Selection (Alliance of Light / Union of Fury) |
 | Specification | `.agents/specs/shaiya-mobile/T00018/spec.md` |
-| Based on Spec Version | 1.1 |
-| Plan Revision | 3 |
+| Based on Spec Version | 1.2 |
+| Plan Revision | 8 |
 | Created Date | 2026-11-04 |
-| Plan Status | In Progress |
+| Plan Status | Done |
 
-> Revision 2 brings the plan to spec v1.1 (owner decisions 2026-11-06). Q-01 is answered and TASK-10 retired. The 2026-11-06 `/webkit-implement` run already built most of TASK-12 and TASK-13; what each still lacks is named in its Change. TASK-05 and TASK-11 close on the owner's Editor checks MT-01 / MT-02.
+> TASK-01 – TASK-09 and TASK-12 – TASK-17 are ticked and describe code that exists. **TASK-18 – TASK-20 carry spec v1.2's dev-server work** and are the work left, together with the manual TASK-05 and TASK-11. No Open Question blocks any of them.
 
 ---
 
@@ -25,12 +25,14 @@
 | Backend | None in this repository — `ps_game.exe` and `PS_GameData` are used as they are (spec §8 Backend, Database) |
 | Frontend | Unity 6000.6.7f1, URP, uGUI + TextMeshPro; assemblies `Network` (`Assets/Scripts/Network/`) and `UI.Screens` (`Assets/Scripts/UI/Screens/`); scene `Assets/Scenes/CharacterSelect.unity` |
 | HTTP client | N/A — framed TCP through `GameClient.SendAndWait` (`GameClient.cs:165`) |
-| State | `GameClient.AccountFaction` (session cache, spec D-07); `FactionSelectionView.Selected` / `Current`; `CharacterSelectScreen._busy` |
+| State | `GameClient.AccountFaction` (session cache, spec D-07); `FactionSelectionView.Selected`; `CharacterSelectScreen._busy` |
 | Database conventions | N/A — the client opens no database connection |
-| Design system | Editor-authored prefabs (T00005 D-16): `PlateButton` (Enter Realm's gold / bronze plates), `Popup.prefab` + `PopupController`, `CardPalette`, `CanvasMetrics` (1 dp = 2.625 units); the faction art is the owner's mockup (spec D-11) |
+| Design system | Editor-authored prefabs (T00005 D-16): `GlassCard.prefab`, `PlateButton`, `CardPalette`, `CanvasMetrics` (1 dp = 2.625 units) |
 | Reference implementation | Packets and client: T00005's `CharacterListRequest` / `RequestCharacterListAsync` (`GameClient.cs:129-138`). Screen flow: `CharacterSelectScreen.SelectServerAsync` (`:184-222`). Views: `CharacterSelectionView` / `ServerConfigPopup` (prefab-bound `[SerializeField]`s). Flow tests: `Assets/Tests/PlayMode/Network/LoginFlowTests.cs` on `NetFixture` |
+| Dev server | `tools/DevServer/`. `python -m unittest discover -s tools/DevServer -p 'test_*.py'` runs its suite (standard library, database mocked). **`dist/ShaiyaDevServer.exe` bundles `dev_server.py`, so a code change needs `python tools/DevServer/build_exe.py`**; `python tools/DevServer/dev_server_gui.py` runs the same GUI from source with no rebuild (spec §14 pitfall) |
 | Checks | Compilation through the test runs below; `node .agents/scripts/check-changed.mjs` does not apply |
-| Tests | Unity Test Framework, batch mode, from the repository root: `/Applications/Unity/Hub/Editor/6000.6.7f1/Unity.app/Contents/MacOS/Unity -batchmode -projectPath shaiya-mobile -runTests -testPlatform EditMode -testCategory '!ArtPipeline' -testResults <file>` (add `-nographics` for EditMode), then `-testPlatform PlayMode`; one fixture with `-testFilter`. About 3.5 and 2 minutes; the `ArtPipeline` category (about 29 minutes) runs only when art changes (owner, 2026-11-06). The Unity Editor must be closed. **Pre-existing failures:** none in the 2026-11-06 run (EditMode 438/438, PlayMode 149/149). **Unity side effect:** batch runs rewrite `ProjectSettings/ProjectSettings.asset` (drop `SENTIS_ANALYTICS_ENABLED`); restore it after each run. The private `EmbeddedDemoServer` has no test harness, so it is checked manually (MT-01), as T00007's AC-20 is The dev server's tests run with Python's standard library: `python3 -m unittest discover -s tools/DevServer -p 'test_*.py'` from `shaiya-mobile/` (database mocked) |
+| Tests | Unity Test Framework through `shaiya-mobile/tools/run-tests.ps1` (**corrected in rev 2**; rev 1 named a macOS path): `.	ools
+un-tests.ps1` runs both suites in shadow projects, so **the Editor may stay open**; `-Platform EditMode -Filter '.*FactionSelectionLayoutTests.*'` runs one fixture. Results and logs land in `../.shaiya-mobile-tests/results`. **Pre-existing failures:** `HudAllocationTests.AC18_*`, `ScreenTouchTargetTests.LoginScreen_*`. **Unity side effect:** batch runs rewrite `ProjectSettings/ProjectSettings.asset` (drop `SENTIS_ANALYTICS_ENABLED`) and `shaiya-mobile.slnx`; restore both after each run. The private `EmbeddedDemoServer` has no test harness, so it is checked manually (MT-01), as T00007's AC-20 is |
 
 ---
 
@@ -40,19 +42,16 @@
 | --- | --- | --- | --- |
 | Faction data on the client | `grep -rn -i "faction\|country" Assets/Scripts --include="*.cs"` | `CharacterProfile.Faction` (`:60`), `CharacterInformationView.faction` (`:36,106`), `CharacterActionsView.changeFaction` (`:16`); no packet, opcode or client method | EXTEND those three; CREATE the network half |
 | Faction storage on the server | Read-only `INFORMATION_SCHEMA.COLUMNS` and `OBJECT_DEFINITION` on `shaiya-mssql` | `PS_GameData.dbo.UserMaxGrow`; `usp_Read_User_MaxGrow_R`, `usp_Save_Char_Country_E` | REUSE as the contract's source (spec §3); no client access |
-| Opcode registration | `Assets/Scripts/Network/OpcodeTable.cs:8-27`, `Assets/Resources/Network/opcodes.json` | 13 names; `All` validated at load. Rev 2: `main` now holds 19 names, 775 – 780 taken by T00017 | EXTEND (+4, values 781 – 784) |
+| Opcode registration | `Assets/Scripts/Network/OpcodeTable.cs:8-27`, `Assets/Resources/Network/opcodes.json` | 13 names; `All` validated at load | EXTEND (+4) |
 | Packet structs | `Assets/Scripts/Network/PacketSerializer.cs` | Hand-written `Write` / `TryRead` per struct | EXTEND (+4 structs, +2 enums) |
 | Request / response method | `grep -n "public .*Async\|SendAndWait" Assets/Scripts/Network/GameClient.cs` | `RequestCharacterListAsync:129`, `EnterCharacterAsync:141`, `SendAndWait:165` | EXTEND on the same pattern |
 | Faction panel | `ls Assets/Scripts/UI/Screens/`, `ls Assets/Prefabs/UI/*/` | None. Figma file `7x7zBTJiNFpHGxcWyUWStE` has no faction frame (pages `0:1`, `31:11`, `35:21`) | CREATE `FactionSelectionView` + `FactionSelectionUI.prefab` |
-| ~~Card plate~~ | `Assets/Prefabs/UI/Common/GlassCard.prefab` | The login card (logo crest, glass layers) | Not used (rev 2, spec D-11): the mockup paints the sides |
-| Confirm plates | `PlateButton.cs`; `CharacterActions.prefab` `ReadyButton` | Enter Realm's gold / bronze plates with label colours (T00017 D-22) | REUSE (Confirm copies its look) |
-| Faction art | `find Assets -iname "*faction*"`; `Shaiya Core Stable v1.4` client `Interface/TA_2D_Country*` (read-only, via `tools/asset-extractor/staging`) | `TA_2D_Icon_Faction_Light.png` 56 × 52; the original Country art; the owner's mockups `Assets/UI/TA_2D_FactionSelect_{Concept,2DVisual,2DVisual_Exact}.jpg` | REUSE `TA_2D_FactionSelect_2DVisual.jpg` as `Resources/UI/CharacterSelect/TA_2D_FactionSelect_Backdrop.jpg` (spec D-11) |
-| Change Faction question | `Assets/Prefabs/UI/Common/Popup.prefab`, `PopupController.cs`; `EmptyRosterPopup.prefab` (a variant) | A shared card popup with title, message, OK and Cancel | EXTEND: `ChangeFactionPopup.prefab` as a variant (spec D-12) |
-| Original behaviour | `Shaiya Core Stable v1.4` `sysmsg-uni.txt` (UTF-16, read-only) | 5124 "must choose Union(Alliance)."; 10098 "do you want to go back to where you can select the country?" | REUSE the two texts (spec §8 Messages) |
+| Card plate | `Assets/Prefabs/UI/Common/GlassCard.prefab` | Shared card (`ScreenPrefabTests.TheGlassCard_IsOneSharedPrefab`) | REUSE as a nested instance per card |
+| Confirm plates | `PlateButton.cs`; `Assets/Resources/UI/Login/TA_2D_Btn_{Gold_Ready,Bronze_Pressed}.png` | Idle / active sprites by `interactable` | REUSE |
+| Emblem art | `find Assets -iname "*faction*"` | `TA_2D_Icon_Faction_Light.png` 56 × 52 only; no Fury emblem | Not used (spec D-10); Q-01 |
 | Screen host | `grep -l <CharacterSelectScreen.cs guid> Assets/Prefabs/UI/*/*.prefab` | `CharacterSelectionUI.prefab` holds `CharacterSelectScreen` and `CharacterSelectionView` | EXTEND — nest the panel there |
 | Test fake | `grep -n "public " Assets/Tests/Shared/FakeShaiyaServer.cs` | Fields per answer (`Characters`, `EnterOk`, …), `ReceivedBytes`; no per-opcode count | EXTEND (+`Faction`, +`SelectFactionResult`, +`RequestCount`) |
 | Editor demo server | `NetworkSessionManager.cs:195-320` | 11 demo accounts; one canned 3-character list | EXTEND (spec FR-08) |
-| Database-backed dev server | `grep -n "elif opcode\|def refuse\|def query" tools/DevServer/dev_server.py`; `tools/DevServer/test_dev_server.py`; read-only `usp_Read_User_MaxGrow_R` on `shaiya-mssql` | Handlers for login, auth, list, enter and the edits; no faction branch, so the lookup is logged "ignored opcode" and the client times out. Tests mock `query` and use a `FakeSock`. The procedure reads `Country` by `ServerID` and `UserUID` with no `Del` filter | EXTEND (spec FR-08, D-15) |
 | Flow test base | `Assets/Tests/PlayMode/Network/NetFixture.cs`, `LoginFlowTests.cs` | Fake + client + screen harness | REUSE |
 
 ---
@@ -62,29 +61,44 @@
 | # | Path | Action | Task | Covers |
 | --- | --- | --- | --- | --- |
 | 1 | `shaiya-mobile/Assets/Scripts/Network/OpcodeTable.cs` | Modify | TASK-01 | FR-07 |
-| 2 | `shaiya-mobile/Assets/Resources/Network/opcodes.json` | Modify | TASK-01, TASK-12 | FR-07, D-06 |
-| 3 | `shaiya-mobile/Assets/Tests/EditMode/Network/OpcodeTableTests.cs` | Modify | TASK-01, TASK-12 | AC-17, AC-24 |
+| 2 | `shaiya-mobile/Assets/Resources/Network/opcodes.json` | Modify | TASK-01 | FR-07, D-06 |
+| 3 | `shaiya-mobile/Assets/Tests/EditMode/Network/OpcodeTableTests.cs` | Modify | TASK-01 | AC-17 |
 | 4 | `shaiya-mobile/Assets/Scripts/Network/PacketSerializer.cs` | Modify | TASK-02 | FR-07 |
 | 5 | `shaiya-mobile/Assets/Tests/EditMode/Network/FactionPacketTests.cs` **(new)** | Create | TASK-02 | AC-14, AC-16 |
 | 6 | `shaiya-mobile/Assets/Tests/Shared/FakeShaiyaServer.cs` | Modify | TASK-03 | FR-08 |
 | 7 | `shaiya-mobile/Assets/Scripts/Network/GameClient.cs` | Modify | TASK-04 | FR-01, FR-04, D-07 |
 | 8 | `shaiya-mobile/Assets/Tests/PlayMode/Network/GameClientFactionTests.cs` **(new)** | Create | TASK-04 | AC-04, AC-13, AC-14 |
 | 9 | `shaiya-mobile/Assets/Scripts/UI/Screens/NetworkSessionManager.cs` | Modify | TASK-05 | FR-08 |
-| 10 | `shaiya-mobile/Assets/Scripts/UI/Screens/FactionSelectionView.cs` **(new)** | Create | TASK-06, TASK-13 | FR-03 |
-| 11 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` **(new)** | Create | TASK-06, TASK-13 | FR-03 |
-| 12 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | Modify | TASK-06, TASK-07, TASK-13 | FR-03, FR-05 |
-| 13 | `shaiya-mobile/Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` **(new)** | Create | TASK-06, TASK-13 | AC-03, AC-18, AC-22 |
-| 14 | `shaiya-mobile/Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | Modify | TASK-06, TASK-13 | AC-19 |
-| 15 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-07, TASK-08, TASK-13 | FR-01 – FR-06 |
-| 16 | `shaiya-mobile/Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` **(new)** | Create | TASK-07, TASK-08, TASK-13 | AC-01 – AC-15, AC-20, AC-25 |
-| 17 | `shaiya-mobile/Assets/Tests/PlayMode/UI/ScreenTouchTargetTests.cs` | Modify | TASK-07, TASK-13 | NFR-06 |
+| 10 | `shaiya-mobile/Assets/Scripts/UI/Screens/FactionSelectionView.cs` **(new)** | Create | TASK-06 | FR-03 |
+| 11 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` **(new)** | Create | TASK-06, TASK-10 | FR-03 |
+| 12 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab` | Modify | TASK-06, TASK-07 | FR-03 |
+| 13 | `shaiya-mobile/Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` **(new)** | Create | TASK-06, TASK-10 | AC-18, AC-22, AC-23 |
+| 14 | `shaiya-mobile/Assets/Tests/EditMode/UI/ScreenPrefabTests.cs` | Modify | TASK-06 | AC-19 |
+| 15 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-07, TASK-08 | FR-01 – FR-06 |
+| 16 | `shaiya-mobile/Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` **(new)** | Create | TASK-07, TASK-08 | AC-01 – AC-15, AC-20, AC-22 |
+| 17 | `shaiya-mobile/Assets/Tests/PlayMode/UI/ScreenTouchTargetTests.cs` | Modify | TASK-07 | NFR-06 |
 | 18 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterActionsView.cs` | Modify | TASK-08 | FR-05 |
-| ~~19~~ | ~~`shaiya-mobile/Assets/Resources/UI/CharacterSelect/` (Q-01 emblems)~~ | — | ~~TASK-10~~ | Retired in rev 2: no emblems (spec D-11) |
-| 20 | `shaiya-mobile/Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Backdrop.jpg` **(new)** | Create | TASK-13 | FR-03, D-11 |
-| 21 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/ChangeFactionPopup.prefab` **(new)** | Create | TASK-13 | FR-05, D-12 |
-| 22 | `shaiya-mobile/Assets/Tests/EditMode/Network/PacketSerializerTests.cs` | Modify | TASK-02 | FR-07 (its registry-coverage list) |
-| 23 | `shaiya-mobile/tools/DevServer/dev_server.py` | Modify | TASK-14 | FR-08, D-15 |
-| 24 | `shaiya-mobile/tools/DevServer/test_dev_server.py` | Modify | TASK-14 | AC-26, AC-27, AC-28 |
+| ~~19~~ | ~~`Assets/Resources/UI/CharacterSelect/` (Q-01 emblems)~~ | — | ~~TASK-10~~ | **Retired in rev 2** (spec D-15: no emblem slots) |
+| 20 | `shaiya-mobile/Assets/Scripts/Network/GameClient.cs` | Modify | TASK-12 | FR-01, D-11 |
+| 21 | `shaiya-mobile/Assets/Tests/PlayMode/Network/GameClientFactionTests.cs` | Modify | TASK-12 | AC-24 |
+| 22 | `shaiya-mobile/Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-13, TASK-14, TASK-15 | FR-02, FR-05, D-11, D-12 |
+| 23 | `shaiya-mobile/Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` | Modify | TASK-13, TASK-14, TASK-15, TASK-16, TASK-17 | AC-03, AC-13, AC-14, AC-24, AC-25 |
+| 24 | `shaiya-mobile/Assets/Scripts/UI/Screens/FactionSelectionView.cs` | Modify | TASK-16 | FR-03, D-13 |
+| 25 | `shaiya-mobile/Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` | Modify | TASK-16, TASK-17 | AC-03, AC-18, AC-22, AC-26 |
+| 26 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` | Modify | TASK-17 | FR-03, D-15 |
+| 27 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/ChangeFactionPopup.prefab` | Modify | TASK-17 | FR-05, D-14 |
+| 28 | `shaiya-mobile/Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Header.png` **(new)** | Create | TASK-17 | FR-03, D-15 |
+| 29 | `shaiya-mobile/tools/DevServer/dev_server.py` | Modify | TASK-18, TASK-19 | FR-09, D-17 – D-19 |
+| 30 | `shaiya-mobile/tools/DevServer/test_dev_server.py` | Modify | TASK-18, TASK-19 | AC-27, AC-28, AC-29 |
+| 31 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` | Modify | TASK-21 | FR-03, NFR-07, D-20, D-21 |
+| 32 | `shaiya-mobile/Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` | Modify | TASK-21, TASK-22 | AC-30, AC-31, AC-32 |
+| 33 | `shaiya-mobile/Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Backdrop.png` **(new, owner-supplied)** + `.meta` | Create | TASK-22 | FR-03, D-22 |
+| ~~34~~ | ~~`...TA_2D_FactionSelect_Backdrop.jpg`~~ | Delete | TASK-22 | Replaced by row 33 |
+| 35 | `shaiya-mobile/Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Bleed.jpg` **(new, generated)** + `.meta` | Create | TASK-21, TASK-22 | FR-03, NFR-07, D-20 |
+| 36 | `shaiya-mobile/Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` | Modify | TASK-22 | FR-03, D-22 |
+| 37 | `shaiya-mobile/Assets/Scenes/CharacterSelect.unity` | Modify | TASK-22 | §14 pitfall — clear the Editor's stray `m_RemovedGameObjects` |
+| 39 | `shaiya-mobile/Assets/Tests/PlayMode/Network/DemoServerFactionWalkTests.cs` **(new)** | Create | TASK-05, TASK-11 | AC-21, FR-08 — automates MT-01 and MT-02 against the Editor demo server |
+| 38 | `shaiya-mobile/Assets/Scripts/UI/SafeAreaAdapter.cs` | Modify | TASK-21 | FR-03, NFR-07, AC-30 — raises `SafeAreaChanged` for `FitBackdropToScreen`. **Shared** with every `ScreenCanvas` and `HUDCanvas`. Added by verify run v1 (Case 1): the file was changed on the branch and no row named it |
 
 Each new file ships with its `.meta`.
 
@@ -93,7 +107,7 @@ Each new file ships with its `.meta`.
 ## 4. Phase 1 — Preparation
 
 - **Goal:** the four opcodes exist as data.
-- **Exit check:** `-testPlatform EditMode -testFilter ShaiyaMobile.Tests.EditMode.Network.OpcodeTableTests` green, AC-24's value assertions included.
+- **Exit check:** `-testPlatform EditMode -testFilter ShaiyaMobile.Tests.EditMode.Network.OpcodeTableTests` green.
 
 - [x] **TASK-01 — Register the four faction opcodes as data**
   - **Files:** `Assets/Scripts/Network/OpcodeTable.cs` (Modify); `Assets/Resources/Network/opcodes.json` (Modify); `Assets/Tests/EditMode/Network/OpcodeTableTests.cs` (Modify)
@@ -104,16 +118,6 @@ Each new file ships with its `.meta`.
   - **Covers:** FR-07, D-06, AC-17
   - **Depends on:** §9 step 1
   - **Done when:** the fixture is green
-
-- [ ] **TASK-12 — Opcode values 781 – 784 (spec v1.1)**
-  - **Files:** `Assets/Resources/Network/opcodes.json` (Modify); `Assets/Tests/EditMode/Network/OpcodeTableTests.cs` (Modify)
-  - **Change:**
-    - **Values.** The four faction entries are 781 – 784 (spec D-06, §8 Opcodes); no other entry changes. In the working tree since the 2026-11-06 run.
-    - **Still missing.** `ShippedAsset_GivesEveryNameItsOwnValue` checks only that values are distinct. It must also assert `AccountFactionRequest` 781, `AccountFactionResponse` 782, `SelectFactionRequest` 783 and `SelectFactionResponse` 784.
-  - **Test:** `OpcodeTableTests`: every name in `OpcodeNames.All` has its own value; the four faction values are 781 – 784 (AC-24).
-  - **Covers:** FR-07, D-06, AC-24
-  - **Depends on:** TASK-01
-  - **Done when:** `OpcodeTableTests` green with the value assertions
 
 ---
 
@@ -167,7 +171,7 @@ Each new file ships with its `.meta`.
   - **Depends on:** TASK-03
   - **Done when:** `GameClientFactionTests` green; `LoginFlowTests` and `SessionManagerWiringTests` still green
 
-- [ ] **TASK-05 — `EmbeddedDemoServer` faction branches and new demo accounts**
+- [x] **TASK-05 — `EmbeddedDemoServer` faction branches and new demo accounts**
   - **Files:** `Assets/Scripts/UI/Screens/NetworkSessionManager.cs` (Modify)
   - **Change:**
     - **Account.** Record the account of the last successful `LoginRequest` (`:270-276`).
@@ -179,18 +183,35 @@ Each new file ships with its `.meta`.
   - **Depends on:** TASK-02
   - **Done when:** in Editor Play Mode, `normal1` gets the faction panel and `admin1` gets its roster (checked in TASK-11)
 
-- [ ] **TASK-14 — `dev_server.py` faction branches (spec FR-08, D-15)**
+- [x] **TASK-12 — `GameClient` reports whether the connection is still open**
+  - **Files:** `Assets/Scripts/Network/GameClient.cs` (Modify); `Assets/Tests/PlayMode/Network/GameClientFactionTests.cs` (Modify)
+  - **Change:** expose the socket's open state (e.g. `public bool IsConnected`) so a caller can tell an unanswered request on a live connection from a dropped one. `RequestAccountFactionAsync` keeps returning `false` in both cases and keeps leaving `AccountFaction` `null`; the routing decision belongs to TASK-13, not here.
+  - **Test:** `GameClientFactionTests`: after a lookup the fake never answers but the connection stays open, `IsConnected` is `true` and the call returned `false`; after a dropped connection it is `false`.
+  - **Covers:** FR-01, D-11, AC-24
+  - **Depends on:** TASK-04
+  - **Done when:** `GameClientFactionTests` green
+
+- [x] **TASK-18 — The dev server answers the faction lookup from `UserMaxGrow`**
   - **Files:** `tools/DevServer/dev_server.py` (Modify); `tools/DevServer/test_dev_server.py` (Modify)
   - **Change:**
-    - **Store.** A module-level `{UserUID: faction}` dict under a lock, beside `_sessions`; nothing persisted.
-    - **Queries.** `account_faction(user_uid)`: the stored choice, else `SELECT TOP 1 Country FROM PS_GameData.dbo.UserMaxGrow WHERE ServerID = {SERVER_ID} AND UserUID = {int(user_uid)}`; no row or a `Country` outside 0 – 1 → `None` (logged). `character_count(user_uid)`: `SELECT COUNT(*) FROM PS_GameData.dbo.Chars WHERE UserUID = … AND ServerID = {SERVER_ID} AND Del = 0`.
-    - **`handle`.** `AccountFactionRequest` → `AccountFactionResponse` `<BB` (has, faction). `SelectFactionRequest` (1 byte): > 1 → `InvalidFaction` (1); characters → `HasCharacters` (2); else store it → `Ok` (0); the response's second byte is the faction held after the request (0 when none). Without `self.user`, raise, so `dispatch` refuses.
-    - **`refuse`.** `AccountFactionRequest` → `AccountFactionResponse` with an empty payload; `SelectFactionRequest` → `SelectFactionResponse` `<BB` (255, 0).
-    - **Docstring.** "writes nothing" now also covers the faction choice, held in memory until restart.
-  - **Test:** `test_dev_server.py`, database mocked: AC-26's three lookups; AC-27's change then lookup, with every `query` argument starting `SELECT`; AC-28's refusals (characters, byte 7, no session, a raising query).
-  - **Covers:** FR-08, D-15, AC-26, AC-27, AC-28, EC-13, EC-14
-  - **Depends on:** TASK-12 (the opcode values it reads from `opcodes.json`)
-  - **Done when:** `python3 -m unittest discover -s tools/DevServer -p 'test_*.py'` passes, the existing dev-server tests included
+    - A `faction(user_uid)` reader beside `characters()` / `character_stats()`, running `EXEC PS_GameData.dbo.usp_Read_User_MaxGrow_R @ServerID = 1, @UserUID = <uid>` through the existing `query()` helper. **No row → `None`** (never chosen).
+    - A branch in `handle()` for `OP["AccountFactionRequest"]`, before the `else: ignored opcode` fallback: answers `AccountFactionResponse` with `HasFaction` / `Faction` per spec §8. Not logged in, or a `query()` failure → log and answer `HasFaction = 0` (EC-13).
+    - `ServerID` comes from `SERVERS` (`dev_server.py:76`), not a literal scattered through the file.
+  - **Test:** `test_dev_server.py`: the lookup with a stubbed `query()` returning no row answers `HasFaction = 0`; one row `Country = 1` answers `HasFaction = 1, Faction = 1`; a `query()` that raises answers `HasFaction = 0` and does not propagate.
+  - **Covers:** FR-09, EC-13, AC-27
+  - **Depends on:** TASK-01
+  - **Done when:** `test_dev_server.py` passes
+
+- [x] **TASK-19 — The dev server writes the chosen faction through the stored procedure**
+  - **Files:** `tools/DevServer/dev_server.py` (Modify); `tools/DevServer/test_dev_server.py` (Modify)
+  - **Change:**
+    - A branch for `OP["SelectFactionRequest"]`: a byte other than 0 or 1 → result **1**; an account with at least one character on this server → result **2** and no write (D-19); otherwise **re-read** the row (EC-14) and `EXEC PS_GameData.dbo.usp_Save_Char_Country_E @ServerID = 1, @UserUID = <uid>, @Country = <0|1>, @Insert = <1 when no row, else 0>`, then result **0** with the chosen faction.
+    - `@Country` and `@UserUID` are bound as validated integers, never interpolated from raw packet bytes.
+    - The module header (`dev_server.py:20`) stops claiming it "writes nothing" and names this single exception; rename, title and name colour stay refused.
+  - **Test:** `test_dev_server.py`: a valid choice with no existing row calls the save with `@Insert = 1` and answers `0`; with an existing row, `@Insert = 0`; faction byte `7` answers `1` with no save; an account with a character answers `2` with no save.
+  - **Covers:** FR-09, D-17 – D-19, EC-14, AC-28, AC-29
+  - **Depends on:** TASK-18
+  - **Done when:** `test_dev_server.py` passes
 
 ---
 
@@ -259,26 +280,74 @@ Each new file ships with its `.meta`.
   - **Depends on:** TASK-08; T00017 merged (spec A-01)
   - **Done when:** the three cases are green
 
-- [ ] ~~**TASK-10 — Swap in the emblem art** — BLOCKED (Q-01)~~ — RETIRED in rev 2
-  - ~~Assign the two Q-01 emblems in `FactionSelectionUI.prefab` and replace AC-22's static case with AC-23.~~
-  - **Why retired:** Q-01 is answered by the owner's mockup (spec D-11). FR-03 has no emblems and AC-23 is retired; the art lands in TASK-13.
+- [ ] ~~**TASK-10 — Swap in the emblem art**~~ — **RETIRED in rev 2.** Spec v1.1 D-15 removed the emblem `Image`s entirely: the owner's painted artwork carries both factions, so there is nothing to assign. Q-01 is closed and AC-23 is retired.
 
-- [ ] **TASK-13 — The faction step on the owner's mockup, with the original client's behaviour (spec v1.1)**
-  - **Files:** `Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Backdrop.jpg` (Create, a Sprite copy of `Assets/UI/TA_2D_FactionSelect_2DVisual.jpg`); `Assets/Scripts/UI/Screens/FactionSelectionView.cs`, `Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab`, `Assets/Prefabs/UI/CharacterSelect/CharacterSelectionUI.prefab`, `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Prefabs/UI/CharacterSelect/ChangeFactionPopup.prefab` (Create); the tests below
+- [x] **TASK-13 — Skip the faction step when the lookup goes unanswered on a live connection**
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` (Modify)
+  - **Change:** in `SelectServerAsync`, a `false` from `RequestAccountFactionAsync` no longer always bounces. With `_game.IsConnected` still `true`, fall through to `RequestCharacterListAsync` and `ShowCharacters` with `AccountFaction` left `null` (spec Flow 4). Only a dropped connection keeps `ShowServers` + `LoginMessages.Unreachable`.
+  - **Test:** `CharacterSelectFactionTests`: AC-24 (fake silent on `AccountFactionRequest`, connection open, 1 character → the roster shows it, panel never opens, no `SelectFactionRequest`); AC-14 rewritten (payload `[1, 7]` → the roster, not the server list); AC-13's lookup half still bounces on a dropped connection.
+  - **Covers:** FR-02, D-11, EC-08, EC-11, AC-13, AC-14, AC-24
+  - **Depends on:** TASK-12
+  - **Done when:** `CharacterSelectFactionTests` green
+
+- [x] **TASK-14 — An unanswered change keeps the panel open**
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` (Modify)
+  - **Change:** in `ChooseFactionAsync`, `SelectFactionResult.Unreachable` no longer returns to the server list. The panel stays open, `SetBusy(false)` unlocks it, and the status line reads `LoginMessages.Unreachable`; **Back** still returns to the panel's origin (spec EC-04a).
+  - **Test:** `CharacterSelectFactionTests`: AC-13's change half — after an unanswered `SelectFactionRequest` the panel is still open, its controls interactable, status "Cannot reach server"; Back returns to the origin.
+  - **Covers:** FR-04, EC-04a, AC-13
+  - **Depends on:** TASK-07
+  - **Done when:** `CharacterSelectFactionTests` green
+
+- [x] **TASK-15 — Disable Change Faction while the faction is unknown**
+  - **Files:** `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` (Modify)
+  - **Change:** in `ShowCharacters`, add `_game.AccountFaction.HasValue` to Change Faction's interactable condition, so an empty roster on a server that never reported a faction leaves the button greyed out (spec EC-12).
+  - **Test:** `CharacterSelectFactionTests`: AC-24's roster has Change Faction non-interactable; AC-06 (faction known, 0 characters) still has it interactable.
+  - **Covers:** FR-05, D-12, EC-12, AC-24
+  - **Depends on:** TASK-13
+  - **Done when:** `CharacterSelectFactionTests` green, AC-06 still green
+
+- [x] **TASK-16 — Shade both halves until one is chosen, and gate Confirm**
+  - **Files:** `Assets/Scripts/UI/Screens/FactionSelectionView.cs` (Modify); `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` (Modify)
   - **Change:**
-    - **Panel.** Spec §8 Layout v1.1: `Art` FitInParent 1376 : 768 over a black bleed; the backdrop; two tap halves; two shades; Confirm (Enter Realm's `PlateButton`) anchored to `Art` over the painted plate; the status line above it; Back top-right. `FactionSelectionView` per spec §8 Components, `title` optional (D-11, D-13, D-14).
-    - **Behaviour.** FR-03's Confirm rules and `MustChooseMessage` (D-12).
-    - **Question.** `ChangeFactionPopup.prefab`, a `Popup.prefab` variant: title "CHANGE FACTION", message `ChangeFactionPrompt`, OK and Cancel. Nested last in `CharacterSelectionUI.prefab`; the panel nested right after `CharacterSelection`; both inactive and wired to `CharacterSelectScreen`.
-    - **Screen.** Change Faction → the question → OK opens the panel (FR-05); `HasCharacters` requests the list again (FR-04); every profile carries the faction (FR-06).
-    - **Still missing.** All of the above is in the working tree since the 2026-11-06 run, except AC-25's `RequestCount("SelectFactionRequest") == 0` assertion after Cancel.
-  - **Test:**
-    - `FactionSelectionLayoutTests`: AC-18, AC-22, the view half of AC-03, EC-10, the busy lock, the question's text and variant.
-    - `ScreenPrefabTests`: AC-19 (nesting, order, wiring; `FactionSelectionView.title` optional).
-    - `CharacterSelectFactionTests`: AC-03, AC-06 (raycast over the empty-roster popup), AC-08, AC-13, AC-20, AC-25, and TASK-09's cases.
-    - `ScreenTouchTargetTests`: the panel open, no exemption (NFR-06).
-  - **Covers:** FR-03, FR-04, FR-05, FR-06, NFR-02, NFR-06, D-11 – D-14, AC-03, AC-06, AC-08, AC-13, AC-18, AC-19, AC-20, AC-22, AC-25, EC-11, EC-12
-  - **Depends on:** TASK-06 – TASK-09
-  - **Done when:** the four fixtures green, AC-25's assertion included
+    - **Shading (D-13).** `Refresh` sets each shade by `enabled = Selected != <that half>`, so nothing chosen leaves **both** shaded. Update the method's comment, which currently states the opposite.
+    - **Confirm (D-13).** `interactable = !_busy && Selected.HasValue && Selected != Current` — the first-visit exemption goes. Keep `PlateButton.Sync`.
+    - **Message.** Remove `MustChooseMessage` and the empty-choice branch in `Confirm()`: Confirm can no longer be pressed with nothing selected, so sysmsg 5124 is unreachable.
+  - **Test:** `FactionSelectionLayoutTests`: `Open(null)` → both shades enabled and Confirm non-interactable on `TA_2D_Btn_Bronze_Pressed`; tap Fury → only `LightShade` enabled, Confirm interactable on `TA_2D_Btn_Gold_Ready`; `Open(Light)` → Light selected, `LightShade` off, `FuryShade` on, Confirm non-interactable. `CharacterSelectFactionTests`: AC-03 rewritten to the same expectations; the old "both halves bright" and sysmsg 5124 assertions go.
+  - **Covers:** FR-03, D-13, AC-03, AC-18
+  - **Depends on:** TASK-06
+  - **Done when:** both fixtures green
+
+- [x] **TASK-17 — Hold the painted panel and the Change Faction question to the spec**
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` (Modify); `Assets/Prefabs/UI/CharacterSelect/ChangeFactionPopup.prefab` (Modify); `Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Header.png` (Create); `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` (Modify); `Assets/Tests/PlayMode/Network/CharacterSelectFactionTests.cs` (Modify)
+  - **Change:** the Figma revision (node 31:11) is already in the working tree, uncommitted — land it and hold it to spec §8's layout table: `TitleBanner` with sprite `TA_2D_FactionSelect_Header`, `raycastTarget` off, above both shades in sibling order; **Union of Fury left, Alliance of Light right**; no emblem `Image`s. `ChangeFactionPopup` asks sysmsg 10098 with a way to say no (D-14).
+  - **Test:** `FactionSelectionLayoutTests`: AC-26 (banner sprite and raycast, no emblem `Image`), AC-18's left/right sides and tap-target sizes, AC-22 by construction (D-16). `CharacterSelectFactionTests`: AC-25 — Change Faction asks the question and **No** leaves the roster untouched with nothing sent.
+  - **Covers:** FR-03, FR-05, D-14, D-15, D-16, AC-18, AC-22, AC-25, AC-26
+  - **Depends on:** TASK-16
+  - **Done when:** both fixtures green and the working-tree art is committed
+
+- [x] **TASK-21 — Fill the letterbox and keep the disabled Confirm readable**
+  - **Files:** `Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` (Modify); `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` (Modify)
+  - **Change:**
+    - **`Bleed`** (D-20): it is an existing full-screen `Image` with no sprite and solid black, which is the letterbox the owner reported. Give it the `TA_2D_FactionSelect_Backdrop` sprite and a dim tint (~0.32 grey), `raycastTarget` off, kept **behind** `Art` in sibling order. `Art` keeps `FitInParent`: nothing painted may crop.
+    - **`PlateButton.idleLabelColor`** on `ConfirmButton` (D-21): from T00017's dark brown `(0.22, 0.13, 0.02)` to a muted gold `(0.78, 0.69, 0.5)`, so a disabled Confirm reads on the bronze plate. Only this panel's plate changes; Enter Realm keeps its own.
+  - **Test:** `FactionSelectionLayoutTests`: AC-30 (`Bleed`'s sprite, raycast, dim colour and sibling index below `Art`) and AC-31 (the disabled Confirm's label grayscale > 0.45).
+  - **Covers:** FR-03, NFR-07, D-20, D-21, AC-30, AC-31
+  - **Depends on:** TASK-16, TASK-17
+  - **Done when:** `FactionSelectionLayoutTests` is green
+
+- [x] **TASK-22 — Swap in the owner's backdrop that paints no Confirm and no title**
+  - **Files:** `Assets/Resources/UI/CharacterSelect/TA_2D_FactionSelect_Backdrop.png` (+ `.meta`); the old `.jpg` (+ `.meta`) deleted; `TA_2D_FactionSelect_Bleed.jpg` regenerated; `Assets/Prefabs/UI/CharacterSelect/FactionSelectionUI.prefab` (Modify); `Assets/Scenes/CharacterSelect.unity` (Modify); `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` (Modify)
+  - **Change:**
+    - **Import.** The PNG must be `textureType: 8` / `spriteMode: 1`; dropped in, Unity makes it a plain texture and the `Image` resolves to null (§14).
+    - **Reference.** Point `Backdrop` at the PNG's GUID — deleting the `.jpg` orphans the old one.
+    - **Ratio.** `AspectRatioFitter.aspectRatio` → `1672 / 941` (D-22), or the art is stretched.
+    - **Bleed.** Regenerate `TA_2D_FactionSelect_Bleed.jpg` from the new PNG, same recipe as D-20.
+    - **Scene.** Clear any `m_RemovedGameObjects` the Editor recorded on the `CharacterSelectionUI` instance while the prefab changed on disk (§14).
+    - **Confirm's test.** The old `Confirm_LiesOverThePaintedPlate` asserted it covered a plate that no longer exists; it becomes a check that Confirm sits low and centred with nothing painted behind it.
+  - **Test:** `FactionSelectionLayoutTests` (AC-30's new sprite and white tint, AC-32's asset-derived ratio) and `ScreenPrefabTests.TheScene_RemovesNothingFromItsScreenPrefab`.
+  - **Covers:** FR-03, NFR-07, D-20, D-22, AC-30, AC-32
+  - **Depends on:** TASK-21
+  - **Done when:** `FactionSelectionLayoutTests` and `ScreenPrefabTests` are green
 
 ---
 
@@ -287,11 +356,18 @@ Each new file ships with its `.meta`.
 - **Goal:** every AC in spec §10 is exercised, and both suites run together.
 - **Exit check:** EditMode and PlayMode suites green except §1's pre-existing failures; MT-01 and MT-02 recorded; MT-03 recorded, or pending with its reason.
 
-- [ ] **TASK-11 — Full suites and manual checks**
+- [x] **TASK-20 — Walk the faction flow against the real database**
+  - **Files:** None — manual checks
+  - **Change:** run MT-04 and MT-05 with `dev_server.py` pointed at the local `PS_GameData`. Record the `UserMaxGrow` row read back after MT-04, which is what finally confirms or refutes **A-02** (`Country` 0 = Light, 1 = Fury). If it refutes it, the two enum values swap in `PacketSerializer` and that is a Minor spec change, not this task's work.
+  - **Covers:** AC-27, AC-28, AC-29, A-02
+  - **Depends on:** TASK-19
+  - **Done when:** MT-04 and MT-05 are recorded with what was seen, including the stored `Country` value
+
+- [x] **TASK-11 — Full suites and manual checks**
   - **Files:** None — runs and manual checks
-  - **Change:** run both suites with `-testCategory '!ArtPipeline'` (§1), and the dev server's tests. Walk MT-01 and MT-02 in the Editor against the demo server, and MT-04 against the dev server. Walk MT-03 on a notched phone, or record it as pending.
-  - **Covers:** AC-01 – AC-22, AC-24 – AC-28, SC-01 – SC-05
-  - **Depends on:** TASK-01 – TASK-09, TASK-12 – TASK-14
+  - **Change:** run both suites. Walk MT-01 and MT-02 in the Editor against the demo server. Walk MT-03 on a notched phone, or record it as pending.
+  - **Covers:** AC-01 – AC-23, SC-01 – SC-05
+  - **Depends on:** TASK-01 – TASK-09 (TASK-10 when Q-01 is answered)
   - **Done when:** both suite commands report no failure beyond §1's pre-existing list; MT-01 and MT-02 recorded with what was seen
 
 ---
@@ -302,32 +378,36 @@ Each new file ships with its `.meta`.
 | --- | --- | --- | --- |
 | AC-01 | Automated | `-testFilter ShaiyaMobile.Tests.PlayMode.Network.CharacterSelectFactionTests` | TASK-07 |
 | AC-02 | Automated | `CharacterSelectFactionTests` | TASK-07 |
-| AC-03 | Automated | `FactionSelectionLayoutTests` · `CharacterSelectFactionTests` | TASK-06, TASK-07, TASK-13 |
+| AC-03 | Automated | `FactionSelectionLayoutTests` · `CharacterSelectFactionTests` (both shaded → one shaded; bronze → gold) | TASK-16 |
 | AC-04 | Automated | `GameClientFactionTests` · `CharacterSelectFactionTests` | TASK-04, TASK-07 |
 | AC-05 | Automated | `CharacterSelectFactionTests` | TASK-07 |
-| AC-06 | Automated | `CharacterSelectFactionTests` | TASK-08, TASK-13 |
+| AC-06 | Automated | `CharacterSelectFactionTests` | TASK-08 |
 | AC-07 | Automated | `CharacterSelectFactionTests` | TASK-08 |
-| AC-08 | Automated | `CharacterSelectFactionTests` | TASK-08, TASK-13 |
+| AC-08 | Automated | `CharacterSelectFactionTests` | TASK-08 |
 | AC-09 | Automated | `CharacterSelectFactionTests` | TASK-08 |
 | AC-10 | Automated | `CharacterSelectFactionTests` | TASK-07 |
 | AC-11 | Automated | `CharacterSelectFactionTests` | TASK-07 |
 | AC-12 | Automated | `CharacterSelectFactionTests` | TASK-07 |
-| AC-13 | Automated | `GameClientFactionTests` · `CharacterSelectFactionTests` | TASK-04, TASK-07, TASK-13 |
-| AC-14 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.Network.FactionPacketTests` · `GameClientFactionTests` · `CharacterSelectFactionTests` | TASK-02, TASK-04, TASK-07 |
+| AC-13 | Automated | `GameClientFactionTests` · `CharacterSelectFactionTests` (lookup → server list; change → panel stays open) | TASK-13, TASK-14 |
+| AC-14 | Automated | `FactionPacketTests` · `GameClientFactionTests` · `CharacterSelectFactionTests` (malformed → the **roster**, faction unknown) | TASK-02, TASK-13 |
 | AC-15 | Automated | `CharacterSelectFactionTests` | TASK-07 |
 | AC-16 | Automated | `FactionPacketTests` | TASK-02 |
 | AC-17 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.Network.OpcodeTableTests` | TASK-01 |
-| AC-18 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.FactionSelectionLayoutTests` | TASK-06, TASK-13 |
-| AC-19 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.ScreenPrefabTests` | TASK-06, TASK-13 |
-| AC-20 | Automated | `CharacterSelectFactionTests` | TASK-08, TASK-13 |
+| AC-18 | Automated | `FactionSelectionLayoutTests` (tap targets, safe area, Fury left / Light right, banner above the shades) | TASK-16, TASK-17 |
+| AC-19 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.UI.ScreenPrefabTests` | TASK-06 |
+| AC-20 | Automated | `CharacterSelectFactionTests` | TASK-08 |
 | AC-21 | Manual | MT-01 — Editor Play Mode against the demo server | TASK-05, TASK-11 |
-| AC-22 | Automated | `FactionSelectionLayoutTests` (no per-frame code on the panel) | TASK-13 |
-| ~~AC-23~~ | — | Retired in spec v1.1 | ~~TASK-10~~ |
-| AC-24 | Automated | `-testFilter ShaiyaMobile.Tests.EditMode.Network.OpcodeTableTests` | TASK-12 |
-| AC-25 | Automated | `CharacterSelectFactionTests` | TASK-13 |
-| AC-26 | Automated | `python3 -m unittest discover -s tools/DevServer -p 'test_*.py'` | TASK-14 |
-| AC-27 | Automated | `test_dev_server.py` | TASK-14 |
-| AC-28 | Automated | `test_dev_server.py` | TASK-14 |
+| AC-22 | Automated | `FactionSelectionLayoutTests` — by construction, no frame callback on the panel's scripts (D-16) | TASK-17 |
+| ~~AC-23~~ | — | **Retired in spec v1.1** (D-15: no emblem `Image`s) | ~~TASK-10~~ |
+| AC-24 | Automated | `GameClientFactionTests` · `CharacterSelectFactionTests` (silent lookup, connection open → roster; Change Faction greyed out) | TASK-12, TASK-13, TASK-15 |
+| AC-25 | Automated | `CharacterSelectFactionTests` (sysmsg 10098 asked; **No** leaves the roster untouched) | TASK-17 |
+| AC-26 | Automated | `FactionSelectionLayoutTests` (banner sprite and raycast; no emblem `Image`) | TASK-17 |
+| AC-27 | Automated; Manual | `test_dev_server.py` (lookup branches) · MT-04 | TASK-18, TASK-20 |
+| AC-28 | Automated; Manual | `test_dev_server.py` (save with `@Insert` 1 / 0) · MT-04, which reads `UserMaxGrow` back | TASK-19, TASK-20 |
+| AC-30 | Automated | `FactionSelectionLayoutTests` (`Bleed`'s sprite, dim tint and order) | TASK-21 |
+| AC-31 | Automated | `FactionSelectionLayoutTests` (disabled Confirm label grayscale) | TASK-21 |
+| AC-32 | Automated | `FactionSelectionLayoutTests` (asset-derived aspect; no painted plate behind Confirm) | TASK-22 |
+| AC-29 | Automated; Manual | `test_dev_server.py` (`HasCharacters`, no write) · MT-05 | TASK-19, TASK-20 |
 
 ---
 
@@ -335,13 +415,18 @@ Each new file ships with its `.meta`.
 
 | Order | Command / Action | When | Rollback |
 | --- | --- | --- | --- |
-| 1 | ~~Land T00017 (and T00015, in the order you choose for those two) first~~ — done 2026-11-06: T00017 merged, T00018 branched from `main`; T00015 follows this ticket (spec A-01) | Before TASK-01 | N/A — ordering |
-| 2 | Close the Unity Editor before each implement run | Each run | N/A |
-| ~~3~~ | ~~Ask the designer for the two emblems in spec Q-01~~ — retired in rev 2: Q-01 answered by the owner's mockup (spec D-11) | — | — |
-| 4 | After this ticket merges, continue T00007 (plan rev 3): its TASK-20 reads `GameClient.AccountFaction`, and its create / delete opcodes (775 – 778) must move off `main`'s 775 – 784 | After merge | N/A — ordering |
-| 5 | Walk MT-01 and MT-02 in the Editor (Play Mode from `Login.unity`) and report what you saw | Before `/webkit-verify` closes TASK-05 and TASK-11 | N/A |
-| 6 | Answer spec Q-04: where the roster shows the account's faction | Any time; it does not block | N/A |
-| 7 | MT-04: from `shaiya-mobile/`, `SHAIYA_DB_CONTAINER=shaiya-mssql python3 tools/DevServer/dev_server.py`, then Editor Play Mode (`admin1`; then a database account with no characters) | After TASK-14 | Stop the dev server (Ctrl+C); the Editor falls back to its demo server |
+| ~~1~~ | ~~Land T00017 first~~ | — | **Done** — T00017 merged (`63fba02`), `main` merged into `T00018` (`f81ff9d`) |
+| ~~2~~ | ~~Close the Unity Editor before each implement run~~ | — | **Superseded in rev 2** — `tools/run-tests.ps1` mirrors shadow projects, so the Editor may stay open |
+| ~~3~~ | ~~Ask the designer for the two emblems (Q-01)~~ | — | **Retired in rev 2** — spec v1.1 D-15 removed the emblem slots |
+| 5 | In the Unity Editor run `Shaiya > Build Character Prefabs`, then `Shaiya > Build Weapon Art`, then `Shaiya > Rebuild Character Select Dais`, and commit the rewritten scene. `CharacterSelect.unity` holds 16 dais-body GUIDs that exist on no machine, so it will not open and 7 `ScreenPrefabTests` fail. Pre-existing, owned by T00017's pipeline | Before TASK-11 | The scene is regenerated, so re-run the three commands |
+| 6 | Walk MT-01 and MT-02 in Editor Play Mode against the demo server (**stop any dev server first** — `EmbeddedDemoServer` only runs when nothing holds port 30800) | TASK-05, TASK-11 | N/A — read-only checks |
+| 4 | After this ticket merges, continue T00007 (plan rev 3): its TASK-20 reads `GameClient.AccountFaction` | After merge | N/A — ordering |
+| 7 | Answer spec Q-02 with a packet capture when you want the faction step to work against a live **`ps_game.exe`**. The dev server no longer needs it (FR-09) | Any time | N/A |
+| 7b | **Before MT-04, make the running dev server carry TASK-18 / TASK-19.** Either `python tools/DevServer/build_exe.py` (rebuilds `dist/ShaiyaDevServer.exe`, installs PyInstaller when missing) **or** run `python tools/DevServer/dev_server_gui.py` from source and skip the rebuild. Omitting this walks MT-04 against the old binary, where opcode 781 is still ignored and FR-09 reads as unimplemented | Before TASK-20 | Keep the previous `dist/ShaiyaDevServer.exe`; nothing else is written |
+| 8 | Have `sqlcmd` on PATH and `PS_GameData` ONLINE before walking MT-04 / MT-05; `dev_server.py` reads it over Windows authentication, or set `SHAIYA_DB_CONTAINER` for a docker instance | Before TASK-20 | N/A — read path unchanged |
+| ~~10~~ | ~~Re-export the backdrop without its painted Confirm (Q-04)~~ | — | **Done 2026-11-08** — the owner supplied `TA_2D_FactionSelect_Backdrop.png` (D-22) |
+| 11 | **Close the Unity Editor, or at least the Character Select scene, before a run that edits prefab YAML.** On 2026-11-08 an open Editor saved the scene with `Bleed` and `BackButton` marked removed from the prefab instance | Each run that touches a prefab | Clear `m_RemovedGameObjects` on that instance, or revert the overrides in the Editor |
+| 9 | MT-04 **writes** a `UserMaxGrow` row for the test account. To re-run it from scratch: `DELETE FROM PS_GameData.dbo.UserMaxGrow WHERE ServerID = 1 AND UserUID = <uid>` | After TASK-20 | That DELETE is the rollback |
 
 ---
 
@@ -350,10 +435,19 @@ Each new file ships with its `.meta`.
 > - **Spec Minor change** that affects the plan: edit the affected tasks in place, bump **Plan Revision**, add a row. **Based on Spec Version** is unchanged.
 > - **Spec Major change**: bring the plan to the new version, set **Based on Spec Version** to it, bump **Plan Revision**, add a row.
 > - **Plan-only correction** (wrong path, missing task, wrong order; the spec is right): edit in place, bump **Plan Revision**, add a row.
+
+| Revision | Date | Spec Version | Change | Tasks |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-11-04 | 1.0 | Created plan | All |
+| 6 | 2026-11-08 | 1.2 | Added **TASK-22** for the owner's backdrop swap, §3 rows 33 – 37 (the `.jpg` retired), §8's AC-32 row, §9 command 11 (close the Editor before prefab edits) and retired command 10 with Q-04. Ticked tasks untouched | TASK-22 |
+| 5 | 2026-11-08 | 1.2 | Added **TASK-21** for the two prefab corrections the owner reported (black letterbox, unreadable disabled Confirm), §3 rows 31 – 32, §8 rows for AC-30 / AC-31, and §9 command 10 for Q-04's art re-export. Ticked tasks untouched | TASK-21 |
+| 4 | 2026-11-07 | 1.2 | **Plan-only correction.** §9 had no row for rebuilding `dist/ShaiyaDevServer.exe`, which bundles `dev_server.py`, so MT-04 would have been walked against a build without TASK-18 / TASK-19. Added command 7b (rebuild, or run from source) and named the dev server's run and test commands in §1. No task changed | — (§1, §9) |
+| 3 | 2026-11-07 | 1.2 | Added TASK-18 (dev-server lookup), TASK-19 (dev-server write through `usp_Save_Char_Country_E`) and TASK-20 (walk MT-04 / MT-05, which also settles A-02). §3 gained `dev_server.py` and `test_dev_server.py`; §8 gained AC-27 – AC-29; §9 gained the sqlcmd prerequisite and the row-delete rollback. Ticked tasks untouched | TASK-18 – TASK-20 |
+| 2 | 2026-11-07 | 1.1 | Brought the plan to spec v1.1: added TASK-12 (connection state), TASK-13 (skip the faction step on a silent lookup), TASK-14 (an unanswered change keeps the panel open), TASK-15 (Change Faction off while the faction is unknown), TASK-16 (both halves shaded, Confirm gated), TASK-17 (land the painted panel and the sysmsg 10098 question). Retired TASK-10 with Q-01 and AC-23. Corrected §1's test command to `tools/run-tests.ps1`, §3's opcode row, and §9's commands; added the dais rebuild and MT-01 commands. Ticked tasks untouched | TASK-10, TASK-12 – TASK-17 |
 > - A task already ticked `[x]` is never edited or unticked. A change to finished work is a new task appended to its phase.
 
 | Plan Revision | Date | Spec Version | Change | Changed Tasks |
 | --- | --- | --- | --- | --- |
+| 8 | 2026-11-08 | 1.2 | **Plan closed.** TASK-05, TASK-11 and TASK-20 ticked and Plan Status set to `Done`. §1's claim that "no harness reaches the private demo server" was wrong — `NetworkSessionManager.EnsureInstance()` is what starts it and publishes its port on `Config` — so MT-01 and MT-02 were automated as `DemoServerFactionWalkTests` (§3 row 39) instead of walked by hand. MT-04 was walked by the owner; MT-05's two halves are proven by AC-07, the live `admin1` refusal and the unit test asserting no write. MT-03 stays manual and explicitly does not gate the ticket | TASK-05, TASK-11, TASK-20 |
+| 7 | 2026-11-08 | 1.2 | Plan side of verify run v1's Case 1 spec correction: §3 gains row 38 for `SafeAreaAdapter`, which the branch modified and no row named, and which AC-30 depends on. No task added, edited, re-ordered or unticked — the corrected FR-09 / AC-27 text describes what TASK-18 already built, and the two open findings (#1, #2) belong to `/webkit-fix`, not the plan | None |
 | 1 | 2026-11-04 | 1.0 | Created plan | All |
-| 2 | 2026-11-06 | 1.1 | Brought to spec v1.1 (Major): the owner's mockup and the original client's behaviour, opcodes 781 – 784. Also records the 2026-11-06 implement run's drift: ticked TASK-06 still describes v1.0's GlassCards and emblems (TASK-13 supersedes it); ticked TASK-09 expected "no popup" on the empty account, but T00017 as merged keeps its empty-roster popup open, and Change Faction is reached over it (spec EC-12); `PacketSerializerTests.cs` joined §3 for its registry list; the test command excludes the `ArtPipeline` category | §1, §2, §3, §8, §9; TASK-10 retired; TASK-11 edited; TASK-12 and TASK-13 added |
-| 3 | 2026-11-06 | 1.1 | Spec Minor change: the dev server answers the faction exchange (FR-08, D-15). TASK-14 added; TASK-11 now also runs the dev server's tests and MT-04 | §1, §2, §3, §8, §9; TASK-11 edited; TASK-14 added |

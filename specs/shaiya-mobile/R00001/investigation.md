@@ -5,12 +5,12 @@
 | Field | Value |
 | --- | --- |
 | Ticket | R00001 (shaiya-mobile) |
-| Investigation Type | Bug |
-| Severity | LOW — a placeholder label that fails the project's conservative contrast measure (4.43:1) but renders at 4.76:1 over its current backing plate |
-| Affected Area | combat HUD · `StatusHud` target frame · frontend (Unity UI / TextMeshPro, builder-generated prefab) |
-| Branch Analyzed | R00001, working tree at `3e09a89` plus the uncommitted design-review fix pass v1.1 |
-| Investigation Date | 2026-10-31 |
-| Investigation Run | v2 — new issue: target level label contrast, found by `/webkit-fix R00001 --design-review` (v1 page-badge allocation is fixed; see the run history) |
+| Investigation Type | Bug — test infrastructure |
+| Severity | **MEDIUM** — no shipped behaviour is wrong, but AC-17 / NFR-02 / SC-03 cannot be verified while the measurement counts other threads' allocations |
+| Affected Area | test infrastructure · `Assets/Tests/PlayMode/Input/InputAllocationTests.cs` · `Assets/Tests/PlayMode/UI/HudAllocationTests.cs` · `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` · Unity's `AllocatingGCMemoryConstraint` |
+| Branch Analyzed | `R00001`, at `main`'s tip `2301c6c` (R00001 merged in PR #6), carrying the v3 partial fix (uncommitted) |
+| Investigation Date | 2026-11-08 |
+| Investigation Run | v5 — **root cause confirmed by controlled experiment.** Completes v4: of its two proposed mechanisms, the "previous frame" one stays refuted and the thread-filter one is now proven, isolated to a single line |
 
 ---
 
@@ -22,33 +22,53 @@
 
 ### Summary
 
-The target frame's "Lv. 70" label is white on `CardPalette.TargetAccent` `(0.85, 0.25, 0.25)`. That's **4.43:1** under the project's own measure (`CardPalette.ContrastRatio`, opaque colour), just under the 4.5:1 label rule. No test caught it, because `TargetAccent` was never added to `CardPalette.LabelBearingSurfaces`, the list `CardPaletteContrastTests` checks.
+`AllocatingGCMemoryConstraint` reports allocations made by **any thread** while the measured delegate ran, not allocations made by the delegate.
 
-The fix: darken the token to `(0.80, 0.22, 0.22)` (**5.01:1**) and add it to that list, so the existing contrast test guards it from now on.
+The constraint filters the shared `GC.Alloc` recorder to the current thread for the window, but then calls **`CollectFromAllThreads()` in its `finally`, before reading `sampleBlockCount`** (`AllocatingGCMemoryConstraint.cs:74-80`). Re-widening the filter before the read brings the other threads' samples into the number. A measurement taken on the main thread therefore fails whenever a worker thread — the job system, the asset pipeline, the Editor — happened to allocate during it.
+
+This was proven by a controlled probe, not inferred. Holding everything else constant and changing only that one call took contamination from 133/3000 windows to **0/3000**.
+
+### What this explains
+
+- **A random control on a random frame, about one run in three.** The hit rate per window is tiny; the number of windows is not.
+- **Five of six failures in `CodeReview06`.** Purely its window count. At the per-window probability implied by "one run in three" (p ≈ 5.9 × 10⁻⁵ over 6,900 windows per run), `CodeReview06`'s 6,000 windows should take **87.0%** of all failures; **83.3%** (5 of 6) were observed. v4 listed this asymmetry as unexplained; it is just arithmetic.
+- **Why the v3 fixture fix helped but did not cure.** Its ~12,000 strings per run were allocated on the **main thread, inside the window**, so they were counted correctly. Removing them removed a real source; it could not remove the cross-thread one.
+- **Why `SafeAreaAdapter`'s `[ExecuteAlways]` A/B "failed twice and passed 4/4".** Six samples from a measurement with a ~10⁻⁴-per-window false-positive rate and thousands of windows per run. The attribute's justification does not follow from that evidence (§8).
+
+### What this means for the ACs
+
+AC-17, NFR-02 and SC-03 are **not verified today** — the instrument is wrong, in the direction of false failures. No evidence of a real allocation regression was found in R00001's tap path. R00001's **AC-15 is unaffected**: it is touch size, and the `AC-15` named in this fixture is T00002's allocation criterion (corrected in verify v5; earlier runs of this report had the wider claim).
 
 ---
 
 ## 2. Issue Description
 
-- **Reported Symptom:** "Lv. 70" on the target portrait measures 4.42:1 (white on red). It was reported as an additional issue in the `/webkit-fix R00001 --design-review` summary, 2026-10-31.
-- **Expected Behavior:** Every white label sits on a surface that clears `CardPalette.MinLabelContrast = 4.5f` (`Assets/Scripts/UI/CardPalette.cs:21`), measured on the opaque colour (`CardPalette.cs:97`: "Alpha is ignored … the opaque colour is the conservative case for a white label"). This is WCAG 2.1 SC 1.4.3 for normal text; the label is 32 units = 12.2 dp.
-- **Actual Behavior:**
-  - `TargetLevel` (`Color.white`, `CardUIPrefabBuilder.cs:173`) is a child of `TargetPortrait` (`:163`), covering its bottom 35 %.
-  - `TargetPortrait` is `CardPalette.TargetAccent` = `(0.85, 0.25, 0.25, 0.95)` (`:145`, `CardPalette.cs:68`).
-  - White on that colour is **4.427:1** opaque. Composited at a = 0.95 over the frame's `SurfaceCard` plate, it is 4.761:1.
-- **Steps to Reproduce:**
-  1. Read `TargetPortrait`'s `m_Color` from `Assets/Prefabs/UI/Hud/StatusHud.prefab`: `{r: 0.85, g: 0.25, b: 0.25, a: 0.95}`, no sprite.
-  2. Compute `CardPalette.ContrastRatio(Color.white, CardPalette.TargetAccent)`: 4.427.
-  3. Compare with `CardPalette.MinLabelContrast` (4.5): it fails.
-- **Reproduced:** YES. Computed 2026-10-31 with the WCAG formula `CardPalette` uses, from the serialized prefab colour (read-only Python over the YAML; no code run against the project).
-- **Frequency and Reach:** Always, wherever the target frame shows (every landscape and portrait layout). The text is currently placeholder ("Lv. 70", spec 1.1 FR-09 / EC-08) until T00006 supplies a target.
-- **First Seen:** `63f6227` (R00001) introduced the colour as a literal. The design-review fix pass moved it into `CardPalette.TargetAccent` unchanged, and deliberately left it out of `LabelBearingSurfaces`.
+### Reported Symptom
 
-**Error / log excerpt:**
+`InputAllocationTests` fails with `Tapping <Control> allocated GC memory on frame <N>; AC-17 requires 0 B.` — a different control and frame every time. Six occurrences on 2026-11-08: `Slot_7` f97, `Potion_5` f226, `AutoButton` f8, joystick alpha fade f52, `Potion_7` f112, `Utility_Rest` f82.
 
-```text
-None — measured value: white on (0.85, 0.25, 0.25) = 4.427:1 < CardPalette.MinLabelContrast 4.5
-```
+### Expected vs Actual
+
+- **Expected** (spec AC-17 / NFR-02 / SC-03): the new controls allocate 0 B per frame, and the test returns the same verdict on the same code.
+- **Actual:** the verdict varies run to run on identical code, because the number it reads includes allocations from threads the test does not control.
+
+### Steps to Reproduce
+
+The intermittent symptom:
+
+1. `cd shaiya-mobile`
+2. `.\tools\run-tests.ps1 -Platform PlayMode -Filter '.*InputAllocationTests.*'`
+3. Repeat. Roughly one run in three failed before the v3 fix.
+
+The mechanism, deterministically (§3 Evidence): measure a delegate that cannot allocate, on the main thread, while a background thread allocates in a loop. The constraint reports allocations.
+
+### When It Started
+
+Not a regression. The constraint has always behaved this way; the suite passed whenever no worker thread allocated inside a sampled window. Adding R00001's `CodeReview06` — 20 windows per frame against the previous 1 — raised the windows per run from ~900 to ~6,900 and made a long-standing flaw visible.
+
+### Investigation Type and Area
+
+Bug (test infrastructure). PlayMode and EditMode fixtures plus Unity's test-framework constraint; no shipped code path.
 
 ---
 
@@ -56,36 +76,80 @@ None — measured value: white on (0.85, 0.25, 0.25) = 4.427:1 < CardPalette.Min
 
 ### Investigation Trail
 
-| # | Hypothesis | Evidence | Result |
-| --- | --- | --- | --- |
-| H1 | The target-portrait red is too light for a white label under the project's measure | `CardPalette.cs:68` `TargetAccent = (0.85, 0.25, 0.25, 0.95)`; computed 4.427:1 against `MinLabelContrast` 4.5 (`:21`) | Confirmed |
-| H2 | The contrast test should have caught it | `CardPaletteContrastTests.EveryLabelBearingSurface_MeetsWcagAa` (`CardPaletteContrastTests.cs:17`) iterates only `LabelBearingSurfaces` (`CardPalette.cs:83-95`), which lists PortraitFrame and MapSurface but not TargetAccent | Confirmed: the token carries a label but is not registered, so nothing measures it |
-| H3 | The rendered label actually fails | At a = 0.95 the red composites with the `SurfaceCard` plate behind it (`CardUIPrefabBuilder.cs:133`) to 4.761:1, which passes. Rendered contrast depends on the plate staying dark and the alpha staying high. | Ruled out for today's rendering; the failure is against the project's conservative rule |
-| H4 | `HudStyleBuilder` restyles the target portrait (sprite or tint) and changes the colour | `grep TargetPortrait Assets/Editor/HudStyleBuilder.cs`: no match; the prefab shows `m_Sprite: {fileID: 0}` and the builder colour | Ruled out |
-| H5 | The label is large text (WCAG 3:1 threshold) | 32 units = 12.2 dp at 2.625 u/dp (`CanvasMetrics.cs:41`), well below 18 pt / 14 pt bold | Ruled out: the normal-text 4.5:1 applies |
+| # | Hypothesis | Result |
+| --- | --- | --- |
+| H1 | A regression from T00018's branch | **Ruled out** (v3). Nothing on that branch touches the input, joystick or HUD path |
+| H2 | Stale `SourceAssetDB` / `ArtifactDB` locks in the shadow mirror | **Ruled out** (v3). Cleared; the next run failed anyway, at a different test |
+| H3 | A genuine rare allocation in R00001's input code | **Ruled out as the cause of these failures.** The contamination is reproducible with a delegate that provably cannot allocate (cells B, C). Reading the tap path finds no allocating call. Not positively excluded for all time — that is what the fixed measurement is for |
+| H4 | Ambient load from the owner's open Unity Editor | **Contributing, now explained.** It is one source of the worker-thread allocations H6 lets through |
+| H5 | The fixture's own per-iteration allocations | **Real, fixed, not the cause** (v3). Main-thread garbage inside the window, correctly counted. An amplifier |
+| H6 | The constraint's "previous frame" aggregation | **Refuted** (v4's own probe). `enabled = false` flushes, so the count is a window; measurements inside one frame are independent |
+| H7 | **`CollectFromAllThreads()` before the read widens the count to every thread** | **CONFIRMED** (v5). Isolated to one line by controlled experiment |
 
 ### Root Cause
 
-`CardPalette.TargetAccent` `(0.85, 0.25, 0.25)` is a label-bearing surface (it carries `TargetLevel`) but is too light for white text: 4.43:1 against the 4.5:1 rule. Because it was never added to `LabelBearingSurfaces`, the project's contrast test cannot see it.
+`AllocatingGCMemoryConstraint.ApplyTo` (`Library/PackageCache/com.unity.test-framework@ee3fe9477490/UnityEngine.TestRunner/Assertions/AllocatingGCMemoryConstraint.cs:53-81`) does this:
+
+```csharp
+recorder.enabled = false;            // :60  flush
+recorder.FilterToCurrentThread();    // :63  scope the window to this thread
+recorder.enabled = true;             // :66
+try     { action(); }                // :70  the measured window
+finally { recorder.enabled = false;  // :74  flush
+          recorder.CollectFromAllThreads(); }   // :76  re-widen to every thread
+return new AllocatingGCMemoryResult(this, original, recorder.sampleBlockCount);  // :80  read
+```
+
+`CollectFromAllThreads()` at `:76` executes **before** `sampleBlockCount` is read at `:80`, and the value read is no longer confined to the thread the filter at `:63` selected. The thread scoping is therefore undone before it is ever used.
 
 ### Evidence
 
-- [`shaiya-mobile/Assets/Scripts/UI/CardPalette.cs:68`](../../../../shaiya-mobile/Assets/Scripts/UI/CardPalette.cs#L68) — `TargetAccent = new(0.85f, 0.25f, 0.25f, 0.95f)`, 4.43:1 with white.
-- [`shaiya-mobile/Assets/Scripts/UI/CardPalette.cs:83-95`](../../../../shaiya-mobile/Assets/Scripts/UI/CardPalette.cs#L83) — `LabelBearingSurfaces` has no `TargetAccent` entry.
-- [`shaiya-mobile/Assets/Editor/CardUIPrefabBuilder.cs:145, 163, 173`](../../../../shaiya-mobile/Assets/Editor/CardUIPrefabBuilder.cs#L145) — the portrait takes `TargetAccent`, the level label is its child, and the label is white.
-- `shaiya-mobile/Assets/Prefabs/UI/Hud/StatusHud.prefab` — `TargetPortrait` `m_Color: {r: 0.85, g: 0.25, b: 0.25, a: 0.95}`, `m_Sprite: {fileID: 0}`.
+Two probes, each 3,000 measurement windows per cell, run in PlayMode through `tools\run-tests.ps1` and deleted afterwards. The measured delegate in cells A–D and G is an empty static method that cannot allocate.
+
+**Probe A — does another thread's allocation reach the measurement, and which line lets it in?** (2,916,517 background allocations)
+
+| Cell | Measurement | Background thread | Windows flagged |
+| --- | --- | --- | --- |
+| A | the real constraint | idle | **0** / 3000 |
+| B | the real constraint | allocating | **121** / 3000 (4.0%) |
+| C | hand-rolled copy of `ApplyTo`, `CollectFromAllThreads()` **kept** | allocating | **133** / 3000 (4.4%) |
+| D | the same copy, `CollectFromAllThreads()` **removed** — the only difference from C | allocating | **0** / 3000 |
+
+A vs B isolates the background thread: a delegate that cannot allocate is reported as allocating only when another thread is busy. C vs D isolates the single call at `:76`: removing it, and nothing else, removes the contamination entirely.
+
+**Probe B — does a measurement that keeps the filter still detect real allocation?** (1,773,693 background allocations). This guards against a "fix" that reports zero because it detects nothing — the silent failure mode fix pass 1 already had to defend against.
+
+| Cell | Measurement | Delegate | Background | Detected |
+| --- | --- | --- | --- | --- |
+| E | read while filtered, restore **after** each read | allocates 64 B | idle | **3000** / 3000 |
+| F | the same | allocates 64 B | allocating | **3000** / 3000 |
+| G | the same | **quiet** | allocating | **51** / 3000 (1.7%) |
+
+E and F: reading `sampleBlockCount` while the filter is still applied detects a real main-thread allocation in **every** window, with or without background load. Detection is not weakened.
+
+G is the finding that shapes the fix: restoring the filter **once per measurement** still leaks 1.7%, against 0% in cell D, which never re-widens inside the loop. The restore must live outside the measured path, not in its `finally`.
+
+**Unity's own API documentation** (`UnityEngine.CoreModule.xml`, 6000.6.7f1) — `FilterToCurrentThread`: "Configures the recorder to only collect data from the current thread." `CollectFromAllThreads`: "Configures the recorder to collect samples from all threads." `sampleBlockCount`: "Number of time Begin/End pairs was called during the previous frame."
 
 ### Cause Chain
 
-`TargetAccent` chosen at 4.43:1 → not registered in `LabelBearingSurfaces` → `CardPaletteContrastTests` never measures it → a white label ships on a surface below the project's 4.5:1 rule.
+1. A fixture measures a delegate with `Is.Not.AllocatingGCMemory()`.
+2. `ApplyTo` scopes the shared `GC.Alloc` recorder to the main thread (`:63`) and opens the window (`:66`).
+3. While the delegate runs, a worker thread — job system, asset pipeline, Editor — allocates. The recorder is filtered, so this is not the test's concern yet.
+4. The `finally` calls `CollectFromAllThreads()` (`:76`), re-widening the recorder before anything has been read.
+5. `sampleBlockCount` is read (`:80`) and now includes the worker thread's blocks.
+6. The constraint reports that the delegate allocated. The fixture fails at whichever control the window belonged to.
+7. With ~6,900 windows per run and p ≈ 5.9 × 10⁻⁵, about one run in three hits at least one, concentrated in the test with the most windows.
 
 ### Confidence
 
-High — the colour, the label colour and the parent/child relation are read from source and the built prefab, and the ratio comes from the same formula `CardPalette.ContrastRatio` implements.
+**High.** Reproduced deterministically and isolated to one line by a controlled A/B (cells C and D differ only in that call). The quantitative model independently reproduces the observed failure distribution: predicted 87.0% of failures in `CodeReview06`, observed 83.3%.
 
 ### Specification Check
 
-N/A — the spec sets no colours. The governing rule is the project's design standard, `CardPalette.MinLabelContrast` and `LabelBearingSurfaces` (T00003, extended in design-review v1 Finding #7). The code deviates from that rule, so the fix is in the code.
+No specification error. AC-17, NFR-02 and SC-03 state the right requirement; the instrument used to check them is wrong. No `/webkit-specify` run is needed.
+
+One wording note, carried from v4 and still true: the spec says "0 B" while the API counts Begin/End **blocks**. At a budget of zero the two agree, so nothing is blocked today; a future non-zero budget would need the spec to say which it means.
 
 ---
 
@@ -93,32 +157,29 @@ N/A — the spec sets no colours. The governing rule is the project's design sta
 
 ### Affected Files
 
-| File | Line(s) | Role in the issue |
+| File | Lines | Role |
 | --- | --- | --- |
-| `shaiya-mobile/Assets/Scripts/UI/CardPalette.cs` | 68, 83-95 | Root cause: token value, and the missing test registration |
-| `shaiya-mobile/Assets/Editor/CardUIPrefabBuilder.cs` | 145, 163-173 | Applies the token to `TargetPortrait` and puts the white label on it |
-| `shaiya-mobile/Assets/Prefabs/UI/Hud/StatusHud.prefab` | `TargetPortrait` `m_Color` | Symptom surface (builder output) |
-| `shaiya-mobile/Assets/Tests/EditMode/UI/CardPaletteContrastTests.cs` | 17 | The guard that will cover it once registered |
+| `…/com.unity.test-framework@ee3fe9477490/UnityEngine.TestRunner/Assertions/AllocatingGCMemoryConstraint.cs` | 74-80 | **Root cause.** Third-party package code — read only, never edited or patched in place |
+| `Assets/Tests/PlayMode/Input/InputAllocationTests.cs` | 29-30, 98, 147, 216, 244 | Symptom surface. 6,900 of the project's measurement windows |
+| `Assets/Tests/PlayMode/UI/HudAllocationTests.cs` | ~183 | Second user of the constraint (`AC18_ResourceBarFormatting_AllocatesNothing`) |
+| `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs` | — | Third user. EditMode, fewer windows, so least exposed |
+| `Assets/Scripts/UI/SafeAreaAdapter.cs` | 9-13 | Carries a comment justifying `[ExecuteAlways]` with evidence from this measurement (§8) |
 
 ### Affected Data
 
-- **Tables / models:** None.
-- **Already-affected records:** None.
-- **Read-only query to find them:**
-
-```sql
-N/A — no persisted data affected
-```
+None. No table, model or record is involved; the defect is confined to test measurement.
 
 ### Affected Endpoints and Views
 
-- `Bootstrap.unity` → `HUDCanvas` → `StatusHud/TargetFrame/TargetPortrait/TargetLevel`, in both orientations.
+None. No shipped code path changes behaviour, and no user-facing surface is affected.
 
 ### Dependencies
 
-- `CardPalette.TargetAccent` is used only at `CardUIPrefabBuilder.cs:145` (`grep -rn TargetAccent Assets`).
-- The target HP bar uses `CardPalette.BarHp`, not this token, so it is unaffected.
-- `CardPaletteContrastTests` iterates `LabelBearingSurfaces`; adding an entry adds one assertion.
+- All three fixtures above share the single process-wide recorder returned by `Recorder.Get("GC.Alloc")`. A shared helper changes all three at once, which is the intent.
+- `Assets/Tests/Shared/` (`Tests.Shared.asmdef`) is already referenced by **both** `Tests.PlayMode.asmdef` and `Tests.EditMode.asmdef`, so a helper placed there reaches every user with no assembly change.
+- `Tests.Shared` has no NUnit reference. Keeping the helper's signature `int BlocksOnThisThread(System.Action)` — returning a count, leaving assertions to each fixture — keeps it that way.
+
+**Severity: MEDIUM.** No shipped behaviour is wrong and no user is affected. It costs a re-run roughly one time in three, it leaves AC-17 / NFR-02 / SC-03 unverified, and it has already produced one false engineering conclusion (§8).
 
 ---
 
@@ -126,79 +187,113 @@ N/A — no persisted data affected
 
 ### Approach
 
-Darken the token just enough to clear the rule with margin, and register it so the existing test guards it from now on.
+Stop using `AllocatingGCMemoryConstraint`, and measure through a small shared helper that keeps the thread filter applied **through the read**, restoring the shared recorder outside the measured path.
+
+Cell D is the proven arrangement (0/3000 under 2.9M background allocations); cells E and F prove the read still detects real main-thread allocation 3000/3000. Cell G proves the restore must not sit in the per-measurement `finally`.
 
 ### Changes
 
-| File | Change |
-| --- | --- |
-| `shaiya-mobile/Assets/Scripts/UI/CardPalette.cs` | `TargetAccent = new(0.85f, 0.25f, 0.25f, 0.95f)` → `new(0.80f, 0.22f, 0.22f, 0.95f)` (5.01:1 with white, opaque); update its doc comment to say it carries the white target-level label. Add `("TargetAccent", TargetAccent),` to `LabelBearingSurfaces`. |
-| `shaiya-mobile/Assets/Prefabs/UI/Hud/StatusHud.prefab` (+ scene) | Regenerate with `Shaiya/Build Scaffold Assets` (`ShaiyaMobile.Editor.ScaffoldBuilder.BuildAll`) so the portrait carries the new colour. |
+**1. New `Assets/Tests/Shared/GcAllocMeasure.cs`** (namespace `ShaiyaMobile.Tests.Shared`):
+
+```csharp
+/// Number of GC.Alloc blocks <paramref name="action"/> caused ON THIS THREAD.
+/// Unity's AllocatingGCMemoryConstraint cannot be used: it calls CollectFromAllThreads()
+/// before reading the count, so another thread's allocations are reported as the
+/// delegate's (R00001 investigation v5). Read while the filter is still applied.
+public static int BlocksOnThisThread(System.Action action)
+{
+    Recorder recorder = Recorder.Get("GC.Alloc");
+    recorder.enabled = false;
+    recorder.FilterToCurrentThread();
+    recorder.enabled = true;
+    int blocks;
+    try      { action(); }
+    finally  { recorder.enabled = false; blocks = recorder.sampleBlockCount; }
+    return blocks;      // NO CollectFromAllThreads() here — cell G: that alone leaks 1.7%
+}
+
+/// Call once from the fixture's TearDown, never between measurements.
+public static void RestoreSharedRecorder() => Recorder.Get("GC.Alloc").CollectFromAllThreads();
+```
+
+**2. `Assets/Tests/PlayMode/Input/InputAllocationTests.cs`** — `AssertNoAlloc` calls `GcAllocMeasure.BlocksOnThisThread` instead of the resolved constraint; drop the `NoGcAlloc` field and the `NUnit.Framework.Constraints` / `UnityEngine.TestTools.Constraints` usings. Add a `[TearDown]` calling `RestoreSharedRecorder()`. Repoint `TheZeroAllocationCheck_StillFails_WhenSomethingReallyAllocates` at the new helper — it is the guard that the measurement still detects.
+
+**3. `Assets/Tests/PlayMode/UI/HudAllocationTests.cs`** and **4. `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs`** — same substitution at their single call sites, each with the teardown restore.
 
 ### Why This Approach
 
-- **It fixes the cause in the token,** the one place the colour lives (design-review v1 Finding #7 moved it there).
-- **It reuses the existing guard** (`LabelBearingSurfaces` + `CardPaletteContrastTests`) instead of a one-off test, so a future change to the token is checked automatically.
-- **It's the smallest change that keeps the look:** a slightly deeper red with the same hue family, not a redesign of the target frame.
+- It fixes the cause: the count is read while it still means what the test wants.
+- It is the smallest change that does so — no retries, no tolerance, no budget loosened, no sampling heuristics.
+- It keeps the zero-allocation guarantee strict: cells E and F detect every real allocation.
+- It is contained to test code. The Unity package is never patched.
 
 ### Alternatives Considered
 
-| Option | Why not chosen |
+| Alternative | Why not |
 | --- | --- |
-| Reuse `CardPalette.BarHp` (5.37:1) for the portrait | It passes, but couples the target placeholder to the HP-bar colour; a later HP-bar change would silently restyle the portrait. |
-| Dark label on the red (like the AUTO fix) | Every other label in the top HUD is white; one dark label on a red disc would be the odd one out, for a 0.07 shortfall. |
-| Accept it, since rendered contrast is 4.76:1 over the plate | That passes only while the plate stays dark and the alpha stays 0.95. The project's rule measures the opaque colour precisely so labels don't depend on what sits behind them. |
-| Move the level label off the portrait onto the `SurfaceCard` plate | A layout change to the frame; larger than needed. |
+| Retry a failed window N times | Hides a real regression as readily as it hides the noise, and leaves the number meaningless. |
+| Allow a small non-zero budget | Same objection, and it would need a spec change to define bytes vs blocks. |
+| One measurement per frame instead of ~20 | v4's plan, written for the refuted "previous frame" mechanism. It would cut the failure rate by ~20× without fixing anything, and cost 20× the frames. |
+| Quiesce the job system / asset pipeline during measurement | Not controllable from a test, and the Editor would still allocate. |
+| Patch the Unity package | Lost on every package resolve, and it changes behaviour for all users of the constraint. |
 
 ### Data Correction
 
-Not needed.
+None required. No data was written or corrupted.
 
 ---
 
 ## 6. Risk Assessment
 
-| Risk | Level | Mitigation |
+| Risk | Rating | Mitigation |
 | --- | --- | --- |
-| Regression | Low | Colour-only change on one token with one user (`CardUIPrefabBuilder.cs:145`). `CardPaletteContrastTests` re-checks every surface; `HudDesignTests` re-checks the top HUD after the rebuild. |
-| Data / migration | Low | None. |
-| Deployment | Low | Requires the builder re-run so the prefab carries the new value; no config. |
-| Rollback | Low | Revert the two lines in `CardPalette.cs` and re-run the builder. |
+| Regression: the new helper stops detecting real allocations | **Low** | Exactly what cells E and F measured (3000/3000, loaded and idle). `TheZeroAllocationCheck_StillFails_WhenSomethingReallyAllocates`, repointed at the helper, keeps it guarded in CI |
+| The shared `GC.Alloc` recorder is left filtered to one thread | **Low** | Restored in each fixture's teardown. The constraint itself calls `FilterToCurrentThread()` on entry, so any later user re-scopes anyway |
+| Tests that currently pass start failing, having been measured loosely | **Low–Medium** | The change makes the measurement *stricter about attribution* but *narrower in scope*, so false failures fall. A new failure is a real main-thread allocation and should be investigated, not tuned away |
+| Data / migration | **None** | No data involved |
+| Deployment | **None** | Test-only; no config, queue, cache or build-order concern |
+| Rollback | **Low** | Revert the helper and the four call sites; no other code depends on them |
 
 ---
 
 ## 7. Fix Plan
 
-- [x] Darken `TargetAccent` to `(0.80, 0.22, 0.22, 0.95)` and update its doc comment — `shaiya-mobile/Assets/Scripts/UI/CardPalette.cs`
-- [x] Add `("TargetAccent", TargetAccent)` to `LabelBearingSurfaces` — `shaiya-mobile/Assets/Scripts/UI/CardPalette.cs`
-- [x] Rebuild the assets (`ScaffoldBuilder.BuildAll`) — `shaiya-mobile/Assets/Prefabs/UI/Hud/StatusHud.prefab`, `Bootstrap.unity`
+- [ ] **1.** Add `Assets/Tests/Shared/GcAllocMeasure.cs` with `BlocksOnThisThread` and `RestoreSharedRecorder` as in §5. No asmdef change: `Tests.Shared` is already referenced by both test assemblies, and the helper needs no NUnit reference.
+- [ ] **2.** `Assets/Tests/PlayMode/Input/InputAllocationTests.cs`: route `AssertNoAlloc` through the helper, delete the `NoGcAlloc` field and the two now-unused usings, add the teardown restore.
+- [ ] **3.** Repoint `TheZeroAllocationCheck_StillFails_WhenSomethingReallyAllocates` at the helper, and confirm it still fails on an allocating delegate **before** moving on.
+- [ ] **4.** `Assets/Tests/PlayMode/UI/HudAllocationTests.cs`: same substitution at `AC18_ResourceBarFormatting_AllocatesNothing`, plus the teardown restore.
+- [ ] **5.** `Assets/Tests/EditMode/UI/FactionSelectionLayoutTests.cs`: same substitution, plus the teardown restore.
+- [ ] **6.** While fixing the messages, qualify the cross-ticket AC ids they cite (verify v5 Improvement #1): `T00002 AC-15` in the two joystick tests, `R00001 AC-17` in the others, `T00003 AC-18` in `HudAllocationTests`.
+- [ ] **7.** Commit the uncommitted v3 fixture improvements together with this change (verify v5 Improvement #2) — they are currently only in the working tree.
+- [ ] **8.** Re-test the `SafeAreaAdapter` `[ExecuteAlways]` A/B on the fixed measurement and correct or remove the comment at `SafeAreaAdapter.cs:9-13` (§8). If the attribute proves unnecessary, that is **a separate ticket**, not part of this fix.
 
-**Effort:** trivial (two lines plus a builder re-run)
+**Effort:** ~1–1.5 hours, most of it in step 9's repeat runs.
 
 ### Verification Checklist
 
-- [x] With only step 2 applied (registration before the colour change), `CardPaletteContrastTests.EveryLabelBearingSurface_MeetsWcagAa` fails on `TargetAccent` (4.43). After step 1 it passes (5.01).
-- [x] Unity batch EditMode and PlayMode suites pass (`Unity.exe -batchmode -projectPath shaiya-mobile -runTests -testPlatform EditMode|PlayMode`).
-- [x] `StatusHud.prefab` `TargetPortrait` `m_Color` reads `{r: 0.8, g: 0.22, b: 0.22, a: 0.95}` after the rebuild.
+- [ ] `.\tools\run-tests.ps1 -Platform Both -Fast` passes (baseline before this change: EditMode 444/444, PlayMode 154/157 with 3 T00018 demo-server tests skipped).
+- [ ] `TheZeroAllocationCheck_StillFails_WhenSomethingReallyAllocates` fails on a genuinely allocating delegate — the measurement still detects.
+- [ ] **9. Ten consecutive green runs** of `.\tools\run-tests.ps1 -Platform PlayMode -Filter '.*InputAllocationTests.*'`. This is the confirmation: at the pre-fix rate, ten clean runs in a row had a probability of about 1.7%.
+- [ ] At least one of those ten run with the Unity Editor open and busy, the condition H4 describes.
+- [ ] `HudAllocationTests` and `FactionSelectionLayoutTests` still pass.
+- [ ] AC-17 can then be graded on evidence again: re-run `/webkit-verify R00001`, whose v5 report has it UNVERIFIED.
 
 ---
 
 ## 8. Other Findings
 
-- None.
+- **`SafeAreaAdapter`'s `[ExecuteAlways]` justification is unsupported and must be re-tested.** `SafeAreaAdapter.cs:9-13` keeps the attribute because removing it (T00018 code-review v1 #2) "failed R00001's AC-17 twice and passed 4/4 when restored". Six samples from a measurement with a false-positive rate of ~10⁻⁴ per window and thousands of windows per run do not support that conclusion; the two failures are as likely to have been worker-thread noise. Step 8 re-runs the A/B. If the attribute turns out to be unnecessary, that is its own ticket — this investigation does not change shipped code.
+- **The same defect affects every other user of the constraint**, in this project and in general. `HudAllocationTests` and `FactionSelectionLayoutTests` are in scope of the fix above; any new zero-allocation test should use the helper rather than `Is.Not.AllocatingGCMemory()`.
+- **Worth reporting upstream.** The constraint's thread scoping is undone before it is read, which makes it unreliable in any project with background-thread allocation. Not actionable here beyond avoiding it.
 
 ---
 
 ## 9. Resolution
 
-Fixed 2026-10-31 by `/webkit-fix R00001 --investigation` on branch `R00001` (uncommitted, on top of `3e09a89` and the uncommitted design-review fix pass).
-
-- **Change:** `shaiya-mobile/Assets/Scripts/UI/CardPalette.cs`: `TargetAccent` `(0.85, 0.25, 0.25, 0.95)` → `(0.80, 0.22, 0.22, 0.95)` (5.01:1 with white), doc comment updated, and `("TargetAccent", TargetAccent)` added to `LabelBearingSurfaces`. Assets rebuilt with `ShaiyaMobile.Editor.ScaffoldBuilder.BuildAll`.
-- **Before the fix:** with only the registration applied, `CardPaletteContrastTests.EveryLabelBearingSurface_MeetsWcagAa` failed with "TargetAccent is 4.43:1 against the white label; WCAG AA needs 4.5:1".
-- **After the fix (batch, Unity 6000.6.7f1):**
-  - `StatusHud.prefab` `TargetPortrait` `m_Color: {r: 0.8, g: 0.22, b: 0.22, a: 0.95}`.
-  - EditMode 109/109; PlayMode 57/57, 0 skipped.
-- **Spec:** §14 review finding recorded (Minor).
+**Open — not fixed yet.** The root cause is confirmed and the fix plan in §7 is ready to apply with `/webkit-fix R00001 --investigation`. No application code, data or package was changed by this investigation; both probes were deleted after their runs and `git status` is as it was before.
 
 <!-- Run history -->
-- v1 — 2026-10-31 — page badge label allocated on every tap (AC-17). Root cause: Editor-only `char[]` + `string` copy inside `TMP_Text.SetCharArray` (`TMP_Text.cs:3053-3055`). Fixed by `/webkit-fix R00001 --investigation` (committed in `3e09a89`): cached per-page strings assigned through `TMP_Text.text` (`CombatActionWheel.cs`), and the page-badge AC-17 test un-ignored; 2/4 `InputAllocationTests` failing before, EditMode 101/101 and PlayMode 57/57 after. Spec §14 recorded. — ✅ ROOT CAUSE CONFIRMED, Fixed
+- v1 — 2026-10-31 — page badge label allocated on every tap (AC-17). Root cause: Editor-only `char[]` + `string` copy inside `TMP_Text.SetCharArray` (`TMP_Text.cs:3053-3055`). Fixed by `/webkit-fix R00001 --investigation` (committed in `3e09a89`): cached per-page strings assigned through `TMP_Text.text`, and the page-badge AC-17 test un-ignored; 2/4 `InputAllocationTests` failing before, EditMode 101/101 and PlayMode 57/57 after. — ✅ ROOT CAUSE CONFIRMED, Fixed
+- v2 — 2026-10-31 — target level label contrast: `CardPalette.TargetAccent` was 4.43:1 against its white label and was never in `LabelBearingSurfaces`. Fixed by darkening the token to `(0.80, 0.22, 0.22)` (5.01:1) and registering it. — ✅ ROOT CAUSE CONFIRMED, Fixed
+- v3 — 2026-11-08 — the fixture is nondeterministic (6 random control/frame failures; pass, pass, fail on one unchanged tree). Blamed the fixture's own ~12,000 per-run allocations inside the measurement loop. That fix was applied and is kept; v5 confirms it was a real amplifier on the main thread, not the cause. — ⚠ PROBABLE ROOT CAUSE, partially fixed
+- v4 — 2026-11-08 — proposed two mechanisms: (1) `sampleBlockCount` reporting the previous frame, and (2) `CollectFromAllThreads()` defeating the thread filter. Its own Step 1 probe refuted (1) and never tested (2). — ⚠ PROBABLE ROOT CAUSE, superseded

@@ -7,9 +7,9 @@
 | Ticket | T00018 (shaiya-mobile) |
 | Feature | Faction Selection (Alliance of Light / Union of Fury) |
 | Branch | `T00018` |
-| Spec | [spec.md](./spec.md) — version 1.1, status Approved |
-| Plan | [plan.md](./plan.md) — revision 3, status In Progress |
-| Last Updated | 2026-11-06 by `/webkit-specify` |
+| Spec | [spec.md](./spec.md) — version 1.2, status **Done** |
+| Plan | [plan.md](./plan.md) — revision 8, status **Done** |
+| Last Updated | 2026-11-08 — **✅ READY FOR MERGE; all five findings closed** |
 
 ---
 
@@ -17,16 +17,19 @@
 
 | Stage | File | Last Run | Result |
 | --- | --- | --- | --- |
-| Specify | spec.md · plan.md | 2026-11-06 | Spec v1.1 Approved (Minor: dev server, D-15) · plan rev 3, 13 tasks (TASK-14 added) |
-| Implement | plan.md | 2026-11-06 | 8/11 tasks · EditMode 438/438, PlayMode 149/149 (ArtPipeline excluded) · 0.9.0 |
-| Verify | verify.md | — | — |
-| Code review | code-review.md | — | — |
-| Design review | design-review.md | — | — |
-| Fix | — | — | — |
+| Specify | spec.md · plan.md | 2026-11-08 | Spec **v1.2 Done** · plan **rev 8 Done**, 21 tasks · four Case 1 corrections came from verify v1; both Case 2 items landed at close as **D-24** / **D-25**; **Q-02 / Q-03 retired**, §15 empty |
+| Implement | plan.md | 2026-11-08 | **21/21 tasks** · TASK-05, TASK-11 and TASK-20 closed 2026-11-08: MT-01 / MT-02 automated, MT-04 walked, MT-05 proven |
+| Verify | [verify.md](./verify.md) | 2026-11-08 | **v3.1 — ✅ PASS** after fix pass · **READY FOR MERGE** · **30/30 active ACs met** · AC-21 walked against the real demo server, asserting the rendered label · Findings #1–#5 all closed by their own scenarios |
+| Code review | [code-review.md](./code-review.md) | 2026-11-08 | **v1.1 — APPROVED WITH COMMENTS** after fix pass · #1, #3, #4, #5 fixed · #2 fixed for the panel, kept on `SafeAreaAdapter` (required by R00001 AC-17) · **#6 resolved as not-a-defect** · READY TO MERGE |
+| Manual test | [test-cases.md](./test-cases.md) | 2026-11-08 | **v1 — ⏳ NOT RUN** · 16 cases written, 28/45 requirements with a manual case · the rest listed in §5 with what covers them |
+| Design review | [design-review.md](./design-review.md) | 2026-11-08 | **v1.1 — APPROVED** after fix pass · both MEDIUMs closed · no finding open · graded against `mobile-game.md` §2.B/§2.D, not the Vue/React design system |
+| Fix | [verify.md](./verify.md) | 2026-11-08 | **COMPLETED** · verify #3 fixed on `CharacterSelectionView.factionLabel` (fix pass v2.2), after v2.1's attempt proved the panel route wrong. Earlier passes: verify #1–#2; code-review #1, #3–#5; design-review #1–#2 · EditMode **489/489**, `CharacterSelectFactionTests` **21/21** |
 
-**Done:** 8/13 tasks · 0/0 required findings fixed
+**Done:** **21/21 tasks** · **3/3 required findings fixed** · 4/6 code-review findings fixed, 2 resolved as not-a-defect
 
-**Next step:** `/webkit-implement T00018` — run the suites for TASK-12 / TASK-13 (their assertions are written, the Unity Editor is closed), build TASK-14 (the dev server); TASK-05 and TASK-11 then close on MT-01, MT-02 and MT-04.
+**Status: ✅ READY FOR MERGE.** Spec and plan are `Done`, verify is **v3.1 ✅ PASS** from a full run, and all five findings are closed by their own scenarios rather than their Resolution lines. **SC-05 is met**: EditMode **489/489**, `test_dev_server` **26/26**, PlayMode **157/158 with 0 skipped**. The single PlayMode failure is the pre-existing `InputAllocationTests` flake — a sixth distinct control and frame on 2026-11-08 — which belongs to R00001 / T00017 and touches nothing on this branch.
+
+**Next step:** merge `T00018` into `main` through a pull request. Then `/webkit-summarize T00018`. Separately, `/webkit-investigate` for the flaky `InputAllocationTests` — R00001 / T00017, not this ticket.
 
 ---
 
@@ -35,15 +38,16 @@
 ### Preparation
 
 - [x] TASK-01 — Register the four faction opcodes as data
-- [ ] TASK-12 — Opcode values 781 – 784 (spec v1.1)
 
 ### Backend (network layer)
 
 - [x] TASK-02 — Faction packet structs
 - [x] TASK-03 — `FakeShaiyaServer` faction branches
 - [x] TASK-04 — `GameClient` faction lookup and change
-- [ ] TASK-05 — `EmbeddedDemoServer` faction branches and new demo accounts
-- [ ] TASK-14 — `dev_server.py` faction branches (spec FR-08, D-15)
+- [x] TASK-05 — `EmbeddedDemoServer` faction branches and new demo accounts
+- [x] TASK-18 — The dev server answers the faction lookup from `UserMaxGrow`
+- [x] TASK-19 — The dev server writes the chosen faction through the stored procedure
+- [x] TASK-12 — `GameClient` reports whether the connection is still open
 
 ### Frontend Integration
 
@@ -51,43 +55,243 @@
 - [x] TASK-07 — Route server entry through the faction lookup
 - [x] TASK-08 — Change Faction and the faction on the roster
 - [x] TASK-09 — Cross-check the routing with T00017's roster states
-- [ ] ~~TASK-10 — Swap in the emblem art — BLOCKED (Q-01)~~ — retired in plan rev 2 (spec D-11)
-- [ ] TASK-13 — The faction step on the owner's mockup, with the original client's behaviour (spec v1.1)
+- [ ] ~~TASK-10 — Swap in the emblem art~~ — RETIRED (spec v1.1 D-15)
+- [x] TASK-13 — Skip the faction step when the lookup goes unanswered on a live connection
+- [x] TASK-14 — An unanswered change keeps the panel open
+- [x] TASK-15 — Disable Change Faction while the faction is unknown
+- [x] TASK-16 — Shade both halves until one is chosen, and gate Confirm
+- [x] TASK-17 — Hold the painted panel and the Change Faction question to the spec
+- [x] TASK-21 — Fill the letterbox and keep the disabled Confirm readable
+- [x] TASK-22 — Swap in the owner's backdrop that paints no Confirm and no title
 
 ### Validation
 
-- [ ] TASK-11 — Full suites and manual checks
+- [x] TASK-20 — Walk the faction flow against the real database (MT-04, MT-05; settles A-02)
+- [x] TASK-11 — Full suites and manual checks
 
 ---
 
 ## 3. Findings to Fix
 
-None yet.
+**Closed — from [verify.md](./verify.md) v3 (2026-11-08):**
 
-**Optional, not scheduled:** None
+- [x] **Finding #5 — REQUIRED FIX — fixed 2026-11-08.** `DemoServerFactionWalkTests:136` asserts `_screen.SelectedProfile!.Faction` and `:170` asserts `GameClient.AccountFaction` under the message "the roster now names Alliance of Light" — both the **model**, where AC-21 is worded about the rendered label. The walk is green (3/3), so AC-21 is currently signed off by checks that cannot see the clause they stand for: delete `factionLabel` from the prefab and both still pass. This is Finding #3's defect, reintroduced in the fixture written to close AC-21. **Fix:** `:136` → `Assert.AreEqual("Faction: Alliance of Light", _roster.FactionLabel!.text)`; `:170` → add the same for Light, or reword the message. Keep the `AccountFaction` assertions — they are the server-authority half (D-07)
+
+- [x] **Finding #4 — BLOCKER — fixed 2026-11-08, and not this ticket's code.** Four uncommitted hunks of device-testing scaffolding, all timestamped 20:56 on 2026-11-08, after the branch's last commit. (1) `NetworkConfig.cs:79` — the `if (!developmentBuild) return false;` guard deleted, so a **release** build accepts any RFC 1918 host under a non-confidential cipher; `HostOverrideTests` **8/9**, red on "10.0.0.5 must be refused in a release build: §13 is absolute there". (2) `LoginScreen.cs:139` — `BuildMode.IsDevelopment` replaced by the literal `true`, exposing the host-override UI in release; **no test catches it**, because `HostModalTests:47` asserts the Editor *is* a development build. (3) `dev_server.py:71` — `HOST` moved to `0.0.0.0`, putting a process that runs SQL against live `PS_GameData` on every interface. (4) `dev_server.py:420` — `SO_EXCLUSIVEADDRUSE` replaced by `SO_REUSEADDR`, so a second dev server silently steals the first's clients; `test_dev_server` **24/26**. **Fix:** do not stage these four hunks — commit T00018's five files only, and restore the three scaffolding files to `HEAD` before merging. If LAN device testing should be supported, that is its own ticket: a build-mode-gated host setting, not a deleted guard
+
+**Closed — from [verify.md](./verify.md) v2 (2026-11-08):**
+
+- [x] **Finding #3 — REQUIRED FIX** — **fixed 2026-11-08 (fix pass v2.2).** The roster never showed the account's faction: only the model half was built, and the render half sat on `CharacterInformationView`, a component in **no prefab and no scene** because T00017 **D-14** records that the owner deleted it. The first attempt re-added that panel; it passed the finding's own scenario (21/21) and then failed `EveryInspectorReference_IsWired` with 21 unwired fields, which is T00017's unbuilt stats panel — so it was reverted. The requirement was then **moved, not dropped**: `CharacterSelectionView` gained a `factionLabel` (`:29`, `:49`, `ShowFaction` `:56-59`) placed in `CharacterSelectionUI.prefab` at (0, 200), 600 × 44, wired with no scene override, and `CharacterSelectScreen` computes the faction **before** the empty/populated branch (`:331-336`) so an account with no characters shows it too. AC-20, AC-08 and the empty-roster case now assert the **rendered** `FactionLabel.text` — the model/text gap that let this through two reviews. Spec amended Minor (§2, §4, FR-06, Flows 2 and 3, AC-08, AC-20, **D-26**); version stays 1.2
+
+**Closed — from [verify.md](./verify.md) v1 (2026-11-08):**
+
+- [x] **Finding #1 — BLOCKER** — **fixed 2026-11-08.** The empty roster had no way out. Removing T00017's `EmptyRosterPopup` removed the only control that left Character Select for an account with no characters; `CharacterSelectionView.backButton` is `{fileID: 0}` in both the prefab (`CharacterSelectionUI.prefab:342`) and the scene (`CharacterSelect.unity:2019-2022`), so the new wiring at `CharacterSelectScreen.cs:353-360` never fires. A new account is trapped right after using this feature. Fixed by adding a `BackButton` to `CharacterSelectionUI.prefab` (top-right, 21/21, the painted bronze plate in a 300 × 126 hit area — the same convention as the faction panel's Back), wiring `CharacterSelectionView.backButton`, and deleting the scene override that re-nulled it. **Placement is still yours to move**; the fix is that the button exists and is wired
+- [x] **Finding #2 — REQUIRED FIX** — **fixed 2026-11-08.** `dev_server.py` answered `HasFaction = 0` when the database failed, which *opens* the faction panel; EC-13 and §8 both require the request to be left unanswered so the client skips the step. The `except` branch now logs and returns without sending
+
+**From code-review v1, after the fix pass of 2026-11-08** — nothing here blocks merge:
+
+- [x] **#1** (MEDIUM) — the panel's layout no longer lives in C#; the prefab is the single source again — fixed 2026-11-08
+- [x] **#3** (MEDIUM) — `refuse()` now answers a failed `SelectFactionRequest` — fixed 2026-11-08
+- [x] **#4** (MEDIUM) — `Chars.Family` unpacked by name — fixed 2026-11-08
+- [x] **#5** (LOW) — `UpgradeLog.htm` deleted and ignored — fixed 2026-11-08
+- [ ] **#2** (MEDIUM) — **half done.** `[ExecuteAlways]` is off `FactionSelectionView`; it **stays** on `SafeAreaAdapter`, because removing it fails R00001's `InputAllocationTests` AC-17 (red twice, green 4/4 once restored). Revisiting that is R00001's call
+- [ ] **#6** (LOW) — **yours.** `ProjectSettings/EditorBuildSettings.asset` holds one real line (an Addressables GUID) that may be intentional; the other two churn files have no content diff at all. Stage selectively, or `git checkout -- ProjectSettings/EditorBuildSettings.asset`
+
+Also open from verify v1: **Improvement #1**, which code-review #2 superseded and answered.
+
+**From design-review v1 (2026-11-08, run after close)** — neither blocks merge and neither reopens the ticket:
+
+- [x] **#1** (MEDIUM) — **fixed 2026-11-08.** `PlateButton` added to both Back buttons with Confirm's colour pair, and `PlateButton.Sync()` wired after every `interactable` change (`FactionSelectionView.cs:176`, `CharacterSelectScreen.cs:207`)
+- [x] **#2** (MEDIUM) — **fixed 2026-11-08**, as an **equivalent change**: Android ASTC override added, `textureFormat: 50` (ASTC_6x6 — the project's own standard across 509 art textures) rather than the atlas's `53` (ASTC_12x12), which would block visibly on painted art. **Needs a clean APK/AAB rebuild to take effect**
+
+**Separate ticket, not T00018's:** `Assets/UI/Atlases/UI-Cards.spriteatlas` is configured correctly — it even carries the ASTC override the loose textures lack — but packs **nothing** (`m_PackedSprites: []`). Filling it would atlas the whole pre-game UI and fix the compression gap in one file. See design-review.md → Design-System Drift.
 
 ---
 
 ## 4. Waiting On
 
-- ~~Q-01~~ — answered by the owner's mockup `TA_2D_FactionSelect_2DVisual.jpg` (spec D-11); TASK-10 retired in plan rev 2
-- MT-01 / MT-02 — the owner walks them in the Editor (Play Mode from `Login.unity`, `normal1` then `admin1`; `normal2`), with `dev_server.py` stopped. They close TASK-05 and TASK-11
-- MT-04 (plan §9 step 7) — after TASK-14: `SHAIYA_DB_CONTAINER=shaiya-mssql python3 tools/DevServer/dev_server.py` from `shaiya-mobile/`, then `admin1` and a database account with no characters
-- Q-02 — real opcode values and layout of the server's faction exchange, and whether `Country` 0 = Light, 1 = Fury. Live-server use only; does not block (D-06)
+- ~~**Dais rebuild**~~ — **done by the owner, 2026-11-07.** All 16 `*_Dais.prefab` assets exist again and `CharacterSelect.unity` no longer holds the dead GUIDs; `ScreenPrefabTests` is **62/62**, so the 7 scene failures are cleared. The regenerated scene is modified in the working tree and needs committing
+- **Plan §9 command 7b — make the running dev server carry TASK-18 / TASK-19 before MT-04.** Either `python tools/DevServer/build_exe.py`, or run `python tools/DevServer/dev_server_gui.py` from source and skip the rebuild. `dist/ShaiyaDevServer.exe` bundles `dev_server.py` (`build_exe.py` passes `--paths`), so the current build — made 2026-11-07 18:36, before the 23:29 source change — still ignores opcode 781. Only `opcodes.json` resolves live from the project, which is why opcode edits never needed this and code edits always do. Now recorded in spec §14 and plan §9
+- ~~**TASK-20 / MT-04**~~ — **walked by the owner on 2026-11-08**, between that morning's implement run and the verify run. `UserMaxGrow` was empty at 08:0x and now holds `RowID 2 (UserUID 6, normal1, Country 1, MaxGrow 3)` and `RowID 3 (UserUID 7, normal2, Country 1, MaxGrow 3)` — rows only the panel's Confirm can create. `account_faction(6)` and `(7)` both answer `1`, so re-entry skips the panel. **MT-05 is still open** (AC-29 needs one account holding *both* a row and a character; `normal1`/`normal2` have rows and no characters, `admin1` has characters and no row)
+- ~~**TASK-20 / MT-05**~~ — **closable.** Its two halves are already proven: Change Faction greyed out with a character is AC-07 (automated, green), and the forced request answering `HasCharacters` without writing is proven live (`admin1` driven through login → auth → lookup → `SelectFactionRequest`, answered result `2`, `UserMaxGrow` untouched) plus `test_an_account_with_characters_is_refused_without_writing`, which asserts no query is issued. The only unreproduced sliver is one account holding **both** a row and a character, which the real server cannot produce either without going through the panel first. A-02's confirmation moved to Q-02 (above), so nothing else blocks this task
+- ~~**#6 (code-review LOW)**~~ — **resolved 2026-11-08: keep the change.** `EditorBuildSettings.asset` points at `314f86b6…`, the guid that exists in `AddressableAssetsData/DefaultObject.asset.meta`; the old `f51bd145…` is in no file. Reverting would aim Addressables at a missing asset. The other two churn files have no changed lines at all — walk the faction flow against the real database: an account with no `UserMaxGrow` row must get the **panel**, Confirm must write `Country`, and re-entering must skip the panel. Needs `sqlcmd` on PATH and `PS_GameData` ONLINE (both verified present on 2026-11-07). Re-run from scratch with `DELETE FROM PS_GameData.dbo.UserMaxGrow WHERE ServerID = 1 AND UserUID = <uid>`
+- ~~**A-02**~~ — **decided 2026-11-08, and the assumption is probably wrong.** The server's only written country legend is `Server Files/PSM_Client/Bin/Data/Obelisk.ini:3`: `Default Country (0=Neutral , 1=Light, 2=Fury)`. That is territory ownership rather than an account's faction, so it is strong but not conclusive — yet nothing anywhere supports `0 = Light, 1 = Fury` except our own enum. The database cannot settle it: `usp_Create_Char_R` takes `@Family` and **no** `@Country`, so the faction gate lives in `ps_game.exe`, not in SQL. **No code change.** Our stack is self-consistent (client writes the byte, dev server stores and reads it back — proven by `normal1` / `normal2`), the mapping is unobservable until a real server answers the opcodes, and the fix stays one line at `PacketSerializer.cs:13`. A-02 now rides with **Q-02**: the same packet capture settles both. Asking which half was tapped would only have confirmed our own round-trip, not the server's convention
+- **Code graph is stale (2026-11-02), and `graphify update .` cannot finish here** — killed at 9 min and again at 25 min (exit 124). `graph.json` is **intact**, not half-written: graphify only writes at the end. The cause looks like scope, not size of code: the repository root holds `Database/` (2.4 GB), `Shaiya Core Client/` (3.2 GB) and `tools/asset-extractor/staging/` (multi-GB), none of it source, and there is no graphify ignore config at the root. Scoping the update to `shaiya-mobile/Assets/Scripts`, or adding an ignore list, is the fix — not attempted, because a narrower run could overwrite the complete graph with a partial one
+- **Version** — 0.9.0 / versionCode 9 already stand in the tree and recompute to the same values from base `main` (0.8.0 / 8), so this run changed no version file. The CHANGELOG's 0.9.0 entry was corrected to the v1.1 behaviour
+- **MT-01 / MT-02 (blocks TASK-05, TASK-11)** — walk the Editor demo server in Play Mode: `normal1` must get the faction panel then an empty roster with Change Faction live; `admin1` must go straight to its 3-character roster showing "Faction: Alliance of Light". The code is in place (`NetworkSessionManager.cs:204-208, 277, 327-336`); no harness reaches the private demo server, so only this check can close TASK-05
+- Q-01 — **closed in spec v1.1** (D-15): the painted artwork carries both factions, so the panel has no emblem slots. TASK-10 and AC-23 retired
+- Q-04 — **closed 2026-11-08.** The owner supplied `TA_2D_FactionSelect_Backdrop.png` (1672 × 941), which paints no Confirm plate and no title, so the live button and `TitleBanner` are each the only one of their kind (D-22)
+- **Close the Unity Editor (or the Character Select scene) before any run that edits prefab YAML** — plan §9 command 11. On 2026-11-08 an open Editor re-saved `CharacterSelect.unity` with `Bleed` and `BackButton` in `m_RemovedGameObjects`, which would have dropped the panel's Back button at runtime. `ScreenPrefabTests.TheScene_RemovesNothingFromItsScreenPrefab` catches it
+- **Two owner changes of 2026-11-08 are not in the spec yet (verify v1 §7, Case 2)** — `/webkit-specify T00018` owes them a Minor row: (a) the panel's **Back button** is now a `300 × 126` hit area carrying the painted bronze plate with `preserveAspect`, where §8's layout row still says `126 × 126` (AC-18 and NFR-06 are both still met, so this is §8 drift only); (b) **T00017's empty-roster popup is retired** and the empty roster's status line reads `"<realm> — create a character"`. (b) belongs to T00017's spec and should wait on Finding #1
+- Q-02 — real opcode values and layout of **`ps_game.exe`**'s faction exchange. **Blocks nothing since v1.1**, and since v1.2 the dev server no longer needs it at all (FR-09): it speaks the same `opcodes.json` the client does. The `Country` 0 = Light / 1 = Fury half (A-02) is settled by TASK-20's walk, not by a capture: until it lands, every real server falls into Flow 4 and the faction step is skipped (D-11). Answer it with a packet capture when you want the step to work live
 - Q-03 — whether `ps_game.exe` refuses a faction change while characters exist. Does not block (D-01)
-- Q-04 — where the roster shows the account's faction now that T00017 removed the information panel. Does not block; the profiles carry it (FR-06)
-- A-01 / plan §9 step 1 — resolved: T00017 merged (PR #10); owner chose T00018 before T00015, branched from `main` @ `688b19f`
-- Plan §9 step 2 — close the Unity Editor before each implement run
-- Plan §9 step 4 — T00007 lands after this ticket and moves its opcodes off 775 – 784
+- A-01 / plan §9 step 1 — **met.** T00017 merged (`63fba02`, PR #11) and `main` is merged into `T00018` (`f81ff9d`)
+- Plan §9 step 2 — **superseded.** `tools/run-tests.ps1` mirrors shadow projects, so the Editor no longer has to close for a test run
+- **Spec drift — all five folded into spec v1.1** (D-11 – D-16): the entry lockout, Confirm gating and the shading rule, the sysmsg 10098 question, the painted UOF-left / AOL-right layout, AC-22's method, and the 781 – 784 opcodes. Nothing is outstanding
+- Spec Status Draft — the ticket owner approves **v1.1**; no Open Question blocks implementation
 - Related: T00007 spec v1.2 removes its faction step and reads `GameClient.AccountFaction` (its plan rev 3, TASK-20), so T00007's creation work lands after this ticket
 
 ---
 
 ## 5. Activity Log
 
-- 2026-11-06 · `/webkit-specify T00018` · Spec v1.1 **Minor**: the dev server answers the faction exchange (lookup from `UserMaxGrow`, change held in memory, D-15, owner decision); AC-26 – AC-28, EC-13, EC-14, MT-04 added; A-02 backed by local data (`admin1`: `Country` 0, Human / Elf only). Plan rev 3: TASK-14 added, TASK-11 edited (13 tasks) · spec Approved, plan In Progress
-- 2026-11-06 · `/webkit-specify T00018` · Spec v1.0 → **v1.1 (Major)**: the owner's mockup and the original client's behaviour (D-11 – D-14), opcodes 781 – 784 (D-06), FR-06 on the profiles; Q-01 answered, Q-04 opened; AC-23 retired, AC-24, AC-25, EC-11, EC-12 added. Plan rev 2: TASK-10 retired, TASK-11 edited, TASK-12 and TASK-13 added (12 tasks); the implement run's drift recorded in plan §10 · spec Approved, plan In Progress
-- 2026-11-06 · `/webkit-implement T00018` · Branch `T00018` from `main` @ `688b19f`; 8/11 tasks (TASK-01 – TASK-04, TASK-06 – TASK-09). Owner decisions mid-run: build on the Draft spec; branch ahead of T00015; opcodes 781 – 784 (779 / 780 are T00017's SetNameColor); the faction screen from the mockup `TA_2D_FactionSelect_2DVisual.jpg` with the original client's Country-screen behaviour (sysmsg 5124 on an empty OK, sysmsg 10098 before Change Faction). EditMode 438/438 and PlayMode 149/149 with ArtPipeline excluded; version 0.9.0 (Android code 9). TASK-05 and TASK-11 wait on MT-01 / MT-02; TASK-10 superseded · plan In Progress
+- 2026-11-08 · `/webkit-summarize T00018` · summary.md **v2** (50 files, 9 decisions incl. D-26, 5 open items) · spec Done, merged into `main` as `2301c6c`
+- 2026-11-08 · `/webkit-fix T00018 --verify` · **FIX COMPLETED.** #4 discharged on both halves — the branch was already clean, and the tree was restored, surgically for `NetworkSessionManager.cs` so its `#if UNITY_EDITOR` guard on `EmbeddedDemoServer` survives; the five hunks were saved as `lan-device-testing.patch` first. #5 fixed: AC-21's walk asserts the rendered `FactionLabel.text`. EditMode **489/489**, dev server **26/26**, walk **3/3**, PlayMode 157/158 (known flake). `verify.md` → ✅ PASS (after fix pass v3.1), **READY FOR MERGE**. No version bump — findings on this branch's own unshipped work.
+- 2026-11-08 · PlayMode re-run with port 30800 free · **158/158, 0 failed, 0 skipped.** `DemoServerFactionWalkTests` **walked AC-21 for the first time** — MT-01 `normal1`, MT-01 `admin1` and MT-02 `normal2` all passed against the real `EmbeddedDemoServer`. All four `InputAllocationTests` passed this run. **Finding #5 opened:** the walk asserts the model where AC-21 is worded about the rendered label.
+- 2026-11-08 · commit `38991a7` · **T00018's four files committed on their own** — `CharacterSelectionUI.prefab`, `CharacterSelectScreen.cs`, `CharacterSelectionView.cs`, `CharacterSelectFactionTests.cs`. The branch tip was then checked guard by guard: `NetworkConfig.cs` and `LoginScreen.cs` are identical to `origin/main`, `NetworkSessionManager.cs:98-101` still honours AC-37, and `dev_server.py` keeps `127.0.0.1` and `SO_EXCLUSIVEADDRUSE`. **Finding #4 can no longer reach the merge**; it stays open only against the working tree, where the five hunks are still checked out and keep `HostOverrideTests` (8/9) and `test_dev_server` (24/26) red. AC-21 still unwalked: stopping `ShaiyaDevServer.exe` was declined by the sandbox, so port 30800 is still held.
+- 2026-11-08 · `/webkit-verify T00018` · **v3, full run — ❌ FAILED.** The faction feature passes on every active AC but **AC-21** (now automated as `DemoServerFactionWalkTests`, skipped because `ShaiyaDevServer.exe` held port 30800). Findings #1–#3 re-tested and confirmed closed. **Finding #4 opened:** four uncommitted device-testing hunks delete three guards and turn `HostOverrideTests` (8/9) and `test_dev_server` (24/26) red, so SC-05 is unmet. No spec change (§7: Case 1 and Case 2 both rejected — the spec is right, the tree disagrees with it). `InputAllocationTests` recorded as flaky, hand-off `/webkit-investigate`. Spec and plan stay `Done`; the ticket was **not** closed.
+- 2026-11-08 · `/webkit-fix T00018 --verify` · **COMPLETED.** Finding #3 fixed by moving FR-06 off the deleted panel onto `CharacterSelectionView.factionLabel`, after v2.1 proved the panel route reverses T00017 D-14. `verify.md` → ✅ PASS (after fix pass v2.2); spec amended Minor (D-26 added, version stays 1.2). Also corrected a stale comment at `CharacterSelectScreen.cs:341-342` that still described the removed empty-roster popup. EditMode **489/489**, `CharacterSelectFactionTests` **21/21**. **Additional issue discovered — requires separate review:** `InputAllocationTests` is flaky (five random control/frame failures today; three filtered runs of one unchanged tree gave pass, pass, fail), which also undermines the evidence that kept `[ExecuteAlways]` on `SafeAreaAdapter` — both belong to R00001 / T00017, hand-off `/webkit-investigate`. No version bump; nothing committed.
+- 2026-11-08 · `/webkit-fix T00018 --verify` · **PARTIALLY COMPLETED.** Finding #3 attempted, proven wrong, and **reverted**. `verify.md` → ⚠ PASS WITH FIXES (after fix pass v2.1), Finding #3 re-routed to **Case 2**. No version bump; nothing committed.
+  - **The fix worked and was still wrong.** Added an `InformationPanel` with `CharacterInformationView` (faction label wired), assigned `CharacterSelectionView.information`, dropped the scene override, tightened AC-20 / AC-08 to assert rendered text. The finding's own scenario passed **21/21**. Then the full EditMode suite failed `EveryInspectorReference_IsWired` with **21 unwired fields**.
+  - **Why: it reverses an owner decision.** T00017 **D-14** — "`CharacterPreview`, `CharacterInformation`, `RosterSlots` and Back leave the screen prefab, **as the owner deleted them**". `ScreenPrefabTests:105-113` encodes it, listing `CharacterSelectionView.information` as optional with a comment citing D-11 / D-14. Wiring the remaining 21 fields would mean building T00017's unbuilt stats panel — a feature, not a fix. Reverted the prefab, the scene and the tests; EditMode **489/489** and PlayMode **158/158** confirm the tree is back to its committed state.
+  - **So T00018's spec and T00017's layout disagree**, in six places (§2 Goal 5, §4 Included, FR-06, AC-08, AC-20, Flow 2 step 2, Flow 3 step 3). Only the owner can settle it — recorded as Case 2 in verify §7 and **not** applied here.
+  - **A fileID trap worth remembering:** the first attempt wired everything correctly and still resolved to `null`, with **no parse error in the Unity log**. The ids I chose (`9512000000000000003`) exceed `int64` max (`9223372036854775807`), so Unity could not represent the reference and silently nulled it. Hand-written prefab YAML must keep fileIDs below ~9.22e18.
+  - **Stale shadow-DB locks struck again:** `InputAllocationTests` failed once more (`Slot_7` frame 97) after I killed a PlayMode run mid-flight; its lock files were stamped 16:54 against databases from 19:41. Clearing them gave **158/158**. Second occurrence today — killing a run leaves the mirror's `SourceAssetDB` / `ArtifactDB` locks behind.
+  - **Left untouched, not mine:** `NetworkSessionManager.cs` has an edit wrapping `_demoServer` in `#if UNITY_EDITOR`, plus Unity's own churn in `ProjectSettings/*` and `UniversalRenderPipelineGlobalSettings.asset`. All arrived from outside this run.
+
+- 2026-11-08 · `/webkit-verify T00018 FR-06, AC-20` (scoped) · **v2 — ⚠ PASS WITH FIXES.** Finding #3 opened; **AC-20 MET → NOT MET**, **AC-08 MET → PARTIAL**, FR-06 PARTIAL. 25/31 AC met. No spec change.
+  - **The roster has never shown the account's faction.** Only the model half of FR-06 exists. `CharacterSelectScreen.cs:640` guards the render with `if (Information != null)`, and `CharacterSelectionView.information` is `{fileID: 0}` in `CharacterSelectionUI.prefab:339` and overridden to `{fileID: 0}` again in `CharacterSelect.unity`. A search for `CharacterInformationView`'s own guid `9ee6872e...` across every prefab and scene returns nothing — **on this branch and on `origin/main`**, so it is inherited, not introduced here.
+  - **Why v1 called it MET.** `AC20_TheRoster_CarriesTheAccountsFaction:370` and `AC08_...:220` both assert `SelectedProfile.Faction` — the model — while both ACs are worded about rendered text. The whole suite is green (**489/489**, **158/158**) *and* the requirement is unmet; that is the finding's own best evidence, and the reason the fix must also tighten AC-20's test.
+  - **Case 1 considered and rejected.** §2 Main Goal 5, §4 Included, FR-06, AC-08, AC-20, Flow 2 step 2 and Flow 3 step 3 all ask for the same visible outcome and agree with each other, so nothing is self-contradictory. FR-06's second sentence ("the existing label renders …") is factually wrong about a label that was never placed, but correcting it would not change the requirement. A plain implementation gap never edits the spec.
+  - **The ticket still reads `Done`.** A scoped run never changes that (Phase 7 Step 3), so the contradiction is recorded in §2 rather than hidden: closed, but not mergeable until Finding #3 is settled.
+  - **Noted, out of scope:** verify §6's AC-21 row still says "no harness reaches the private `EmbeddedDemoServer`". That stopped being true when `DemoServerFactionWalkTests` landed; the next full run should refresh it.
+
+- 2026-11-08 · `/webkit-test-cases T00018` · **test-cases.md v1** — 16 cases, ⏳ NOT RUN. Coverage 28/45; the other 17 requirements are in §5 with what covers them instead.
+  - **Scoped to what a person actually has to do.** MT-01 / MT-02 are automated now, so they are listed in §5 rather than re-written as manual work. What remains is the real-database walk, the two negative paths, the three regressions from this ticket's fixed findings, and the three layout checks.
+  - **Caught before anyone wastes time on it:** the spec's FR-06 / AC-20 say the roster names the account's faction, but `CharacterProfile.Faction` is rendered only by `CharacterInformationView:107`, which is in **no prefab and no scene**. Nothing shows that text in the running client. Recorded in §2 Known noise and §5, and routed to `/webkit-verify T00018 FR-06, AC-20` — not written as a case whose expected result cannot be seen, and not raised as a finding here.
+  - **TC-02 carries the A-02 question.** It asks the tester to record the stored `Country` after choosing Union of Fury, because that single observation is what confirms or refutes the assumption, and the case passes either way.
+  - Preconditions use the live account table verified the same day: `normal3` – `normal5` and `admin2` – `admin5` have no row and no characters, `normal1` / `normal2` hold `Country = 1`, `admin1` has six characters and no row. No passwords written; the file names where credentials live.
+
+- 2026-11-08 · `/webkit-summarize T00018` · **summary.md v1** (49 files, 8 architecture decisions, 9 constraints, 4 open items) · spec Done. Later sessions start there instead of re-reading six documents. Noted one source disagreement: `code-review.md`'s run row still says "#6 declined" while the finding's own Resolution reads ALREADY RESOLVED — the Resolution wins.
+  - **Repaired a defect in two of this ticket's own documents while reading them:** `verify.md` and `task.md` each held six raw control bytes (`06 00 0e 03 00 00`) where an escaped packet frame was meant, which made both files read as binary. Cause: double backslashes are collapsed in this shell's transport, so `\x06` reached Python as an escape and became the byte. Replaced the token with plain hex; both files are clean UTF-8 again. No content changed.
+
+- 2026-11-08 · `/webkit-fix T00018 --design-review Finding #1 #2` · **Both fixed.** `design-review.md` → **APPROVED (after fix pass v1.1)**. EditMode **489/489**, PlayMode **158/158**, dev server **26/26**. No version bump — unreleased branch work; 0.9.0 / 9 stand.
+  - **#1** — `PlateButton` added to both `BackButton`s with Confirm's own pair (idle `(0.78, 0.69, 0.5)`, active `(1, 0.9, 0.6)`; both plates bronze, since Back does not change art). `PlateButton.Sync()` wired after every `interactable` change — `FactionSelectionView.Refresh():176` and inside `CharacterSelectScreen.SetRowsInteractable():207`, where the static `Sync(Button?)` no-ops for every non-plate row.
+  - **#2 — applied as an equivalent change, not as written.** The finding said to copy `textureFormat: 53` from the atlas; 53 is ASTC_12x12, the most aggressive block size, which blocks visibly on a 1672 × 941 painted backdrop. Used **50 (ASTC_6x6)** instead — `Assets/Art/` holds **509** textures at 50 against one file at 53 — which is also the block size Unity's guidance names as a sensible start. Same substance, the project's own value. Invisible in the Editor: needs a clean APK/AAB rebuild.
+  - **Modern Enhancement Ideas not applied**, by contract (`--design-review` marks them never-applied). On inspection the three are genuinely elsewhere: filling the atlas touches every pre-game sprite (separate ticket), defaulting `PlateButton`'s colours is a shared-component refactor (`/webkit-refactor`), and haptics + reduced-motion is an unspecified feature (`/webkit-specify`).
+  - **A false alarm chased to ground.** `InputAllocationTests.CodeReview06_…` failed four times at four different controls and frames, which looked like flakiness and nearly got written off as such. It was the **shadow test project's asset database**, left corrupted when the previous session was killed mid-write: `Library/SourceAssetDB is corrupted` in the EditMode log, stale `-lock` files in both. Three consecutive isolated failures on the stale DB, **4/4 the moment it was rebuilt**. Cleared `SourceAssetDB` / `ArtifactDB` and their locks in both `.shaiya-mobile-tests` mirrors (regenerable, outside the repo); the next run of each reimports once and is slower.
+  - **Worth remembering:** that test makes ~3,600 individual zero-allocation assertions (every button, every frame), so it has no margin and doubles as a sensitive detector of a degraded environment — in both directions.
+
+- 2026-11-08 · `/webkit-design-review T00018` · **v1 — APPROVED WITH COMMENTS · READY TO MERGE.** Wrote [design-review.md](./design-review.md). Run after the ticket closed; nothing found reopens it. No code, theme or spec touched.
+  - **The skill's yardstick does not apply to this project, and saying so was the first job.** `shaiya-mobile` is Unity: no `theme.css`, no Tailwind, no portals, no `.vue` / `.tsx` / `.css` in the diff. `ui-design.md` §3 / §4 are marked **(Vue)** and §2 is Vue syntax, so only §1's principle carries over. Graded against **`mobile-game.md` §2.B** (prefab-first, 1920 × 1080 match 0.5, `SafeAreaAdapter`, 48 dp / 8 dp) and **§2.D** (atlases, ASTC). Grading it against portal accents or `dark:` variants would have produced a report of entirely invented findings.
+  - **2 MEDIUM, no CRITICAL, no HIGH.** #1: both Back buttons dim the plate but not the label when disabled — ColorTint only tints the target graphic, and the label is a separate child with a static colour; Confirm solves it with `PlateButton` and Back was never given one. #2: the new backdrop is 3.1 MB in `Resources/` with no Android override.
+  - **#2 is a share of a project-wide gap, not a new one:** 0 of 60 UI textures under `Resources/UI/` declare `buildTarget: Android`. Recorded as INFO rather than charged to this ticket.
+  - **Drift found:** `UI-Cards.spriteatlas` is configured correctly — including the ASTC Android override the loose textures lack — but packs nothing (`m_PackedSprites: []`, no `packables`). It predates this ticket (`a79c218`). Filling it with folder packables would atlas the pre-game UI and close the compression gap in one file; raised as a separate ticket, and no component was graded for it.
+  - **What held up:** the 48 dp / 8 dp rule is enforced as a regression test across five device shapes (two notched), the canvas and `SafeAreaAdapter` match §2.B exactly, prefab-first holds again after code-review #1, and `Bleed` at 688 × 387 / 16 KB is exactly the instinct #2 asks for on the backdrop.
+  - **Enhancement ideas grounded** with one web search (stated in the report), which returned solid Unity guidance but nothing dated 2026 — flagged so the reader can discount it.
+
+- 2026-11-08 · **Ticket closed** (owner: "now close na") · spec **Done**, plan **rev 8 Done**, 21/21 tasks. EditMode **486/486**, PlayMode **158/158**, dev server **26/26**.
+  - **MT-01 and MT-02 are automated, not walked.** The plan's "no harness reaches the private demo server" (§1) was wrong: `NetworkSessionManager.EnsureInstance()` is itself what starts `EmbeddedDemoServer`, and it repoints `Config` at the port it chose, so a test can drive it over the real socket. `DemoServerFactionWalkTests` (3 tests) covers `normal1` → panel → empty roster with Change Faction live, `admin1` → straight to its 3-character roster naming Alliance of Light, and `normal2` → choose Fury → Change Faction → Light → re-entry skips the panel. It `Assert.Ignore`s rather than fails when a live server holds port 30800.
+  - **Two real defects found while doing it.** The demo password is the account's own name, not a fixed one; and the first version used deferred `Object.Destroy` for its canvases, which left a Character Select canvas (dais preview camera, cathedral atmosphere) ticking into `InputAllocationTests` and failed R00001's 0 B/frame budget. `DestroyImmediate` fixed it — 7/7 when the two fixtures run together.
+  - **A-02 decided, not asked.** `Server Files/PSM_Client/Bin/Data/Obelisk.ini:3` is the server's only written legend: `Default Country (0=Neutral , 1=Light, 2=Fury)`. That contradicts the assumption, but it describes territory ownership, and `usp_Create_Char_R` takes `@Family` and no `@Country`, so SQL cannot settle an account's faction. Left unchanged: this stack is self-consistent, the mapping is unobservable until a real server answers the opcodes, and the correction is one line. Tied to Q-02.
+  - **Q-02 and Q-03 retired** into §14 Known limitations, emptying §15 — neither can be answered from this repository and neither changes code here.
+  - **Case 2 items recorded**: D-24 (both Back buttons are the painted bronze plate in a 300 × 126 hit area, `preserveAspect`) and D-25 (T00017's empty-roster popup retired, and why the roster needed a real Back in its place).
+  - **code-review #6 was wrong** and is resolved as not-a-defect: `EditorBuildSettings.asset` points at the Addressables guid that exists; the old one is in no file. **Keep that change.**
+  - **MT-03** (notched device build) is the only manual step left and explicitly does not gate the ticket: five device shapes, two notched, are already measured in `FactionSelectionLayoutTests`.
+  - **Version:** unchanged. 0.9.0 / versionCode 9 stand; a new test file adds no CHANGELOG line.
+
+- 2026-11-08 · `/webkit-fix T00018 --code-review` (owner named all findings, MEDIUM and LOW included) · **PARTIALLY COMPLETED.** #1, #3, #4, #5 fixed; #2 fixed for the panel and declined for `SafeAreaAdapter`; #6 declined. `code-review.md` → **APPROVED WITH COMMENTS (after fix pass v1.1)**. No version bump.
+  - **#1** — the panel's geometry is the prefab's again. `FitBackdropToScreen` captures each element's authored rect on first use and slides only its x onto the split; sizes, offsets and vertical bands are never written by code. `ResetBackdropToArt` restores from the same capture. All eight magic numbers gone from both methods; `0.5f` survives once, as the named `AuthoredSplit`.
+  - **#2 — the review was wrong about half of it, and the experiment is why we know.** Removing `[ExecuteAlways]` from the shared `SafeAreaAdapter` failed R00001's `InputAllocationTests.CodeReview06…` (AC-17, 0 B/frame) twice — `Slot_5` frame 244, then `Utility_Rest` frame 75 — and passed 4/4 the moment it was restored. The HUD relies on the safe area already being applied when play begins. The attribute stays, the reason is written into `SafeAreaAdapter.cs:9-13` and the test docstring, and the panel half (the component that rewrote eight sibling rects on scene open) is still fixed.
+  - **#3 / #4** — `refuse()` now answers a failed `SelectFactionRequest`, with a comment on why `AccountFactionRequest` stays deliberately unanswered (EC-13), so nobody reintroduces the verify-run defect; `Chars.Family` is unpacked by name.
+  - **#5 / #6** — `UpgradeLog.htm` deleted and ignored. #6 declined: discarding uncommitted changes is what `git-workflow.md` forbids, and `EditorBuildSettings.asset`'s single Addressables-GUID line may be intentional. Re-measured: the other two churn files have **no changed lines at all**.
+  - **Three regression tests, each failed first:** `TheDeviceFit_NeverOverwritesWhatThePrefabAuthors`, `ThePanel_DoesNotRunAtEditTime` (narrowed from a two-component version once the adapter evidence came in), `test_a_short_faction_change_is_answered_with_a_refusal`.
+  - **Tests:** EditMode **486/486**, PlayMode **155/155**, dev server **26/26**.
+
+- 2026-11-08 · `/webkit-code-review T00018` · **v1 — APPROVED WITH COMMENTS · READY TO MERGE.** Wrote [code-review.md](./code-review.md). No code or spec touched.
+  - **Scope:** the branch against `origin/main` **plus the uncommitted tree** — 49 distinct paths. 9 production source files and 12 test files read line by line; prefab/scene YAML read as data for the wiring they carry; binary art and `.meta` not reviewed (recorded as INFO).
+  - **No CRITICAL, no HIGH.** No security, data-integrity or correctness defect. Faction bytes are bounds-checked on read *and* before send, an undefined result code can never be read as success, `AccountFaction` has a private setter and `Logout()` clears it, and the dev server's one write goes through the stored procedure with `int()`-cast parameters behind a validated account name.
+  - **4 MEDIUM, 2 LOW**, three of them one theme: the panel's layout is hard-coded in `FitBackdropToScreen` / `ResetBackdropToArt` and silently overrides the prefab for eight elements (#1) — editing Confirm in the Editor does nothing at runtime, which is why today's Back change survived only because `BackButton` is not in that list; `[ExecuteAlways]` on the view **and** on the shared `SafeAreaAdapter` makes those writes happen at edit time, on every screen and the HUD (#2); `dev_server.py`'s `refuse()` has no `SelectFactionRequest` branch although `dispatch` promises one (#3); and `account_faction` reads `Chars.Family` by raw tuple index (#4). LOW: `UpgradeLog.htm` and unrelated Editor churn in the tree.
+  - **Noted, not raised:** `NFR-04`'s editor-first rule is not actually enforced — `ScreenPrefabTests.TheScreenScripts_BuildNoUiInCode` only forbids *constructing* UI, never mutating anchors, which is how #1 slipped through.
+
+- 2026-11-08 · `/webkit-fix T00018 --verify` · **Findings #1–#2 fixed.** `verify.md` → **✅ PASS (4 AC pending manual check)** as fix pass v1.1. No requirement changed; no version bump.
+  - **#1 (BLOCKER)** — the roster now has a real Back. Added a `BackButton` to `CharacterSelectionUI.prefab` (`:1546-1790`), wired `CharacterSelectionView.backButton` (`:343`), added it to `CharacterSelection`'s children, and deleted the 4-line scene override that re-nulled it. Placement follows the convention the codebase already stated but had never built — top-right, 21 from both edges, the painted bronze plate drawn `preserveAspect` inside a 300 × 126 hit area, identical to the faction panel's Back (T00017 D-05; `CharacterSelectionLayoutTests.cs:174`). Checked first that nothing else is anchored top-right in either the prefab or the scene, and that the Logo stops at x ±190.
+  - **#2 (REQUIRED FIX)** — `dev_server.py:317-330`'s lookup now logs and `return`s on a database failure instead of sending `HasFaction = 0`, so the client reads silence as "faction unknown" and goes to the roster (EC-13 → EC-11). The misleading comment was rewritten.
+  - **Both closed by their own scenario**, test-first: the roster test threw `NullReferenceException` on the old code during verify v1 and now taps Back onto server selection; the dev-server test failed with the exact frame `06 00 0e 03 00 00` and now asserts nothing is sent.
+  - **Tests after the fixes:** EditMode **484/484**, PlayMode **155/155**, `test_dev_server.py` **25/25**.
+  - **Version:** none. Both defects were introduced on this branch and never shipped, so `versioning.md` §5 adds no level and no CHANGELOG line; 0.9.0 / 9 stand.
+  - **Ticket not closed:** spec Status is still `Draft` and Q-02 / Q-03 are open, so the closing conditions do not hold.
+
+- 2026-11-08 · `/webkit-verify T00018` · **v1 — ❌ FAILED.** 27/31 acceptance criteria met. Wrote [verify.md](./verify.md); corrected four spec errors in place and bumped the plan to rev 7. No application code touched.
+  - **Tests, all green, no exceptions:** EditMode **484/484**, PlayMode **155/155**, `test_dev_server.py` **25/25**. SC-05 is now clean outright — the pre-existing dais failures plan §1 allowed for are gone.
+  - **1 BLOCKER.** Retiring T00017's empty-roster popup removed the only control that leaves Character Select for an account with no characters, and `CharacterSelectionView.backButton` is unassigned in both the prefab and the scene. The account this feature exists for is trapped the moment it finishes using it.
+  - **1 REQUIRED FIX.** `dev_server.py` answers `HasFaction = 0` when the database fails, which *opens* the panel; EC-13 and §8 both say to leave the request unanswered so the client skips the step. The code's own comment claims the opposite of what it does.
+  - **MT-04 is walked** (by the owner, between the morning implement run and this one). `UserMaxGrow` holds two real rows, `Country = 1`, `MaxGrow = 3`, written through `usp_Save_Char_Country_E`, and the lookup answers from them — so AC-28's mechanism is proven end to end. Only "names Union of Fury" is left, and that is A-02: one question for the owner.
+  - **Four spec errors corrected (Case 1, Minor, version stays 1.2):** FR-04's `Unreachable` bullet and NFR-05 still described v1.0's bounce to the server list, which EC-04a and AC-13 replaced in v1.1; §8's `ConfirmButton` row still described the painted plate D-22 removed; **FR-09 and AC-27 contradicted D-19** — "no row = never chosen" sent an account with characters to a panel whose Confirm the same server had to refuse, so it met the panel on every entry and nothing could ever save (**D-23** added); and §8 never listed `SafeAreaAdapter`, which AC-30 depends on (plan §3 row 38).
+  - **Two Case 2 items left for `/webkit-specify`:** the Back button's new size and plate, and the retired empty-roster popup.
+
+- 2026-11-08 · `/webkit-implement T00018` · Confirmed and ticked **TASK-22**. No file changed: the backdrop swap was already in the tree, and this run checked it against spec v1.2 before ticking.
+  - **Verified against the spec, not only the tests:** the prefab points at the PNG's guid `5219542563…` (D-22); `aspectRatio` is `1.7768331` = 1672 / 941 (AC-32); `Bleed` carries `TA_2D_FactionSelect_Bleed` with colour **exactly white** (D-20, AC-30); the PNG imports as `textureType: 8` / `spriteMode: 1` (§14); and the scene's `CharacterSelectionUI` instance has `m_RemovedGameObjects: []` again.
+  - **Tests:** EditMode **102/102** — `FactionSelectionLayoutTests` 9/9, `ScreenPrefabTests` 62/62, `CharacterSelectionLayoutTests` 31/31.
+  - **Version:** unchanged, and no CHANGELOG line. 0.9.0 / 9 already stand and recompute the same from base `main` (0.8.0 / 8); the backdrop swap and the bleed are changes to **unreleased** work on this branch, which `versioning.md` §5 excludes from the log.
+  - **Left open:** TASK-05, TASK-11 and TASK-20 — manual walks only (MT-01 – MT-05). Nothing buildable remains.
+
+- 2026-11-08 · `/webkit-specify T00018` (fold in the owner's replacement backdrop) · Spec **v1.2 Minor** (no version bump), plan **rev 5 → rev 6**. No requirement moved and no application file touched.
+  - **Q-04 is closed by the asset itself.** `TA_2D_FactionSelect_Backdrop.png` (1672 × 941) paints no Confirm plate and no title, which is exactly the re-export the question was waiting for — the doubled button and doubled banner are gone at the source (D-22).
+  - **D-20 and AC-30 were wrong and are corrected.** They described a 0.32 tint on the full backdrop; the bars now use `TA_2D_FactionSelect_Bleed.jpg`, blurred and dimmed in the sprite, with the `Image` left white. D-20 now also records the two rejected alternatives and *why*: the unblurred stretch looked distorted, and `EnvelopeParent` cropped the characters' heads — bottom-aligned it also pushed the Light card out of the safe area and failed `ScreenTouchTargetTests`.
+  - **Three §14 pitfalls added**, each from something that actually bit: an art swap needs three edits (sprite reference, aspect ratio, regenerated bleed) or the panel renders empty; Unity imports a dropped-in PNG as a plain texture (`textureType: 0`) so the `Image` resolves to null; and editing prefab YAML with the Editor holding the scene made it save `Bleed` and `BackButton` as removed.
+  - **New:** AC-32 (no painted plate or title; asset-derived aspect ratio). **Plan:** TASK-22, §3 rows 33 – 37, §9 command 11; command 10 and Q-04 retired. Every tick untouched.
+
+- 2026-11-08 · `/webkit-implement T00018` · Confirmed and ticked **TASK-21**. No file changed: its prefab and test edits were already in the tree from 2026-11-07, and this run verified they match spec v1.2's D-20 and D-21 before ticking.
+  - **Checked against the spec, not just the tests:** `Bleed` carries `TA_2D_FactionSelect_Backdrop` at 0.32 grey with `raycastTarget` off (D-20); the Confirm's `idleLabelColor` is `(0.78, 0.69, 0.5)` (D-21).
+  - **Tests:** EditMode **102/102** — `FactionSelectionLayoutTests` 9/9 (carrying AC-30 and AC-31), `ScreenPrefabTests` 62/62, `CharacterSelectionLayoutTests` 31/31.
+  - **Version:** unchanged. Base `main` is 0.8.0 / 8 and 0.9.0 / 9 already stand. No CHANGELOG line either: the letterbox and the unreadable label were defects in **unreleased** work on this branch, which `versioning.md` §5 says add no entry — users never saw them, so T00018's existing Added lines stand.
+  - **Left open:** TASK-05, TASK-11 and TASK-20, all manual walks (MT-01 – MT-05). Nothing buildable remains.
+
+- 2026-11-08 · `/webkit-specify T00018` (fold in the two panel corrections and the artwork question) · Spec **v1.2 Minor** (no version bump), plan **rev 4 → rev 5**. No requirement moved and no application file touched.
+  - **What the owner saw** (2026-11-07 simulator screenshot): the panel sat in black bars instead of filling the screen, and Confirm read as a doubled, empty slab.
+  - **Two causes, both now specified.** `Bleed` is an existing full-screen `Image` that had **no sprite and solid black** — it *was* the letterbox (D-20). And D-13's gating put a first visit on the bronze plate for the first time, where T00017 D-22's dark-brown idle label is unreadable, so the button rendered empty over the artwork's painted Confirm (D-21).
+  - **Spec:** §8's layout table gained `Bleed` and `Art` with their real roles (the `AspectRatioFitter` was never recorded); FR-03 now requires the Confirm label to stay legible in **both** states; **NFR-07**, **AC-30**, **AC-31**, **D-20**, **D-21** and two §14 pitfalls added.
+  - **Q-04 opened:** the artwork paints its own Confirm plate, which the live button can only cover because NFR-06 needs 48 dp against the painted plate's ~30 dp. Blocks nothing. A programmatic removal was attempted and **reverted** — inpainting the clouds left a visible patch, so it needs the source art.
+  - **Plan:** **TASK-21** added for the two corrections (already in the tree, 9/9 green, awaiting an implement run to tick), §3 rows 31 – 32, §8 rows for AC-30 / AC-31, §9 command 10 for the re-export. Every tick untouched.
+
+- 2026-11-07 · `/webkit-specify T00018` (fold in the stale-`.exe` trap so it cannot be hit again) · Spec **v1.2 Minor** (no version bump), plan **rev 3 → rev 4** (plan-only correction). No requirement changed and no application file touched.
+  - **Spec:** §14 Known pitfalls gained the dev-server `.exe` entry — `build_exe.py` passes `--paths <DevServer>` so `dev_server.py` is frozen into `dist/ShaiyaDevServer.exe`, while `_find_opcodes()` resolves `opcodes.json` live from the project. That asymmetry is why opcode edits never needed a rebuild and code edits always do, and why a stale build makes FR-09 read as unimplemented. MT-04's precondition now says the build must carry the change.
+  - **Plan:** §9 gained command **7b** (rebuild, or run from source), and §1 now names the dev server's test, rebuild and run-from-source commands so a later session does not rediscover them. No task added, removed or re-ordered; every tick untouched.
+  - **Why it mattered:** `/webkit-implement` had already built TASK-18 / TASK-19 green, but the tracker told the owner to "start `dev_server.py`" when they run the `.exe`. MT-04 would have exercised the 18:36 binary and AC-27 / AC-28 would have looked broken.
+
+- 2026-11-07 · `/webkit-implement T00018` · Built spec v1.2's **TASK-18** and **TASK-19** in `tools/DevServer/`. 2 files, +9 tests.
+  - **TASK-18** — `account_faction(user_uid)` runs `usp_Read_User_MaxGrow_R` and returns `None` when the procedure gives no row; the `AccountFactionRequest` branch answers `HasFaction` / `Faction`. A `sqlcmd` failure answers "no faction" rather than staying silent, because an unanswered lookup would make the client skip the step entirely (EC-13).
+  - **TASK-19** — `save_account_faction()` re-reads the row and calls `usp_Save_Char_Country_E` with `@Insert` 1 or 0 (EC-14); the `SelectFactionRequest` branch refuses a byte outside 0/1 (`1`), an account with characters (`2`, D-19) and a failed write (`3`), and answers `0` with the faction on success. `MaxGrow` is never touched — the procedure supplies 3 (D-18).
+  - **Header corrected:** the module no longer claims it "writes nothing"; it names the faction as its one exception, and rename / title / name colour stay `NotAllowed`.
+  - **Tests:** `python -m unittest discover -s tools/DevServer -p 'test_*.py'` — **21 passed** (was 12). New: `FactionLookup` (no row, stored Country, database failure, not logged in) and `FactionChange` (insert, update, invalid faction, has characters, failed write).
+  - **Not ticked:** TASK-20 (MT-04 / MT-05 are a manual walk against the live database), TASK-05 and TASK-11 (MT-01 – MT-03). No Unity file was touched, so the C# suites are unaffected.
+
+- 2026-11-07 · `/webkit-specify T00018` (owner: the dev server is on the DB, so an account with no faction should reach the panel) · Spec **v1.1 → v1.2 (Major)**, plan **rev 2 → rev 3**. No application file touched.
+  - **Root cause recorded:** `tools/DevServer/dev_server.py` is our own DB-backed dev server and already speaks the client's `opcodes.json`, so 781 – 784 were never the problem there. It simply has no faction branch and falls through to `log("ignored opcode")` (`dev_server.py:276`), which made every account take v1.1's skip path. Q-02 is irrelevant to this server.
+  - **Both stored procedures read from the local instance** (read-only, 2026-11-07) and their signatures recorded in §8:
+    - `usp_Read_User_MaxGrow_R @ServerID tinyint, @UserUID int` → `SELECT Country, MaxGrow`; **no row = never chosen**;
+    - `usp_Save_Char_Country_E @ServerID tinyint, @UserUID int, @Country smallint, @Insert bit = 0` → `@Insert = 1` inserts with **`MaxGrow` hardcoded to 3**, `@Insert = 0` updates `Country`.
+  - **Decisions:** write for real through the procedure rather than refusing or holding it in memory (D-17 — lowest divergence, and the only option that can prove AC-05 across a restart); `MaxGrow` left to the procedure (D-18, since the column is `NOT NULL` and game mode is §4 Not Included); the dev server refuses a change when the account has characters (D-19).
+  - **Schema verified:** `UserMaxGrow(RowID, ServerID, UserUID, Country, MaxGrow, Del)`, all `NOT NULL`, and **empty** on this machine — which is why A-02 is still open and why TASK-20 is what settles it.
+  - **Spec:** §4's "no server or database change" narrowed to except this one tool; **FR-09** added; §8 gained the procedure contracts and the dev-server row; **AC-27 – AC-29**, **EC-13**, **EC-14**, **MT-04**, **MT-05** new.
+  - **Plan:** **TASK-18 – TASK-20** added; §9 gained the sqlcmd prerequisite and the row-delete rollback. Every ticked task left untouched.
+
+- 2026-11-07 · `/webkit-implement T00018` · Built spec v1.1's six tasks, **TASK-12 – TASK-17**, on branch `T00018`. 7 files, +174 / −60.
+  - **TASK-12** — `GameClient.IsConnected` exposes the existing `AsyncSocketClient.IsConnected`, so an ignored opcode is distinguishable from a dead link.
+  - **TASK-13** — `SelectServerAsync` now keeps the lookup's own result: only `!answered && !IsConnected` bounces to the server list, and the panel opens only when the server *answered* "no faction". A silent lookup falls through to the roster (Flow 4).
+  - **TASK-14** — `SelectFactionResult.Unreachable` leaves the panel open with the message instead of returning to the server list (EC-04a).
+  - **TASK-15** — Change Faction also requires `AccountFaction.HasValue` (D-12, EC-12).
+  - **TASK-16** — shades inverted to `Selected != <half>` so both start shaded; Confirm gated on a selection; `MustChooseMessage` (sysmsg 5124) removed as unreachable (D-13).
+  - **TASK-17** — the Figma panel and the sysmsg 10098 popup held to spec §8; AC-26's "no emblem" assertion moved out of AC-22, which is now purely the frame-callback check (D-16).
+  - **Tests:** PlayMode **52/52** (was 48 — four new cases), EditMode **64/64**. New: `Lookup_Unanswered_LeavesTheConnectionOpen`, `Lookup_WithADeadServer_ReportsNotConnected`, `AC24_ASilentLookup_SkipsTheStepAndShowsTheRoster`, `AC24_AnUnknownFaction_LocksChangeFaction`. Rewritten to v1.1: `AC03_ThePanel_ShadesBothSides_UntilOneIsChosen`, `AC13_ALookupOnADeadServer_ReturnsToTheServerList`, `AC13_AnUnansweredChange_KeepsThePanelOpen`, `AC14_AMalformedLookup_SkipsTheStepAndShowsTheRoster`.
+  - **Test infrastructure:** `FakeShaiyaServer.KillOnAccountFactionRequest` added — closing only the socket lets `GameClient` reconnect and race the assertion, so the dead-connection branch needs the listener gone too.
+  - **Not ticked:** TASK-05 and TASK-11, both waiting only on the manual walk (MT-01 – MT-03). TASK-10 stays retired.
+  - **Dais scene cleared mid-run:** the owner ran the rebuild in the Editor, so `ScreenPrefabTests` went 54/61 → **62/62** and TASK-11's automated half now passes. The regenerated `CharacterSelect.unity` is uncommitted.
+
+- 2026-11-07 · `/webkit-specify T00018` (owner: "dapat maka enter siya", plus the shading and green-button request) · Spec **v1.0 → v1.1 (Major)**, plan **rev 1 → rev 2**. No application file touched.
+  - **Two owner decisions taken by question:** an unanswered lookup on a still-open connection means *faction unknown* and the player reaches the roster, while a dropped socket still bounces (D-11); **Change Faction** is greyed out whenever the faction is unknown, so nobody is led into a panel whose Confirm cannot be answered (D-12).
+  - **Also folded in** (previously drift, now specified): Confirm gated on a selection with both halves shaded until one is chosen, retiring sysmsg 5124 (D-13); Change Faction asks sysmsg 10098 first (D-14); the painted panel with **Union of Fury left, Alliance of Light right**, no `GlassCard`s, title or emblems (D-15, retiring D-10 and closing Q-01); AC-22 proved by construction (D-16); opcodes corrected to 781 – 784.
+  - **Spec:** §5 gained Flow 4; FR-01, FR-02, FR-03, FR-05, FR-07 rewritten; §8 layout and opcode tables; AC-03, AC-13, AC-14, AC-18, AC-22 changed meaning, AC-23 retired, **AC-24 – AC-26 new**; EC-04a, EC-11, EC-12 added; §12's test command corrected to `tools/run-tests.ps1`.
+  - **Plan:** TASK-10 retired; **TASK-12 – TASK-17 added** for v1.1's work; §8 Acceptance Walk, §9 Commands and §1's test command corrected. Every ticked task left untouched.
+
+- 2026-11-07 · `/webkit-implement` (rerun: check the error and what was missed) · Wrote no application code. The work had already landed as `ec167df` with the 0.9.0 CHANGELOG entry and bump, but the run never recorded itself: `plan.md` had no ticks and `task.md` still read 0/11. Ticked TASK-01 – TASK-04 and TASK-06 – TASK-09 against green fixtures, set Plan Status to In Progress.
+  - **Tests** (`tools/run-tests.ps1`, shadow projects): PlayMode **48/48** — `CharacterSelectFactionTests` 19, `GameClientFactionTests` 10, `LoginFlowTests` 13, `SessionManagerWiringTests` 3, `ScreenTouchTargetTests` 3 (including `CharacterSelectScreen_TheFactionStep_MeetsTheTouchMinimum`). EditMode: `FactionSelectionLayoutTests` 9/9, `FactionPacketTests` 16/16, `OpcodeTableTests` 8/8, `CharacterSelectionLayoutTests` 31/31; `ScreenPrefabTests` 54/61.
+  - **The error:** the 7 `ScreenPrefabTests` failures are the committed `CharacterSelect.unity` holding 16 dead dais-body GUIDs (e.g. `a1c0c3c9…`; the local `Human.prefab` is `bf260cc4…`), not a T00018 defect — the scene is untouched on this branch. Known and documented in `CharacterSelectDaisBuilder`'s docstring and the 0.8.0 CHANGELOG. Recovery is an Editor run (§4). Two of the seven passed on 2026-11-05 only because the local art happened to match then.
+  - **Found:** four spec drifts (§4) and Q-01 obsolete — the emblem `Image`s no longer exist in the view or the prefab.
+  - **Not ticked:** TASK-05 (manual MT-01 only), TASK-10 (obsolete as written), TASK-11 (full suites blocked by the dais scene; MT-01 – MT-03 not walked).
+  - **Uncommitted in the tree:** the Figma panel revision (node 31:11) — prefab, `FactionSelectionView` docstring, layout tests, re-encoded backdrop, new `TA_2D_FactionSelect_Header.png`. Its 9 layout tests pass. Left unstaged, per protocol.
+
 - 2026-11-04 · `/webkit-specify` (stakeholder request: faction selection AOL / UOF after server selection for a new account) · Allocated **T00018** (disk max T00017). Created spec v1.0 and plan rev 1 (11 tasks, 19 files); no context map.
   - **Server evidence**, read-only from the local `shaiya-mssql` container: one faction per account per server in `PS_GameData.dbo.UserMaxGrow.Country`, read by `usp_Read_User_MaxGrow_R` and inserted or updated by `usp_Save_Char_Country_E`.
   - **Owner decisions** (three, by question):

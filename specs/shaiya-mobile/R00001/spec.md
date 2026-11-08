@@ -395,7 +395,7 @@ See `plan.md` in this ticket folder.
 | A-01 | 9 slots per page (4 inner + 5 outer) × 3 pages | one constant and prefab regeneration | Confirmed — product owner, 2026-10-31 (verify v1 Finding #2) |
 | ~~A-02~~ | ~~The input layer never clears Auto-Attack on joystick movement; T00006 decides cancel-on-move~~ | — | Retired v1.2: product owner, 2026-10-31 — moving the joystick cancels Auto-Attack (FR-04) |
 | A-06 | Auto-Attack enabled while the joystick is already held is cancelled on the next non-zero `MoveInput` (moving always wins) | cancel only on a new drag start instead: one condition in `SetMoveInput` | Unconfirmed — follows from the product owner's rule; no special case requested |
-| A-03 | Radii 200 / 340 and steps 40° / 25° give ≥ 8 dp gaps at 1920×1080 (30° inner was geometrically impossible; corrected by verify v1) | two serialized fields | Unconfirmed — checked by AC-16 |
+| A-03 | Radii 200 / 340 and steps 40° / 28° give ≥ 8 dp gaps at 1920×1080 (30° inner was geometrically impossible; corrected by verify v1. The outer step is 28°, as §8 and the shipped default have always had it; A-03's 25° was left behind by that correction and is corrected by verify v5) | two serialized fields | Unconfirmed — checked by AC-16 |
 | A-04 | 8 potion quick slots in a 2 × 4 grid | one constant | Confirmed — product owner, 2026-10-31 (verify v1 Finding #2) |
 | A-05 | The EXP bar waits for T00005 data | none now | Confirmed — `IPlayerStateProvider.cs:106-121` has no experience member |
 
@@ -435,3 +435,4 @@ See `plan.md` in this ticket folder.
 | 1.2 | 2026-10-31 | Major | Moving the joystick cancels Auto-Attack; the AUTO highlight follows `AutoAttackToggled` | Product owner answered Q-02 (2026-10-31); impact: FR-04 behaviour reversed, AC-10 reversed, new AC-21 / EC-09 / A-06 / D-08, A-02 retired | §4, §5 Flow 3, §6 FR-04, §8, §10 (AC-10, AC-21), §11 (EC-09), §12, §15 (A-02, A-06, D-08, Q-02) |
 | 1.2 | 2026-10-31 | Minor | Status Draft → Approved by the product owner; no open questions remain (Q-01, Q-02 resolved) | — | Metadata |
 | 1.2 | 2026-10-31 | Minor | Status Approved → Done: ticket closed by verify v4 (✅ PASS, reviews approved, 20/20 tasks, no open questions) | — | Metadata |
+| 1.2 | 2026-11-08 | Minor | A-03's outer-arc step 25° → 28° | Spec error found by verify run v5 (Case 1): A-03 contradicted §8 Layout defaults and the shipped default (`CombatActionWheel.cs:117`), both 28°; the verify v1 inner-step correction updated §8 but left A-03's outer figure behind | §15 A-03 |
