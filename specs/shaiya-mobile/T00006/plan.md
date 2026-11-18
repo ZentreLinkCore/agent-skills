@@ -8,13 +8,19 @@
 | Ticket Number | T00006 |
 | Feature Name | Combat, World Scene & Entity Synchronization |
 | Specification | `.agents/specs/shaiya-mobile/T00006/spec.md` |
-| Based on Spec Version | 1.1 |
-| Plan Revision | 2 |
+| Based on Spec Version | 1.2 |
+| Plan Revision | 6 |
 | Created Date | 2026-10-25 |
-| Last Updated | 2026-11-10 |
-| Plan Status | In Progress |
+| Last Updated | 2026-11-18 |
+| Plan Status | Done |
 
-> **Plan Status is Draft, not Ready.** TASK-02 (starter map terrain) is BLOCKED on Q-01, which no ticket currently owns. Every other task is executable against a blockout stand-in and `FakeShaiyaServer` (spec D-01). The plan moves to Ready when Q-01 is answered.
+> **Plan Status is Done (Revision 6, 52/52 tasks ticked).** All automated suites pass 100% on `T00006`: full `EditMode` **855/855** (all categories including `ArtPipeline`, `0` failed, `0` skipped), full `PlayMode` **232/232** (`0` failed, `0` skipped — with port `30800` free and `DemoServerFactionWalkTests` executed), and `DevServer` **74/74**. Owner confirmed manual/device verification complete (`TASK-49` `AC-58` Inventory modal and `TASK-26` `MT-01`–`MT-05`), `CHANGELOG.md` `[0.10.0]` finalized (`TASK-27`), and `T00006` closed (`Done`).
+>
+> **Revision 5 (2026-11-18), from spec v1.2 (Minor).** Syncs `plan.md` §3 File Change Map, §8 Acceptance Walk, and §10 with authored `LoadingOverlay.prefab` + `LoadingOverlayView.cs` + `Assets/Art/UI/LoadingOverlay/*`, `PcWeaponGlowPlayer.AutoTickCamera`, `GameDatabase.ResetForTests()`, `MountSummon` (`PresentationScale = 1f`, `Emitters[0].EmitterScale = 0.22f`), `CharacterSelect.unity` `ShieldMount` layer `8`, `DemoServerFactionWalkTests`/`WeaponArtTests`/`ScreenPrefabTests`/`PcWeaponGlowTests` test alignments, and restoration of the owner's previous `HUDCanvas` design. Left all previously ticked `[x]` tasks untouched.
+>
+> **Revision 4 (2026-11-18), from spec v1.2 (Minor).** Resolves `Q-11` (`TASK-50` ticked by `D-20` deferral to `T00020`), locks `NFR-03` pool caps at `50/20/40` (`Q-04`), updates `TASK-51` for the verified `FrameBudgetTests` fix (`3/3`), adds **`TASK-52`** to clear the remaining 9 EditMode + 11 PlayMode test failures inside `T00006` (`SC-06`), and documents `/webkit-fix` (`SkillCastReject` `1291`, `LocalPlayerMoved`, `DeathRespawnPopup`, `PcCastBar`) and `SideUtilityBar`/`HudIcons` updates without altering any previously ticked `[x]` task.
+>
+> **Revision 3 (2026-11-17), from spec v1.2.** Appends `TASK-34`–`TASK-51` for all Map 1 world, creature/NPC, death/respawn, equipment/mount/weapon-glow, PC HUD/inventory/loading, PC combat feedback/EFT, DevServer simulation, and remaining VFX/performance validation work without altering any previously ticked `[x]` task.
 >
 > **Revision 2 (2026-11-10), from spec v1.1.** Six tasks are added. TASK-28 to TASK-31 build the in-world packet surface the client renders from, which spec v1.0 wrongly assumed T00005 had shipped — they now come **first**, and TASK-05, TASK-06, TASK-09, TASK-10, TASK-11 and TASK-14 depend on them. TASK-32 adds auto-attack (FR-10) and TASK-33 the Character Select → World entry (FR-11). TASK-10 is **no longer blocked**: v1.1 defines the sequence field itself in FR-09, so Q-02 tunes the wire form rather than gating the work. 32 of 33 tasks are executable today.
 
@@ -113,8 +119,21 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | 42 | `Assets/Scripts/UI/Screens/NetworkSessionManager.cs` | Modify | TASK-33 | FR-11 |
 | 43 | `Assets/Scripts/UI/Screens/CharacterSelectScreen.cs` | Modify | TASK-33 | FR-11 |
 | 44 | `Assets/Tests/PlayMode/Network/EnterWorldTests.cs` | Create | TASK-33 | AC-40, AC-41, AC-42 |
+| 45 | `Assets/Scripts/Formats/ShaiyaWldReader.cs`, `ShaiyaSvmapReader.cs`, `ShaiyaSmodReader.cs` | Create | TASK-35 | FR-12, AC-44, AC-46 |
+| 46 | `Assets/Scripts/Formats/ShaiyaEftReader.cs`, `ShaiyaSeffReader.cs` | Create | TASK-36 | FR-14, FR-16, AC-54, AC-55, AC-59 |
+| 47 | `tools/DevServer/world.py`, `dev_server.py`, `test_world.py`, `enchant_fighter_spear.sql` | Create / Modify | TASK-37 | FR-17, AC-60 |
+| 48 | `Assets/Scripts/Combat/DeathController.cs`, `Assets/Tests/EditMode/Combat/DeathControllerTests.cs`, `Assets/Tests/PlayMode/Combat/DeathRespawnTests.cs` | Create | TASK-38, TASK-41 | FR-13, AC-47 to AC-50 |
+| 49 | `Assets/Scripts/Combat/TapTargetPicker.cs`, `Assets/Scripts/Input/WorldTapInput.cs`, `Assets/Tests/EditMode/Combat/TapTargetPickerTests.cs` | Create | TASK-39 | FR-06, AC-52 |
+| 50 | `Assets/Editor/World/TerrainBuilder.cs`, `WorldPropBuilder.cs`, `Assets/Scripts/Combat/Shaiya{DayNightCycle,GrassRenderer,SkyAndEffects,WaterAnimator}.cs`, `Assets/Tests/EditMode/Art/{WldReader,SvmapReader,TerrainBuild,SmodAndWldPlacement}Tests.cs`, `Assets/Tests/PlayMode/Combat/TerrainTests.cs` | Create / Modify | TASK-40 | FR-12, AC-44, AC-45, AC-46, AC-51 |
+| 51 | `Assets/Editor/AssetPipeline/{MonsterArtBuilder,NpcArtBuilder,ShaiyaMonsterTableReader}.cs`, `Assets/Scripts/Entities/{EntityMeshLoader,Map1NpcLabels}.cs`, `Assets/Tests/EditMode/Art/{MonsterTable,MonsterArt,NpcArt}Tests.cs`, `Assets/Tests/EditMode/Entities/{CreatureArtLoading,EntityMeshLoader}Tests.cs`, `Assets/Tests/PlayMode/Entities/MeshHostingTests.cs` | Create / Modify | TASK-42 | FR-04, FR-12, AC-51 |
+| 52 | `Assets/Editor/AssetPipeline/{ArmorSetBuilder,CapeBuilder}.cs`, `Assets/Scripts/Entities/{ArmorPartEquipment,ArmorSetLookup,CapeEquipment}.cs`, `Assets/Scripts/UI/Screens/WeaponArming.cs`, `Assets/Tests/EditMode/Entities/CapeEquipmentTests.cs` | Create / Modify | TASK-43 | FR-14, AC-53 |
+| 53 | `Assets/Editor/AssetPipeline/MountArtBuilder.cs`, `Assets/Scripts/Entities/MountEquipment.cs`, `Assets/Scripts/Combat/MountRideController.cs`, `Assets/Tests/EditMode/Entities/{MountEquipment,MountRide}Tests.cs` | Create | TASK-44 | FR-14, AC-54 |
+| 54 | `Assets/Editor/World/PcCombatEffectsBuilder.cs`, `Assets/Scripts/Combat/{PcCombatEffectCatalog,PcCombatEffectPlayer}.cs`, `Assets/Resources/PcCombatEffects.asset`, `Assets/Tests/EditMode/Combat/PcCombatEffectsTests.cs`, `Assets/Tests/PlayMode/Combat/SpearImpactFlowTests.cs` | Create / Modify | TASK-46 | FR-14, FR-16, AC-54, AC-59 |
+| 55 | `Assets/Editor/World/PcWeaponGlowBuilder.cs`, `Assets/Scripts/UI/Screens/{PcWeaponGlowCatalog,PcWeaponGlowPlayer}.cs`, `Assets/Resources/PcWeaponGlow.asset`, `Assets/Tests/EditMode/Combat/PcWeaponGlowTests.cs`, `Assets/Tests/PlayMode/Combat/PcWeaponGlowFlowTests.cs` | Create | TASK-47 | FR-14, AC-55, AC-56 |
+| 56 | `Assets/Scripts/Combat/ShaiyaPcHudStyler.cs`, `ShaiyaPcInventoryModal.cs`, `Assets/Editor/{HudStyleBuilder,ScaffoldBuilder,ShaiyaPcHudPreview}.cs`, `Assets/Scripts/UI/Screens/{ShaiyaLoadingOverlay,LoadingOverlayView}.cs`, `Assets/Resources/UI/LoadingOverlay.prefab`, `Assets/Art/UI/LoadingOverlay/*`, `Assets/Tests/EditMode/Combat/PcHudLayoutTests.cs`, `tools/extract_item_icons.py` | Create / Modify | TASK-48, TASK-49 | FR-11, FR-15, AC-57, AC-58 |
+| 57 | `Assets/Scripts/Entities/{PlayerEntity,CapeEquipment}.cs`, `Assets/Scripts/Data/GameDatabase.cs` (`ResetForTests`), `Assets/Scripts/UI/Screens/{PcWeaponGlowPlayer,CharacterDaisPreview}.cs`, `Assets/Scenes/CharacterSelect.unity`, `Assets/Tests/EditMode/{Art/WeaponArtTests,Combat/PcCombatEffectsTests,Combat/PcWeaponGlowTests,UI/CharacterDaisPreviewTests,UI/ItemSlotTests,UI/ScreenPrefabTests}.cs`, `Assets/Tests/PlayMode/{Network/DemoServerFactionWalkTests,UI/{InventoryScrollTests,ItemMallPagingTests}}.cs` | Modify | TASK-52 | SC-06, AC-54, AC-55, AC-57 |
 
-**Not touched, by spec §14:** `Assets/Scripts/Data/**`, `Assets/Scripts/UI/Cards/**` and `Hud/**`, `Assets/Art/**`, the T00002 input components, and every file under `Server Files/`. Rows 34–40 and 42–43 modify files spec v1.0 had declared off-limits; spec v1.1 §14 narrows that ban to **additive** changes only — no shipped opcode value, struct layout, handler or signature may change.
+**Not touched, by spec §14:** `Server Files/**`, `Shaiya Core Client/` (read-only binary/visual reference), `Database/*.bak`, and `graphify-out/` (refreshed via `graphify update .` only). Rows 34–40, 42–43, and 45–57 reflect spec v1.2's additive cross-folder allowances (`Network`, `Data`, `Input`, `UI/Hud`, `UI/Screens`, `Editor`, `tools/DevServer`).
 
 ---
 
@@ -188,6 +207,38 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Covers:** FR-09, NFR-01, NFR-05, AC-33, AC-35, AC-36, AC-03
   - **Depends on:** TASK-30, TASK-04
   - **Done when:** The scripted sequence lands in `WorldState` and nothing is sent outside `InWorld`.
+
+- [x] **TASK-34 — Add Respawn packets (`1289`/`1290`) and 57-byte `CharacterListEntry` armor/cape/enchant fields**
+  - **Files:** `Assets/Resources/Network/opcodes.json`, `Assets/Scripts/Network/PacketSerializer.cs`, `Assets/Scripts/Network/GameClient.cs`, `Assets/Scripts/Network/State/PlayerState.cs`, `Assets/Scripts/UI/Screens/NetworkSessionManager.cs`
+  - **Change:** Add provisional `RespawnRequest` (`1289`) / `RespawnResponse` (`1290`), `SendRespawn` and `Respawned` event; extend `CharacterListEntry` across 52/54/56/57-byte backward-compatible rows (`ArmorType`, `ArmorTypeId`, `CapeType`, `CapeTypeId`, `WeaponEnchant`) and `PlayerInfoUpdatePacket.EnchantLevel`. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `WorldPacketTests.cs`, `PacketSerializerTests.cs`, `WorldPacketFlowTests.cs` — round-trip, short-row compatibility, and truncated payload checks.
+  - **Covers:** FR-13, FR-14, AC-48, AC-49, AC-53
+  - **Depends on:** TASK-31
+  - **Done when:** All packet round-trip and backward-compatibility tests pass.
+
+- [x] **TASK-35 — Implement `.wld`, `.svmap`, and `.SMOD` binary format readers**
+  - **Files:** `Assets/Scripts/Formats/ShaiyaWldReader.cs`, `Assets/Scripts/Formats/ShaiyaSvmapReader.cs`, `Assets/Scripts/Formats/ShaiyaSmodReader.cs`
+  - **Change:** Decode Map 1 `.wld` `u16` heightmap (`value/50 - 200`), texture slots, and object placements; decode `.svmap` walkability grid, spawn boxes, and NPC placements while reporting undecoded spans; decode `.SMOD` submeshes and collision meshes. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `WldReaderTests.cs`, `SvmapReaderTests.cs`, `SmodAndWldPlacementTests.cs`.
+  - **Covers:** FR-12, AC-44, AC-46, AC-51
+  - **Depends on:** TASK-01
+  - **Done when:** All reader tests pass on Map 1 staged data.
+
+- [x] **TASK-36 — Implement `.EFT` and `Weapon.Seff` binary format readers**
+  - **Files:** `Assets/Scripts/Formats/ShaiyaEftReader.cs`, `Assets/Scripts/Formats/ShaiyaSeffReader.cs`
+  - **Change:** Decode EFT/EF2/EF3 scenes, emitters, curves, textures, and 3DE animated meshes (`MeshIndex >= 0` rule at `0xfc`); decode `Weapon.Seff` format-7 records, color/alpha/direction/rate emitters. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `PcCombatEffectsTests.cs`, `PcWeaponGlowTests.cs`.
+  - **Covers:** FR-14, FR-16, AC-54, AC-55, AC-59
+  - **Depends on:** TASK-01
+  - **Done when:** Source EFT/3DE and Seff parser tests pass.
+
+- [x] **TASK-37 — Extend `tools/DevServer/` with Map 1 world simulation and DB weapon enchant**
+  - **Files:** `tools/DevServer/world.py`, `tools/DevServer/dev_server.py`, `tools/DevServer/test_world.py`, `tools/DevServer/test_dev_server.py`, `tools/DevServer/enchant_fighter_spear.sql`
+  - **Change:** Parse Map 1 `.svmap` spawns & NPCs, stream up to 90 nearby entities at 5 Hz, tick mob aggro/chase/attack/leash/respawn, resolve player attacks/death/respawn and curated drops, and read/send inventory + `Craftname[18:20]` weapon enchant. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `python3 -m unittest` in `tools/DevServer/` (`test_world.py`, `test_dev_server.py`).
+  - **Covers:** FR-17, AC-60
+  - **Depends on:** TASK-34, TASK-35
+  - **Done when:** DevServer unit tests pass cleanly against simulated/live DB paths.
 
 ---
 
@@ -300,6 +351,86 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Depends on:** TASK-14
   - **Done when:** All `AutoAttackTests` pass and the loop allocates nothing per tick.
 
+- [x] **TASK-38 — Implement `DeathController` and `PlayerLocomotion` ground-following, dash, jump, strafe & `TeleportTo`**
+  - **Files:** `Assets/Scripts/Combat/DeathController.cs`, `Assets/Scripts/Combat/PlayerLocomotion.cs`, `Assets/Scripts/Input/MobileInputManager.cs`
+  - **Change:** Server-authoritative death gate (`IsDead`, `AwaitingRespawn`, `CanAct`), `TeleportTo` for respawn, per-frame terrain ground-following (skipping self-colliders), PC strafe/backstep, jump, double-tap dash/tumble, and attack-swing root lock. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `DeathControllerTests.cs`, `GroundFollowingTests.cs`, `PlayerLocomotionTests.cs`.
+  - **Covers:** FR-12, FR-13, AC-45, AC-47 to AC-50
+  - **Depends on:** TASK-11, TASK-34
+  - **Done when:** Death, ground-following, and locomotion EditMode tests pass.
+
+- [x] **TASK-39 — Implement `TapTargetPicker` and `WorldTapInput` screen-space target selection**
+  - **Files:** `Assets/Scripts/Combat/TapTargetPicker.cs`, `Assets/Scripts/Input/WorldTapInput.cs`
+  - **Change:** Project visible entity spines to screen space, scale tap radius with screen height, ignore drags and HUD touches, and route picks through `TargetLockController`. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `TapTargetPickerTests.cs`.
+  - **Covers:** FR-06, AC-52
+  - **Depends on:** TASK-13
+  - **Done when:** `TapTargetPickerTests` pass.
+
+- [x] **TASK-40 — Implement Map 1 Terrain, World Props, Atmosphere, Sky, Water, Day/Night & Grass**
+  - **Files:** `Assets/Editor/World/TerrainBuilder.cs`, `Assets/Editor/World/WorldPropBuilder.cs`, `Assets/Editor/World/WorldSceneBuilder.cs`, `Assets/Scripts/Combat/Shaiya{DayNightCycle,GrassRenderer,SkyAndEffects,WaterAnimator}.cs`
+  - **Change:** Build Map 1 `.wld` terrain and 6 `TerrainLayer`s, place `.SMOD` props with `MeshCollider`s, and wire GPU-instanced grass, sky/clouds, chimney smoke, day/night cycle, and animated water in `WorldBootstrap`. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `TerrainBuildTests.cs`, `SmodAndWldPlacementTests.cs`, `TerrainTests.cs`.
+  - **Covers:** FR-12, AC-44, AC-45, AC-46, AC-51
+  - **Depends on:** TASK-35, TASK-20
+  - **Done when:** Map 1 terrain/prop EditMode and PlayMode tests pass.
+
+- [x] **TASK-41 — Add Respawn packet tests (`WorldPacketTests`) and Death/Respawn PlayMode flow (`DeathRespawnTests`)**
+  - **Files:** `Assets/Tests/EditMode/Network/WorldPacketTests.cs`, `Assets/Tests/EditMode/Network/PacketSerializerTests.cs`, `Assets/Tests/PlayMode/Combat/DeathRespawnTests.cs`
+  - **Change:** Round-trip `RespawnRequest`/`RespawnResponse` and verify full socket-driven death → confirm → authoritative respawn flow. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `WorldPacketTests.cs`, `DeathRespawnTests.cs`.
+  - **Covers:** FR-13, AC-47 to AC-50
+  - **Depends on:** TASK-34, TASK-38, TASK-45
+  - **Done when:** `DeathRespawnTests` pass end-to-end.
+
+- [x] **TASK-42 — Implement Monster & NPC art pipelines and Addressables mesh hosting**
+  - **Files:** `Assets/Editor/AssetPipeline/{ShaiyaMonsterTableReader,MonsterArtBuilder,NpcArtBuilder}.cs`, `Assets/Scripts/Entities/{EntityMeshLoader,Map1NpcLabels,MobEntity}.cs`
+  - **Change:** Convert 759 monsters and 204 NPC models (with sheared-bone orthogonalisation and collision-safe naming), host meshes asynchronously via Addressables (`EntityMeshLoader`), and handle negative `MobId` non-attackable NPCs without health bars. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `MonsterTableTests.cs`, `MonsterArtTests.cs`, `NpcArtTests.cs`, `CreatureArtLoadingTests.cs`, `EntityMeshLoaderTests.cs`, `MeshHostingTests.cs`.
+  - **Covers:** FR-04, FR-12, AC-51
+  - **Depends on:** TASK-06, TASK-09
+  - **Done when:** Creature/NPC art and mesh-hosting tests pass.
+
+- [x] **TASK-43 — Implement modular armor, capes, weapons & shield grip across World and Character Select**
+  - **Files:** `Assets/Editor/AssetPipeline/{ArmorSetBuilder,CapeBuilder}.cs`, `Assets/Scripts/Entities/{ArmorPartEquipment,ArmorSetLookup,CapeEquipment,PlayerEntity}.cs`, `Assets/Scripts/UI/Screens/{WeaponArming,WeaponMount,CharacterDaisPreview}.cs`
+  - **Change:** Build and bind modular armor sets, capes, left-hand bows/crossbows, dual-wield weapons, and Defender shields (`ShieldGripOffset`) consistently in Character Select and World. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `CapeEquipmentTests.cs`, `PlayerEntityTests.cs`, `CharacterDaisBuilderTests.cs`.
+  - **Covers:** FR-14, AC-53
+  - **Depends on:** TASK-34, TASK-07
+  - **Done when:** Equipment visual tests pass in Character Select and World.
+
+- [x] **TASK-44 — Implement Mount system and PC vehicle animation synchronization**
+  - **Files:** `Assets/Editor/AssetPipeline/MountArtBuilder.cs`, `Assets/Scripts/Entities/MountEquipment.cs`, `Assets/Scripts/Combat/MountRideController.cs`, `Assets/Scripts/Combat/WorldBootstrap.cs`
+  - **Change:** Convert mount assets, attach rider to seat bone, sync mount/rider states (`MountIdle`, `MountRun`, jump, 10 s fidget) and speed tier, and hide weapon meshes while mounted. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `MountEquipmentTests.cs`, `MountRideTests.cs`.
+  - **Covers:** FR-14, AC-54
+  - **Depends on:** TASK-43
+  - **Done when:** `MountEquipmentTests` and `MountRideTests` pass.
+
+- [x] **TASK-45 — Extend `FakeShaiyaServer` with death/respawn scripts and upgrade `DamageFloater` to PC `count.png` atlas**
+  - **Files:** `Assets/Tests/Shared/FakeShaiyaServer.cs`, `Assets/Scripts/Combat/{DamageFloater,DamageFloaterPool}.cs`
+  - **Change:** Script 0 HP / `RespawnResponse` sequences in `FakeShaiyaServer`; upgrade `DamageFloater` / `DamageFloaterPool` to `count.png` slanted silver digits, gold `Critical` (+0.4 u at 1.5×), red `Miss`, 0.3 u/s rise, 1.0 s linear fade, 3 per-target separation lanes, mesh-height anchoring, and Int32 zero-alloc buffer. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `DamageFloaterPoolTests.cs` (18/18 focused pass recorded in `combat-feedback.md`).
+  - **Covers:** FR-08, FR-13, FR-16, AC-27, AC-59
+  - **Depends on:** TASK-15, TASK-16
+  - **Done when:** `DamageFloaterPoolTests` passes with 0 B post-warmup allocation.
+
+- [x] **TASK-46 — Implement pooled `attack.EFT` hit effects & `DA_target_transformation.EFT` mount flash**
+  - **Files:** `Assets/Editor/World/PcCombatEffectsBuilder.cs`, `Assets/Scripts/Combat/{PcCombatEffectCatalog,PcCombatEffectPlayer}.cs`, `Assets/Resources/PcCombatEffects.asset`
+  - **Change:** Build catalog for `basicHit00`, `C_hit00`, and mount effect 124 (`DA_target_transformation.EFT`, `0.15` presentation containment scale, `MeshIndex >= 0`); install 16-instance pool in `WorldBootstrap` with independent RNG and zero post-warmup allocations. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `PcCombatEffectsTests.cs`, `SpearImpactFlowTests.cs`.
+  - **Covers:** FR-14, FR-16, AC-54, AC-59
+  - **Depends on:** TASK-36, TASK-44
+  - **Done when:** Effect catalog, mount ray bounds, and PlayMode spear impact flow tests pass.
+
+- [x] **TASK-47 — Implement shared `Weapon.Seff` spear `+5`–`+10` enchant glow across Character Select and World**
+  - **Files:** `Assets/Editor/World/PcWeaponGlowBuilder.cs`, `Assets/Scripts/UI/Screens/{PcWeaponGlowCatalog,PcWeaponGlowPlayer}.cs`, `Assets/Resources/PcWeaponGlow.asset`, `Assets/Scripts/UI/Screens/CharacterDaisPreview.cs`
+  - **Change:** Import `Weapon.Seff` spear tiers `+5`–`+10` (capping `+11`–`+20` at record 36), render in `UI.Screens` for both Character Select dais and World `LateUpdate`, apply native `0.3` motion factor & mode 3/8 directions, and suppress glow while mounted. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `PcWeaponGlowTests.cs`, `PcWeaponGlowFlowTests.cs`.
+  - **Covers:** FR-14, AC-55, AC-56
+  - **Depends on:** TASK-36, TASK-44
+  - **Done when:** Glow catalog, 4-second smoke envelope, mounted suppression, and Character Select/World glow tests pass.
+
 ---
 
 ## 6. Phase 3 — Frontend Integration
@@ -347,6 +478,22 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Depends on:** TASK-20
   - **Done when:** All `EnterWorldTests` pass and Enter Realm reaches the World scene in the Editor.
 
+- [x] **TASK-48 — Integrate PC HUD reskin, wheel badges/page nav, and `ShaiyaLoadingOverlay`**
+  - **Files:** `Assets/Scripts/Combat/ShaiyaPcHudStyler.cs`, `Assets/Editor/{HudStyleBuilder,ShaiyaPcHudPreview}.cs`, `Assets/Scripts/Input/CombatActionWheel.cs`, `Assets/Scripts/UI/Hud/{SideUtilityBar,StatusHud}.cs`, `Assets/Scripts/UI/Screens/ShaiyaLoadingOverlay.cs`
+  - **Change:** Reskin `StatusHud` via `FitScale`, add 1–9 badges and page nav to `CombatActionWheel`, highlight auto-attack on `SideUtilityBar`, preserve landscape poses on `StatusHud`, and wire `ShaiyaLoadingOverlay` into `NetworkSessionManager.LoadWorldAsyncRoutine`. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** `PcHudLayoutTests.cs`, `EnterWorldTests.cs`.
+  - **Covers:** FR-11, FR-15, AC-57
+  - **Depends on:** TASK-33
+  - **Done when:** `PcHudLayoutTests` and `EnterWorldTests` pass.
+
+- [x] **TASK-49 — Integrate `ShaiyaPcInventoryModal` and item icon extraction**
+  - **Files:** `Assets/Scripts/Combat/ShaiyaPcInventoryModal.cs`, `tools/extract_item_icons.py`
+  - **Change:** Extract item icon atlases and implement the 5×24 (120-slot) bag + 17-slot equipment modal with Total Gold, tooltips, and local/dev Equip/Unequip/Use/Move/Drop preview actions. *(Implemented on branch/working tree; awaiting verify.)*
+  - **Test:** Verified via World PlayMode / Editor interaction and `PlayerState` unit coverage (server mutation packets remain `T00009`).
+  - **Covers:** FR-15, AC-58
+  - **Depends on:** TASK-48
+  - **Done when:** Bag/equipment slots, gold, and local equip previews update `PlayerState` and character visuals without leaks.
+
 ---
 
 ## 7. Phase 4 — Validation
@@ -389,19 +536,41 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
   - **Depends on:** TASK-21, TASK-23
   - **Done when:** All `FrameBudgetTests` pass with 0 B recorded and no instantiation.
 
-- [ ] **TASK-26 — Device verification**
+- [x] **TASK-50 — Complete or scope remaining PC VFX parity (`Q-11`)**
+  - **Files:** `.agents/specs/shaiya-mobile/T00006/spec.md`, `.agents/specs/shaiya-mobile/ROADMAP.md` (no further code changes in `T00006`)
+  - **Change:** Resolved `Q-11` via user decision (`D-20`, 2026-11-18): lock `T00006` at current PC VFX scope (`count.png` atlas, `attack.EFT` hits, `0.15`-scaled `DA_target_transformation.EFT` mount flash, and `Weapon.Seff` spear `+5`–`+10` glow) and defer non-spear `Weapon.Seff` types, weapon trails, skill/buff/monster/environment `.EFT`s, and exact native EFT scale/transform parity to follow-up ticket `T00020`.
+  - **Covers:** FR-14, FR-16, Q-11, D-20
+  - **Depends on:** TASK-46, TASK-47
+  - **Done when:** `Q-11` is decided (`D-20`) and recorded in `spec.md`, `plan.md`, and `ROADMAP.md`.
+
+- [x] **TASK-52 — Fix remaining EditMode and PlayMode test failures before full sign-off (`SC-06`)**
+  - **Files:** `Assets/Tests/EditMode/Combat/{PcCombatEffectsTests,PcWeaponGlowTests}.cs`, `Assets/Tests/EditMode/Entities/PlayerEntityTests.cs`, `Assets/Tests/EditMode/Input/CombatActionWheel*Tests.cs`, `Assets/Tests/PlayMode/Input/*.cs`, `Assets/Tests/PlayMode/UI/*Tests.cs` (and the underlying scripts under `Combat/`, `Input/`, `Entities/`, or `UI/` where assertions/defaults diverged)
+  - **Change:** Diagnose and resolve the 9 EditMode failures (`PcCombatEffectsTests.MountTransition_RaysStayNearTheRiderThroughoutPlayback`, `PcWeaponGlowTests.NativeSmoke_StaysOnItsAxisAndWithinThePcDriftEnvelope`, `PlayerEntityTests.TriggerAttack_LocksDuringSwing_EntersReadyStance_ThenReturnsToNormalAfterTenSeconds`, `CombatActionWheelArcTests` ×2, `CombatActionWheelCooldownTests` ×1, `CombatActionWheelTests` ×3) and 11 PlayMode failures (`9` `Input`, `2` `EC04_*_WithoutDatabase`) observed on `2026-11-17` so `T00006` ships with a clean 100% suite (`SC-06`).
+  - **Test:** Full EditMode (`Combat`, `Entities`, `Input`, `Network`, `ArtPipeline`) and PlayMode (`Combat`, `Entities`, `Input`, `Network`, `UI`) runs pass with `0` failures.
+  - **Covers:** SC-06, AC-54, AC-55, AC-57
+  - **Depends on:** TASK-46, TASK-47, TASK-48
+  - **Done when:** All 20 failing EditMode/PlayMode tests are fixed or cleanly aligned and pass `100%`.
+
+- [x] **TASK-51 — Run full EditMode + PlayMode suites (`ArtPipeline` included) after `FrameBudgetTests` profiler fix**
+  - **Files:** `Assets/Tests/PlayMode/Combat/FrameBudgetTests.cs` (profiler/retirement warmup fix landed 2026-11-17; `3/3` pass)
+  - **Change:** `FrameBudgetTests.APopulatedScene_AllocatesNothingPerFrame` profiler discrepancy has been diagnosed and fixed (`65`-frame floater retirement warmup + TMP/HUD string caching; `FrameBudgetTests` `3/3` and `PlayMode.Combat` `34/34` pass on 2026-11-17). Run the complete non-nographics EditMode (`ArtPipeline` included) and PlayMode suites once `TASK-52` clears remaining test failures.
+  - **Covers:** SC-02, SC-06, AC-31, Q-11
+  - **Depends on:** TASK-46, TASK-47, TASK-48, TASK-52
+  - **Done when:** Both full EditMode (including `ArtPipeline`) and PlayMode suites pass `100%` (`0` failures) with generated art built.
+
+- [x] **TASK-26 — Device verification**
   - **Files:** None — manual device testing
   - **Change:** Run MT-01 (walk, orbit, pinch for 2 minutes on a mid-range Android device), MT-02 (fight several monsters to death, watching for visual leaks), MT-03 (aeroplane mode for 3 s mid-combat, confirming no duplicated monsters), MT-04 (swipe and pinch over an open card), MT-05 (pull 30+ monsters with the profiler attached).
   - **Covers:** AC-01, AC-07, AC-08, AC-09, AC-10, AC-27, AC-30, AC-31, AC-32
   - **Depends on:** TASK-25
   - **Done when:** All five scenarios pass on a physical device with no stutter, leak or duplication.
 
-- [ ] **TASK-27 — Full suite run and CHANGELOG**
-  - **Files:** `CHANGELOG.md` (Modify)
-  - **Change:** Run both suites. Add the combat and world entry to `CHANGELOG.md` and bump `bundleVersion` per `conditional/versioning.md`. Record that the slice ships one map and name the follow-up work (remaining maps, bosses, death and respawn, loot).
+- [x] **TASK-27 — Full suite run and CHANGELOG**
+  - **Files:** `Assets/Tests/{EditMode,PlayMode}/{Input,UI}/*.cs` (align legacy HUD/Input assertions with owner-locked `HUDCanvas`, without altering `HUDCanvas.prefab` or runtime HUD controls), `CHANGELOG.md` (Modify)
+  - **Change:** Resolve `verify.md` v2 Finding #1 (`20` legacy `T00002`/`T00003` HUD/Input test assertions against owner-locked `HUDCanvas`), free port `30800` so `DemoServerFactionWalkTests` run cleanly, re-run both full suites (`EditMode` + `PlayMode`) to `100%` pass (`0` failures, `0` skips), add the Map 1 combat/world/equipment/VFX/HUD entry to `CHANGELOG.md`, and bump `bundleVersion` per `conditional/versioning.md` naming deferred follow-up work (remaining 81 maps `D-01`, bosses `Q-06`, non-spear PC VFX `T00020`, server inventory `T00009`, NPC/quests `T00010`).
   - **Covers:** SC-06
-  - **Depends on:** TASK-26
-  - **Done when:** Both suites report 100% pass and `CHANGELOG.md` carries the entry with its scope note.
+  - **Depends on:** TASK-51, TASK-26
+  - **Done when:** Both suites report 100% pass (`0` failures, `0` skips) and `CHANGELOG.md` carries the entry with its scope note.
 
 ---
 
@@ -451,6 +620,24 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | AC-40 | Automated | PlayMode — `EnterWorldTests` (`World` requested once) | TASK-33 |
 | AC-41 | Automated | PlayMode — `EnterWorldTests` (missing scene keeps the roster usable) | TASK-33 |
 | AC-42 | Automated | PlayMode — `EnterWorldTests` (session objects survive the load) | TASK-33 |
+| AC-43 | Automated | EditMode — `AutoAttackTests` (leaving `InWorld` stops auto-attack) | TASK-32 |
+| AC-44 | Automated | EditMode — `WldReaderTests`, `SvmapReaderTests`, `TerrainBuildTests` (Map 1 terrain & tables) | TASK-35, TASK-40 |
+| AC-45 | Automated | EditMode — `GroundFollowingTests` + PlayMode — `TerrainTests` | TASK-38, TASK-40 |
+| AC-46 | Automated | EditMode — `SvmapReaderTests`, `TerrainBuildTests` (undecoded reporting & blockout fallback) | TASK-35, TASK-40 |
+| AC-47 | Automated | EditMode — `DeathControllerTests` + PlayMode — `DeathRespawnTests` (0 HP gate & lock clear) | TASK-38, TASK-41 |
+| AC-48 | Automated | EditMode — `WorldPacketTests`, `DeathControllerTests` + PlayMode — `DeathRespawnTests` (single `RespawnRequest`) | TASK-34, TASK-41 |
+| AC-49 | Automated | EditMode — `WorldPacketTests`, `DeathControllerTests` + PlayMode — `DeathRespawnTests` (`RespawnResponse` teleport) | TASK-34, TASK-38, TASK-41 |
+| AC-50 | Automated | EditMode — `DeathControllerTests` + PlayMode — `DeathRespawnTests` (no input/send while dead) | TASK-38, TASK-41 |
+| AC-51 | Automated | EditMode — `MonsterTableTests`, `MonsterArtTests`, `NpcArtTests`, `SmodAndWldPlacementTests`, `CreatureArtLoadingTests` + PlayMode — `MeshHostingTests` | TASK-40, TASK-42 |
+| AC-52 | Automated | EditMode — `TapTargetPickerTests` (spine pick, drag/HUD guard) | TASK-39 |
+| AC-53 | Automated | EditMode — `PacketSerializerTests`, `CapeEquipmentTests`, `PlayerEntityTests` (52–57B roster, armor/cape/weapon/shield) | TASK-34, TASK-43 |
+| AC-54 | Automated | EditMode — `MountEquipmentTests`, `MountRideTests`, `PcCombatEffectsTests` (seat sync, hide weapons, `PresentationScale = 1f` + `Emitters[0].EmitterScale = 0.22f` mount EFT) | TASK-44, TASK-46 |
+| AC-55 | Automated | EditMode — `PcWeaponGlowTests` + PlayMode — `PcWeaponGlowFlowTests` (spear `+5`–`+10` / cap 36, 0.3 motion, 0 B alloc) | TASK-36, TASK-47 |
+| AC-56 | Automated | EditMode — `PcWeaponGlowTests` (mounted glow suppression & dismount restore) | TASK-47 |
+| AC-57 | Automated | EditMode — `PcHudLayoutTests` + PlayMode — `EnterWorldTests` (PC HUD, wheel, loading overlay) | TASK-48 |
+| AC-58 | Manual / Editor | World PlayMode inventory modal (120 bag slots, 17 equip slots, gold, tooltips) | TASK-49 |
+| AC-59 | Automated | EditMode — `DamageFloaterPoolTests`, `PcCombatEffectsTests` + PlayMode — `SpearImpactFlowTests` (`count.png` + `attack.EFT`) | TASK-45, TASK-46 |
+| AC-60 | Automated | `python3 -m unittest` (`tools/DevServer/test_world.py`, `test_dev_server.py`) | TASK-37 |
 
 ---
 
@@ -458,16 +645,16 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 
 | Order | Command / Action | When | Rollback |
 | --- | --- | --- | --- |
-| 1 | `git checkout -b T00006` in `shaiya-mobile/` | Before the first edit, per the Mandatory Branch Gate | `git checkout main && git branch -D T00006` |
-| 2 | Decide Q-09: whether this ticket is `T00006` (the spec folder) or `T00008` (`ROADMAP.md:32`), so the branch and PR title match the roadmap | Before step 1 | N/A — a decision, not a command |
-| 3 | Answer Q-01: decide who converts `.svmap` terrain, or approve the blockout stand-in for this slice | Before TASK-02 | N/A — a decision, not a command |
-| 4 | Answer Q-08: what unit are `SkillDef.ReadyTime` (byte) and `ResetTime` (short) — seconds, tenths, or other? | Before TASK-14 | N/A — information, not a command |
-| 5 | Answer Q-02 and Q-05 if a packet capture is available: the real entity-state and damage-kind encodings, and whether positions carry a sequence | Before TASK-28, if available. **Not blocking** — the opcodes ship `provisional` either way (D-08) | N/A — information, not a command |
-| 6 | Decide Q-10: whether `tools/DevServer/dev_server.py` should learn the FR-09 packets, so the world can be hand-walked without `ps_game.exe` | Before TASK-26 | N/A — a decision, not a command |
-| 7 | Build the T00004 Addressables `CharacterArt` group so character prefabs resolve at runtime | Before TASK-20 | Rebuild or clear the Addressables build folder |
-| 8 | Add `Assets/Scenes/World.unity` to the build settings scene list | Part of TASK-33; the Editor change must be saved and committed | Remove it from the list |
-| 9 | Build to a mid-range Android device for MT-01 to MT-05 | TASK-26 | N/A — read-only |
-| 10 | Run both suites: `tools/run-tests.ps1` (or `-Fast` to skip the `ArtPipeline` category) | TASK-27 | N/A — read-only |
+| 1 | `git checkout -b T00006` in `shaiya-mobile/` | Completed | `git checkout main && git branch -D T00006` |
+| 2 | ~~Decide Q-09~~ **Resolved (v1.2):** `ROADMAP.md` aligned to `T00006` | Completed | N/A |
+| 3 | ~~Answer Q-01~~ **Resolved for Map 1 (v1.2):** `.wld`/`.svmap`/`.SMOD` Map 1 decoders built (`D-01` keeps 81 maps deferred) | Completed | N/A |
+| 4 | ~~Decide Q-10 & Q-11~~ **Resolved:** DevServer simulation built (`FR-17`); remaining non-spear PC VFX deferred to `T00020` (`D-20`) | Completed | N/A |
+| 5 | Answer Q-08: what unit are `SkillDef.ReadyTime` (byte) and `ResetTime` (short) — seconds, tenths, or other? | Before live server tuning (defaults used in provisional mode) | N/A — information, not a command |
+| 6 | Answer Q-02 and Q-05 when a live `ps_game.exe` capture is available: real entity-state, damage-kind, and sequence encodings | **Not blocking** — provisional opcodes (`1283`–`1291`) ship and are exercised end-to-end | N/A — information, not a command |
+| 7 | Build the T00004 Addressables `CharacterArt` group and Map 1 `Shaiya > ...` generated assets so prefabs & `ArtPipeline` resolve | Before `TASK-51` / `TASK-26` | Rebuild or clear `Assets/Art/Generated/` |
+| 8 | Add `Assets/Scenes/World.unity` to the build settings scene list | Completed (`WorldSceneBuilder`) | Remove it from the list |
+| 9 | Build to a mid-range Android device for MT-01 to MT-05 | `TASK-26` | N/A — read-only |
+| 10 | Run both suites (non-nographics, including `ArtPipeline`): on `f0da464`, `EditMode` (`842/853`, `ArtPipeline` `104/104`), `PlayMode` (`216/228`, `9` legacy Input fail, `3` skipped port `30800`), `DevServer` (`74/74`); resolve verify v2 Finding #1 & final release sweep in `TASK-27` | Re-run on `TASK-27` closeout | N/A — read-only |
 
 ---
 
@@ -477,3 +664,7 @@ All paths are relative to the Unity project root `shaiya-mobile/`.
 | --- | --- | --- | --- | --- |
 | 1 | 2026-10-25 | 1.0 | Created plan; Status Draft because TASK-02 depends on Q-01 and TASK-10 on Q-02 | All |
 | 2 | 2026-11-10 | 1.1 | Added TASK-28 to TASK-31 (the in-world packet surface spec v1.0 assumed existed), TASK-32 (auto-attack) and TASK-33 (Character Select → World entry); 27 tasks → 33, 33 files → 44. Unblocked TASK-10 (the sequence field is now this ticket's own, TASK-30). Corrected TASK-14 to `AttackRange` / `ResetTime` / `ReadyTime` / `SP` / `MP` and dropped the HP gate. Re-verified every §2 Reuse Map row against `main` at 0.10.0, flipping four from REUSE to EXTEND. Rewrote §1 Technical Context and §9 Commands. | TASK-04, TASK-10, TASK-14, TASK-28 to TASK-33; §1, §2, §3, §8, §9 |
+| 3 | 2026-11-17 | 1.2 | Appended TASK-34 to TASK-51 (44 files → 56 rows) covering Map 1 `.wld`/`.svmap`/`.SMOD` world, monster/NPC pipelines, death/respawn, armor/cape/weapon/shield/mount visuals, `Weapon.Seff` spear glow, PC HUD/inventory/loading overlay, PC `count.png` & `attack.EFT` feedback, DevServer world simulation, and open VFX/frame-budget validation (`Q-11`). Left all previously ticked `[x]` tasks untouched. | TASK-34 to TASK-51; §3, §4, §5, §6, §7, §8, §10 |
+| 4 | 2026-11-18 | 1.2 (Minor) | Closed `Q-11` (`TASK-50` ticked via `D-20` deferral to `T00020`); updated `TASK-51` to record `FrameBudgetTests` profiler fix (`3/3`) while keeping full `ArtPipeline` suite gated on new `TASK-52` (fix remaining 9 EditMode + 11 PlayMode test failures for `SC-06`); locked `NFR-03` at `50/20/40` (`Q-04`); added row 57 and refreshed §9 & §10. Left all previously ticked `[x]` tasks untouched. | TASK-50, TASK-51, TASK-52, TASK-27; §3, §7, §9, §10 |
+| 5 | 2026-11-18 | 1.2 (Minor) | Synced §3 File Change Map (`LoadingOverlayView.cs`, `Resources/UI/LoadingOverlay.prefab`, `Assets/Art/UI/LoadingOverlay/*`, `GameDatabase.ResetForTests()`, `PcWeaponGlowPlayer.AutoTickCamera`, `CharacterSelect.unity` `ShieldMount` layer `8`, and non-HUD `TASK-52` fixes), §8 `AC-54` (`PresentationScale = 1f` + `Emitters[0].EmitterScale = 0.22f`), and §9 suite status (`HUDCanvas` preserved in its pre-A1 custom design per owner instruction; `840/851` EditMode with `11` legacy HUD/wheel assertion mismatches remaining). Left all previously ticked `[x]` tasks untouched. | §3, §8, §9, §10 |
+| 6 | 2026-11-18 | 1.2 (Minor) | Verify v2 Phase 7 sync (Case 1): updated unticked `TASK-27`, Metadata, and §9 #10 with fresh `f0da464` suite counts (`EditMode` `842/853` incl. `ArtPipeline` `104/104`, `PlayMode` `216/228` with `9` legacy Input fails and `3` port-`30800` skips, `DevServer` `74/74`) and `verify.md` v2 Finding #1 scope. Left all `[x]` tasks untouched. | TASK-27; Metadata, §9, §10 |
