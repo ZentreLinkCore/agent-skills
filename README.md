@@ -1,4 +1,22 @@
-# .agents — the AI agent kit
+# Agent Skills — Specification-Driven AI Development
+
+A reusable AI coding agent toolkit for Laravel, Vue and React projects, maintained as part of [ZentreLinkCore](https://github.com/ZentreLinkCore).
+
+## Portfolio highlights
+
+- Thirteen structured workflow commands covering specification, implementation, verification, review and maintenance.
+- Project-aware rules and conditional context loading.
+- Persistent ticket documentation and reusable specification templates.
+- Support for Claude Code and portable adapters for other coding agents.
+
+```mermaid
+flowchart LR
+    A[Context] --> B[Specify] --> C[Implement] --> D[Verify] --> E[Review]
+    E --> F[Document and summarize]
+```
+
+The diagram illustrates a typical workflow; individual skills can also be used independently.
+
 
 Rules, workflow commands, and document templates that make AI coding agents (Claude Code first, plus Antigravity/Gemini, Cursor, and Copilot) work on our Laravel + Vue / React projects the same way every time. It is one git repository, cloned into each project as `.agents/` and kept out of the project's own history.
 
