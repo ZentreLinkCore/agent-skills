@@ -665,4 +665,4 @@ Cell click → read-only `Drawer`. Lock/Unlock click → `ConfirmAlert` (`type: 
 - [ ] The Manager portal's duty roster still drafts → submits → approves → syncs `Timesheet` unchanged, and all five approval aliases still return the pre-existing locked-period message verbatim
 - [ ] `grep -r "teal" resources/views/web/src/module/timekeeping/applications/pages/duty_roster/` returns nothing
 - [ ] `npm run build` passes
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/timekeeping-duty_roster-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/timekeeping-duty_roster-verify-<date>.md`

@@ -6,7 +6,7 @@
 | --- | --- |
 | Ticket | T00005 (kliq) |
 | Feature | Community & text channel basics |
-| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/docs/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: create/list/join a community, create a text channel, post and list messages in it, owner vs member only |
+| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/workspace/guides/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: create/list/join a community, create a text channel, post and list messages in it, owner vs member only |
 | Context Run | v1 — 2026-10-26 — initial |
 | Graphify | absent — graphify-out/graph.json indexes SubHRMS only (0 "kliq" matches), no Kliq code exists · commands: none |
 
@@ -18,7 +18,7 @@ The first thin slice of Kliq's Communities module: a signed-in user creates a co
 
 ## 2. Project Facts That Matter
 
-- Evidence aliases, all relative to `.agents/docs/kliq/`; no Kliq code exists (graph 0 matches, no local repo): FR35 = `Functional Requirements/3.5 Communities and Channels.md`; ARCH414 = `System Architecture/4.14 Community Architectur.md`; ROLES = `System Overview/2.4 User Roles and Access.md`; STACK = `System Architecture/4.32 Recommended Initial Technology Stack.md`; SCOPE = `Introduction/1.5 Scope and Limitations.md`; API = `API Specification/API SPECIFICATION.md`; DBA = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md`; DBB = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md`; RT = `Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md`; SEC = `Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md`; TEST = `Testing and Quality Assurance/TESTING AND QUALITY ASSURANCE.md`.
+- Evidence aliases, all relative to `.agents/workspace/guides/kliq/`; no Kliq code exists (graph 0 matches, no local repo): FR35 = `Functional Requirements/3.5 Communities and Channels.md`; ARCH414 = `System Architecture/4.14 Community Architectur.md`; ROLES = `System Overview/2.4 User Roles and Access.md`; STACK = `System Architecture/4.32 Recommended Initial Technology Stack.md`; SCOPE = `Introduction/1.5 Scope and Limitations.md`; API = `API Specification/API SPECIFICATION.md`; DBA = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md`; DBB = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md`; RT = `Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md`; SEC = `Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md`; TEST = `Testing and Quality Assurance/TESTING AND QUALITY ASSURANCE.md`.
 - Stack: Laravel + Sanctum + PostgreSQL, React/TypeScript/Vite web client, web-first — STACK:7-13, SCOPE:5,55.
 - Community permissions are resource-scoped, separate from system roles, and enforced on the backend — ARCH414:22-30, ROLES:41-51.
 - Both DB specs put `deleted_at` on `communities` and `channels` (DBA:536,608; DBB:690,758); spec B also lists FK constraints and soft deletion as design goals (DBB:58,62) and `BIGINT` ids with optional public ids (DBB:150-169).

@@ -330,4 +330,4 @@ DeviceFormModal (create/edit): Location · Serial No. · Status (online/offline 
 - [ ] `grep -rn "api/hr/biometrics" resources/views/web/src` returns nothing
 - [ ] No `DB::table('biometric_devices')->insert` remains in `database/migrations/`
 - [ ] `BiometricDeviceSeeder` is registered in `DatabaseSeeder::run()`
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/hr-device_management-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/hr-device_management-verify-<date>.md`

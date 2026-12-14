@@ -3,7 +3,7 @@
 > **Kind:** Extension — reworks the existing authenticated shell, routing, and onboarding so an Individual is a first-class user rather than an incomplete organization.
 > **Portal:** **Community / Global** (`global` + `community` frontend modules; extends `routes/api/onboarding.php`).
 > **Route:** Adds the community route tree (`/feed`, `/network`, `/messages`, `/profile/:slug`) and namespaces the workspace under `/workspace/*`. See §2 Decision 1.
-> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, manual central routing in `app/routes.jsx`, `@/app/axios/http`), [ui-design.md](../../../rules/conditional/ui-design.md), [DESIGN_PRINCIPLES.md](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md), [ADR-002](../../../blueprint/scaleup/docs/decisions/ADR-002-subscription-model.md), [ADR-003](../../../blueprint/scaleup/docs/decisions/ADR-003-community-vs-workspace.md).
+> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, manual central routing in `app/routes.jsx`, `@/app/axios/http`), [ui-design.md](../../../rules/conditional/ui-design.md), [DESIGN_PRINCIPLES.md](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md), [ADR-002](../../../workspace/blueprints/scaleup/docs/decisions/ADR-002-subscription-model.md), [ADR-003](../../../workspace/blueprints/scaleup/docs/decisions/ADR-003-community-vs-workspace.md).
 > **System Awareness:** Models — **reused** `User`, `Organization`, `OrganizationMember`; none created. Tables — none created; `users.onboarding_step` semantics change (see §3). Routes — **extended** `routes/api/onboarding.php`; `routes/web.php` needs a catch-all so client deep links survive a refresh. Frontend — **rewrites** [`app/routes.jsx`](../../../../resources/views/web/app/routes.jsx) and [`module/global/components/AppShell.jsx`](../../../../resources/views/web/src/module/global/components/AppShell.jsx); **rewrites** [`module/onboarding/pages/OnboardingPage.jsx`](../../../../resources/views/web/src/module/onboarding/pages/OnboardingPage.jsx). New migration: **no**.
 
 ---
@@ -72,7 +72,7 @@ This spec owns the **container**: routing, guards, shell chrome, context switchi
 
 | | Option A — always Community | Option B — last context |
 | :--- | :--- | :--- |
-| Pros | Simplest; directly enforces [Design Principle 1](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md); no state to store or migrate | An owner who lives in the Workspace is not bounced to the feed every session |
+| Pros | Simplest; directly enforces [Design Principle 1](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md); no state to store or migrate | An owner who lives in the Workspace is not bounced to the feed every session |
 | Cons | Daily friction for the users who pay — they re-navigate to the Workspace every login | Needs a stored preference; a user with no org must never be sent to a workspace they cannot enter |
 
 **Recommendation: a rule, not one of the two.**
@@ -139,7 +139,7 @@ The current 5-step wizard (`Welcome → Workspace Path → Business Details → 
 | :--- | :--- |
 | Each flow asks only for what its own purpose needs | Two flows to build instead of one, and the existing wizard component must be split |
 | An Individual reaches the feed in one screen, or zero if they skip | |
-| Org creation can then follow [ORGANIZATION_CREATION.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_CREATION.md)'s real flow, including the subscription step the current wizard omits entirely | |
+| Org creation can then follow [ORGANIZATION_CREATION.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_CREATION.md)'s real flow, including the subscription step the current wizard omits entirely | |
 
 **Option B — Keep one wizard, make the org steps skippable**
 
@@ -301,8 +301,8 @@ The user's requirement is that the Individual experience share the Workspace's v
 
 - **The Community Home page itself** — layout, post card, composer: [`community_home.md`](./community_home.md).
 - **Posts, comments, reactions, connections, messaging** — all data and endpoints behind `/feed` and `/network`. Roadmap Phase 1; none of the seven table groups exist.
-- **Subscription gating** — `WorkspaceGuard`'s membership check is real; the subscription check is a `TODO` because no subscription table exists. [ADR-002](../../../blueprint/scaleup/docs/decisions/ADR-002-subscription-model.md) requires it before the workspace can be called paid.
-- **Organization creation flow** — the Business Details → Plan → Activate steps moved out of onboarding need their own spec against [ORGANIZATION_CREATION.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_CREATION.md), including the subscription step the current wizard omits.
+- **Subscription gating** — `WorkspaceGuard`'s membership check is real; the subscription check is a `TODO` because no subscription table exists. [ADR-002](../../../workspace/blueprints/scaleup/docs/decisions/ADR-002-subscription-model.md) requires it before the workspace can be called paid.
+- **Organization creation flow** — the Business Details → Plan → Activate steps moved out of onboarding need their own spec against [ORGANIZATION_CREATION.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_CREATION.md), including the subscription step the current wizard omits.
 - **`Avatar` and `EmptyState` primitives** — belong to [`design_system.md`](../design/design_system.md).
 - **Amending [`global_layout.md`](../global/global_layout.md)** — it specs a workspace-only shell at `src/layouts/AppShell/` with `basename="/app"`. The implementation already diverged (it lives at `module/global/components/`), and this spec supersedes its routing and context model. That spec should be updated or marked superseded rather than left to contradict this one.
 - **User profile page** — `/profile/:slug` is a placeholder here.

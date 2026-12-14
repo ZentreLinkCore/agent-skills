@@ -27,18 +27,18 @@ Paths use the QueueMic-style `backend/` + `webapp/` layout; the repo location is
 
 | Path | What it provides | Why it fits |
 | --- | --- | --- |
-| `.agents/docs/kliq/Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md:5-207,258-355,846-919,1044-1072,1100-1196` | overview, channels, authorization, `message.sent`, dedupe/ordering, connection, provider, failure | the whole slice is defined here |
-| `.agents/docs/kliq/System Architecture/4.11 Realtime Communication Architecture.md:1-55`, `4.12 Realtime Provider Strategy.md:1-35`, `4.24 API and Realtime Relationship.md:1-58` | provider, event model and API/realtime split | architectural rules the spec must follow |
-| `.agents/docs/kliq/Functional Requirements/3.8 Notifications and Real-Time Updates.md:220-277,351-424` | channel scoping, connection recovery, provider fallback, idempotency | functional wording for the same slice |
-| `.agents/docs/kliq/Functional Requirements/3.26 System Configuration and Environment Management.md:155-173` | broadcast env keys and public configuration | env contract |
-| `.agents/docs/kliq/Database Design and ERD Specification/…:303-327` and `…Entity-Relationship Specification/…:343-367` | `conversation_members` in both DB specs | membership source for channel authorization |
+| `.agents/workspace/guides/kliq/Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md:5-207,258-355,846-919,1044-1072,1100-1196` | overview, channels, authorization, `message.sent`, dedupe/ordering, connection, provider, failure | the whole slice is defined here |
+| `.agents/workspace/guides/kliq/System Architecture/4.11 Realtime Communication Architecture.md:1-55`, `4.12 Realtime Provider Strategy.md:1-35`, `4.24 API and Realtime Relationship.md:1-58` | provider, event model and API/realtime split | architectural rules the spec must follow |
+| `.agents/workspace/guides/kliq/Functional Requirements/3.8 Notifications and Real-Time Updates.md:220-277,351-424` | channel scoping, connection recovery, provider fallback, idempotency | functional wording for the same slice |
+| `.agents/workspace/guides/kliq/Functional Requirements/3.26 System Configuration and Environment Management.md:155-173` | broadcast env keys and public configuration | env contract |
+| `.agents/workspace/guides/kliq/Database Design and ERD Specification/…:303-327` and `…Entity-Relationship Specification/…:343-367` | `conversation_members` in both DB specs | membership source for channel authorization |
 | `.agents/rules/conditional/realtime.md:20-28` | the kit's broadcasting and Echo rules | applies to the backend event, channel auth and Echo client |
 
 ## 4. Do NOT Touch
 
 | Path | Reason |
 | --- | --- |
-| `.agents/docs/kliq/**` | SRS source of truth; read-only |
+| `.agents/workspace/guides/kliq/**` | SRS source of truth; read-only |
 | SubHRMS `config/broadcasting.php`, `routes/channels.php`, `resources/views/web/app/echo.ts`, `app/Events/Messages/MessageSent.php` | a different product with its own realtime setup (name collision with Kliq's `MessageSent` is coincidental) |
 | `.agents/rules/**` | kit rules; `realtime.md` has no Kliq column, which is reported, not edited |
 | Message-send route, controller and Handler for `POST …/messages` | owned by T00003; the one `MessageSent` dispatch after commit is a spec decision between T00003 and T00004 |

@@ -7,7 +7,7 @@
 
 ## 1. Chains
 
-Chains as defined in the SRS; no code exists yet. Evidence aliases (`API`, `SEC`, `DB-A`, `DB-B`, `FR-3.1`, `FR-3.2`, `ARCH-4.7`) are defined in context.md §2; paths are relative to `.agents/docs/kliq/`.
+Chains as defined in the SRS; no code exists yet. Evidence aliases (`API`, `SEC`, `DB-A`, `DB-B`, `FR-3.1`, `FR-3.2`, `ARCH-4.7`) are defined in context.md §2; paths are relative to `.agents/workspace/guides/kliq/`.
 
 ```mermaid
 flowchart LR

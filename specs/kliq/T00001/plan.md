@@ -38,7 +38,7 @@
 
 | Artifact | Searched | Found | Decision |
 | --- | --- | --- | --- |
-| Laravel API app `backend/` | `ls -d backend webapp`; `grep -c -i kliq graphify-out/graph.json` → `0`; `context.md v1 — find … -iname '*kliq*' finds only .agents/docs/kliq and .agents/specs/kliq` | NONE | CREATE (by §9 command 2) — nothing exists to extend |
+| Laravel API app `backend/` | `ls -d backend webapp`; `grep -c -i kliq graphify-out/graph.json` → `0`; `context.md v1 — find … -iname '*kliq*' finds only .agents/workspace/guides/kliq and .agents/specs/kliq` | NONE | CREATE (by §9 command 2) — nothing exists to extend |
 | Sanctum (`config/sanctum.php`, tokens migration) | `backend/composer.json` (absent); `context.md v1 — touched-files §2` | NONE | CREATE (by §9 command 3, `install:api`) |
 | `users` migration | After §9 command 2: `backend/database/migrations/0001_01_01_000000_create_users_table.php` (Laravel 11+ name; verify before editing, and if it differs, edit the migration that creates `users`) | Scaffold file | EXTEND — a second `create_users_table` would duplicate the scaffold's `users` table |
 | `User` model, `UserFactory`, `DatabaseSeeder` | `backend/app/Models/User.php`, `backend/database/factories/UserFactory.php`, `backend/database/seeders/DatabaseSeeder.php` after §9 command 2 | Scaffold files | EXTEND — they already model `users`; only the columns change |

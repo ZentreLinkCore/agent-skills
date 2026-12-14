@@ -3,7 +3,7 @@
 > **Kind:** Greenfield
 > **Portal:** Design System / Shared UI Kit
 > **Route:** N/A (shared component library, no page route)
-> **Conventions:** [ui-design.md](../../../rules/conditional/ui-design.md), [scaleup-branding.md](../../../blueprint/scaleup/design/scaleup-branding.md) §3 "Design System" and its shared Project Overview / Brand Identity / Color Palette / Typography / Icons / General Rules sections.
+> **Conventions:** [ui-design.md](../../../rules/conditional/ui-design.md), [scaleup-branding.md](../../../workspace/blueprints/scaleup/design/scaleup-branding.md) §3 "Design System" and its shared Project Overview / Brand Identity / Color Palette / Typography / Icons / General Rules sections.
 > **System Awareness:** No models/tables/routes involved (pure frontend component library). `resources/views/web/src/components/` currently does not exist — the prior ad-hoc kit (`Button`/`Badge`/`Card`/`Icons`) was deleted as part of a reset. This spec replaces it from scratch as Greenfield. `resources/css/app.css` currently defines only a `--font-sans: 'Instrument Sans'` token and a hard-coded `color-scheme: dark` — both are superseded by this spec's tokens (Inter font, light-first with class-based dark mode). `package.json` has no UI/icon dependency yet (`lucide-react`, Radix, or similar) — this spec proposes adding `lucide-react` only.
 
 ---

@@ -10,9 +10,11 @@ Discover the test setup before writing a test (`tests/`, `__tests__/`, `phpunit.
 
 ## Every Code Change Ships With a Test (MANDATORY)
 
-Binding on every skill that writes application code: `/webkit-implement`, `/webkit-fix`, `/webkit-refactor`, `/webkit-migrate`. A backend or frontend change is not done until a test proves it **and that test has run**. The test is part of the change: it is never scope expansion, and never an "Additional issue".
+Binding on every skill that writes application code: `/webkit-implement`, `/webkit-fix`, `/webkit-refactor`, `/webkit-migrate`. A behavior change is not done until a test proves it **and that test has run**. The test is part of the change: it is never scope expansion, and never an "Additional issue".
 
 Exempt, with `None — <reason>` where a plan or summary asks for the test: changes with no behavior of their own (comments, a config key, a translation string, Tailwind class strings, a route registration already exercised by its endpoint's feature test).
+
+Use the routed native runner. The examples below apply only to matching stacks and project layouts.
 
 ### Backend (PHPUnit)
 

@@ -100,7 +100,7 @@ public function getRequests(Request $request)
 - **FormRequests are the norm**: `app/Http/Requests/` holds `LoginRequest`, `RegisterRequest`, `ResetPasswordRequest`, `StoreInquiryRequest`. Add one for every endpoint that takes user input.
 - **Routes by domain, no portals**: `routes/api.php` orchestrates; `routes/api/auth.php` (`/api/auth/...`, public plus an `auth:sanctum` sub-group), `dashboard.php`, `onboarding.php`, `organizations.php` (`auth:sanctum`). A new domain gets its own `routes/api/<domain>.php` and a `Route::prefix(...)->group(...)` line in the orchestrator, **inside** the `auth:sanctum` group unless the blueprint makes the capability public.
 - Rate-limit auth-adjacent routes (`->middleware('throttle:6,1')`), as `routes/api/auth.php` does.
-- The product blueprint governs behavior: [`.agents/blueprint/scaleup/docs/`](../../blueprint/scaleup/docs/README.md). Read the one specification the feature needs.
+- The product blueprint governs behavior: [`.agents/workspace/blueprints/scaleup/docs/`](../../workspace/blueprints/scaleup/docs/README.md). Read the one specification the feature needs.
 
 ## 5. Running things
 
@@ -114,10 +114,10 @@ The implementation predates the blueprint being followed. These are **defects aw
 | :--- | :--- | :--- |
 | FK column naming | `id_organization`, `id_user`, `id_created_by` | `organization_id`, `user_id`, `created_by_id` |
 | Membership table | `organization_users` | `organization_members` |
-| Roles | plain `role` string (`'owner'` / `'employee'`) | `organization_roles` + `permissions` + `role_permissions`; 5 roles per [PERMISSION_MATRIX.md](../../blueprint/scaleup/docs/PERMISSION_MATRIX.md) |
-| Onboarding | forces every user through Create / Join Business | Organizations are **opt-in** ([Design Principle 2](../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md)) |
+| Roles | plain `role` string (`'owner'` / `'employee'`) | `organization_roles` + `permissions` + `role_permissions`; 5 roles per [PERMISSION_MATRIX.md](../../workspace/blueprints/scaleup/docs/PERMISSION_MATRIX.md) |
+| Onboarding | forces every user through Create / Join Business | Organizations are **opt-in** ([Design Principle 2](../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md)) |
 | Default landing | `/dashboard` and `/app` both = Organization Workspace | Community Platform is the default; the workspace is a subscription-gated branch |
-| Subscription | absent | The workspace is unlocked by an Organization subscription ([ADR-002](../../blueprint/scaleup/docs/decisions/ADR-002-subscription-model.md)) |
+| Subscription | absent | The workspace is unlocked by an Organization subscription ([ADR-002](../../workspace/blueprints/scaleup/docs/decisions/ADR-002-subscription-model.md)) |
 | Community layer | absent | Roadmap **Phase 1**: profiles, feed, posts, connections, messaging, notifications |
 | Dashboard data | static seed values in `GetDashboardSummaryQuery` | Derived from real business / planning tables |
 

@@ -30,19 +30,19 @@ Paths follow the QueueMic-style `backend/` + `webapp/` layout and the kit's Lara
 
 | Path | What it provides | Why it fits |
 | --- | --- | --- |
-| `.agents/docs/kliq/Functional Requirements/3.5 Communities and Channels.md:7-135` | creation, membership, roles, channel types, access and messaging requirements | the slice's source of truth; cut off at line 137 |
-| `.agents/docs/kliq/System Architecture/4.14 Community Architectur.md:5-30` | community → members, roles, channels hierarchy; community permissions separate from system ones | defines the structure the slice creates |
-| `.agents/docs/kliq/API Specification/API SPECIFICATION.md:686-744, 766-788, 810-824, 1338-1356, 1409-1459` | community, membership, channel and channel-message endpoints; error format; authorization; pagination | the endpoints and cross-cutting rules the slice implements |
-| `.agents/docs/kliq/Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:337-355, 519-638` | `messages`, `communities`, `community_members`, `channels`, `channel_members` (spec A) | one of two table definitions to reconcile |
-| `.agents/docs/kliq/Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:404-429, 672-818, 2073-2099` | same tables plus channel-message reuse and the communities ERD (spec B) | the other table definition; the only one that links channels to `messages` |
-| `.agents/docs/kliq/Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md:417-442` | community role and permission matrix | the authorization the policies must enforce |
+| `.agents/workspace/guides/kliq/Functional Requirements/3.5 Communities and Channels.md:7-135` | creation, membership, roles, channel types, access and messaging requirements | the slice's source of truth; cut off at line 137 |
+| `.agents/workspace/guides/kliq/System Architecture/4.14 Community Architectur.md:5-30` | community → members, roles, channels hierarchy; community permissions separate from system ones | defines the structure the slice creates |
+| `.agents/workspace/guides/kliq/API Specification/API SPECIFICATION.md:686-744, 766-788, 810-824, 1338-1356, 1409-1459` | community, membership, channel and channel-message endpoints; error format; authorization; pagination | the endpoints and cross-cutting rules the slice implements |
+| `.agents/workspace/guides/kliq/Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:337-355, 519-638` | `messages`, `communities`, `community_members`, `channels`, `channel_members` (spec A) | one of two table definitions to reconcile |
+| `.agents/workspace/guides/kliq/Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:404-429, 672-818, 2073-2099` | same tables plus channel-message reuse and the communities ERD (spec B) | the other table definition; the only one that links channels to `messages` |
+| `.agents/workspace/guides/kliq/Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md:417-442` | community role and permission matrix | the authorization the policies must enforce |
 | `.agents/rules/conditional/backend.md` §1, §2, §4; `testing.md:11-43` | Query / Handler / Action layout, route and controller layout, test placement | how the kit lays out the candidates above |
 
 ## 4. Do NOT Touch
 
 | Path | Reason |
 | --- | --- |
-| `.agents/docs/kliq/**` | the SRS is the read-only source of truth |
+| `.agents/workspace/guides/kliq/**` | the SRS is the read-only source of truth |
 | this SubHRMS repo's `app/`, `resources/`, `routes/`, `database/` | a different product; Kliq has no code here |
 | `.agents/rules/**` | kit rules; the kit gaps for Kliq are T00001's question |
 | `.agents/specs/kliq/T00001/` … `T00004/` | other tickets' context maps |

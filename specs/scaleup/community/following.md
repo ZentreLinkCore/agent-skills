@@ -4,7 +4,7 @@
 > **Portal:** **Community** (`/api/community/follows/...` routes, `community` frontend module).
 > **Version:** v1 — 2026-08-14 — initial.
 > **Route:** `/network` with `?tab=following` (Decision 8), plus a new `following` section on the existing `/feed` (`GET /api/community/feed?section=following`).
-> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, `<parent>_id`, `deleted_at`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [FOLLOWING.md](../../../blueprint/scaleup/docs/specifications/community/FOLLOWING.md), [ORGANIZATION_DISCOVERY.md](../../../blueprint/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md), [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md), [connections.md](./connections.md), [community_home.md](./community_home.md).
+> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, `<parent>_id`, `deleted_at`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [FOLLOWING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/FOLLOWING.md), [ORGANIZATION_DISCOVERY.md](../../../workspace/blueprints/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md), [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md), [connections.md](./connections.md), [community_home.md](./community_home.md).
 > **System Awareness:** Models — **reused** `User`, `Organization`, `Post`; **created** `Follow`. Tables — **created** `follows`; `user_blocks` is **owned by [connections.md](./connections.md)** (Decision 5). Routes — **extended** [`routes/api/community.php`](../../../../routes/api/community.php), already mounted under `auth:sanctum` + `community`. Queries — **extended** `GetCommunityFeedQuery` and `GetCommunityDiscoveryQuery`; **created** `GetUserFollowsQuery`, `GetFollowStatusQuery`. Controller — **created** `Community/FollowController`. New migration: **yes** — one.
 
 ---
@@ -20,7 +20,7 @@
 | Grants | Nothing (BR-6 there) | Nothing — public content only |
 | Reversal | Remove, both sides affected | Unfollow, silent, target unaffected |
 
-Its business purpose is content curation: a user assembles their own information sources — the suppliers, investors, and operators they care about — and the feed reflects it. Organizations get a public audience without giving away workspace access, which is the separation [ORGANIZATION_DISCOVERY.md](../../../blueprint/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md) is built around.
+Its business purpose is content curation: a user assembles their own information sources — the suppliers, investors, and operators they care about — and the feed reflects it. Organizations get a public audience without giving away workspace access, which is the separation [ORGANIZATION_DISCOVERY.md](../../../workspace/blueprints/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md) is built around.
 
 ### 1.1 Three stubs already in the repo are waiting for this spec
 
@@ -34,7 +34,7 @@ This is not greenfield in the usual sense. **Committed code already references t
 
 Consequences that are **not** negotiable in this spec, because changing them would break committed code:
 
-- The follower column is **`follower_id`**, not the `user_id` that [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) lists. The seeder is executable and the schema doc is not; `follower_id` also reads unambiguously next to `followable_id`. §8 records that the schema doc should be corrected to match.
+- The follower column is **`follower_id`**, not the `user_id` that [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) lists. The seeder is executable and the schema doc is not; `follower_id` also reads unambiguously next to `followable_id`. §8 records that the schema doc should be corrected to match.
 - The action class is named **`ResolveFollowableAction`**.
 - The list endpoint is **`GET /api/community/follows`**.
 - **AC-6, AC-13, AC-14, and AC-19 are numbered to match the seeder comments.** The §2.5 table below is ordered so those four land exactly where the committed code says they do. Renumbering the table without updating both seeders would silently break the traceability those comments exist to provide.
@@ -62,7 +62,7 @@ A follow targets either a `User` or an `Organization`. The [ScaleUP profile](../
 | Pros | Cons |
 | :--- | :--- |
 | **The committed [`FollowVolumeSeeder`](../../../../database/seeders/FollowVolumeSeeder.php) writes these three columns.** Any other shape means editing merged code | `followable_id` gets **no foreign key** — a hard-deleted target leaves an orphan row that no cascade removes |
-| Matches [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) and its recommended unique constraint | Every query must filter on `followable_type` *and* `followable_id`; forgetting the type silently returns another type's rows — the failure the seeder engineers overlapping id ranges to expose (AC-19) |
+| Matches [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) and its recommended unique constraint | Every query must filter on `followable_type` *and* `followable_id`; forgetting the type silently returns another type's rows — the failure the seeder engineers overlapping id ranges to expose (AC-19) |
 | The repo already sanctions polymorphic-without-FK: `reactions.reactable_id` and `posts.author_id` are both bare `unsignedBigInteger` with an index. The FK convention governs single-target relationships, and this is not one | Eloquent's `morphTo` needs a morph map, or the type strings drift from class names |
 | "View followed entities" is one query over one table, already sorted and paginated together | |
 
@@ -85,7 +85,7 @@ A follow targets either a `User` or an `Organization`. The [ScaleUP profile](../
 
 | Pros | Cons |
 | :--- | :--- |
-| [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) lists **only `created_at`** for `follows` — no status, no `updated_at`, no `deleted_at`. An immutable, deletable edge is exactly what that shape describes | No history: "who unfollowed me last month" is unanswerable, and follower-churn analytics have no source |
+| [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) lists **only `created_at`** for `follows` — no status, no `updated_at`, no `deleted_at`. An immutable, deletable edge is exactly what that shape describes | No history: "who unfollowed me last month" is unanswerable, and follower-churn analytics have no source |
 | A follow carries no counterpart state. Nobody consented, nobody is notified, nothing depends on it — so there is nothing for a terminal status to preserve | Re-follow after unfollow loses the original `created_at`, so "following since" resets |
 | Re-follow is a plain insert against a clean unique index — no row reuse, no status reset, no direction to flip. Contrast [connections.md](./connections.md) Decision 4, where the row **must** survive because the pair's unique slot and the relationship history both matter | |
 | Keeps the table proportional to live edges rather than to all edges ever created — this is the highest-volume table in the community group | |
@@ -219,7 +219,7 @@ The source doc is deliberately non-committal — *"View Public Follower Count | 
 | :--- | :--- |
 | The asymmetry is in the source doc: organizations "may publicly display", users get "control" — and with no settings table, the only safe default for a user is private | A user cannot see their own follower count on someone else's profile view, so social proof for individuals is absent in v1 |
 | **Privacy is satisfied by construction**: no endpoint returns another user's follower list or follower count, so there is nothing to leak and no setting to enforce. Same pattern [connections.md](./connections.md) used for connection lists | Adding public user follower counts later is a behavior change users may notice |
-| [ORGANIZATION_DISCOVERY.md](../../../blueprint/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md) lists "Followers" as public organization profile content, so org counts are explicitly sanctioned | |
+| [ORGANIZATION_DISCOVERY.md](../../../workspace/blueprints/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md) lists "Followers" as public organization profile content, so org counts are explicitly sanctioned | |
 
 **Option B — Add `users.followers_visibility` now and honor it**
 
@@ -477,7 +477,7 @@ The inner All/People/Organizations filter maps to the `followable_type` param (A
 
 ## 6. Business Rules & Edge Cases
 
-### 6.1 Business rules — from [FOLLOWING.md](../../../blueprint/scaleup/docs/specifications/community/FOLLOWING.md)
+### 6.1 Business rules — from [FOLLOWING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/FOLLOWING.md)
 
 | # | Rule | Where it is enforced | AC |
 | :--- | :--- | :--- | :--- |
@@ -533,15 +533,15 @@ Dependency-first. Steps 1–3 are Gate 1 (design against fixtures); 4–10 are G
 ## 8. Out of Scope (Future Specs)
 
 - **Notifications** for new posts from followed accounts and organization announcements. The `notifications` table does not exist; the source doc says following *may optionally* generate them, so deferring is compliant. `notification_preferences` — the "users should control these preferences" requirement — is the same spec.
-- **Feed ranking.** The source doc says followed content "may receive higher relevance". This spec adds a `following` **section**, not a relevance boost to Recommended — ranking is [COMMUNITY_FEED.md](../../../blueprint/scaleup/docs/specifications/community/COMMUNITY_FEED.md)'s concern, and `GetCommunityFeedQuery`'s `recommended` branch is currently a plain `orderByDesc('created_at')` with no scoring to boost.
+- **Feed ranking.** The source doc says followed content "may receive higher relevance". This spec adds a `following` **section**, not a relevance boost to Recommended — ranking is [COMMUNITY_FEED.md](../../../workspace/blueprints/scaleup/docs/specifications/community/COMMUNITY_FEED.md)'s concern, and `GetCommunityFeedQuery`'s `recommended` branch is currently a plain `orderByDesc('created_at')` with no scoring to boost.
 - **The `connections` visibility tier in the feed.** Decision 4 filters to `visibility = 'public'` only; serving `visibility = 'connections'` posts to actual connections needs the `connections` table from [connections.md](./connections.md). Revisit as v2 once both ship.
 - **Non-public visibility in Recommended and Latest**, if Decision 4 Option B is chosen — the leak then needs its own spec, and that decision must be written down rather than left implicit.
 - **User follower counts and follower lists** — Decision 7 keeps them private in v1. Making them public needs `user_settings.privacy_preferences`, which does not exist.
 - **Denormalized follower counters** — Decision 6 Option B, when a target crosses ~50k followers.
 - **An orphan-prune command** (`php artisan follows:prune`) removing rows whose polymorphic target was hard-deleted. Decision 1's accepted cost; harmless until hard deletes become routine.
 - **Topic, industry, and hashtag following, and personalized recommendations** — all Future Scope in the source doc, and all would extend `followable_type` rather than add tables.
-- **Organization discovery directory and public organization profiles** — [ORGANIZATION_DISCOVERY.md](../../../blueprint/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md). This spec makes the Follow button on `SuggestedOrgsCard` real; the directory it should link to does not exist, and `/profile/:slug` is still `PlaceholderCommunityPage`.
-- **Correcting [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md)** — rename `follows.user_id` to `follower_id` and add `updated_at`, to match the committed seeder and §3.1. A documentation task, but leaving the doc wrong is how the next spec gets it wrong.
+- **Organization discovery directory and public organization profiles** — [ORGANIZATION_DISCOVERY.md](../../../workspace/blueprints/scaleup/docs/specifications/community/ORGANIZATION_DISCOVERY.md). This spec makes the Follow button on `SuggestedOrgsCard` real; the directory it should link to does not exist, and `/profile/:slug` is still `PlaceholderCommunityPage`.
+- **Correcting [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md)** — rename `follows.user_id` to `follower_id` and add `updated_at`, to match the committed seeder and §3.1. A documentation task, but leaving the doc wrong is how the next spec gets it wrong.
 
 ---
 
@@ -555,7 +555,7 @@ Dependency-first. Steps 1–3 are Gate 1 (design against fixtures); 4–10 are G
 - [ ] `SuggestedOrgsCard`'s local `followingMap` state is gone, and its Follow button survives a page refresh
 - [ ] `npm run typecheck` passes (ScaleUP has no Vitest configured — see [project-gate.md](../../../rules/core/project-gate.md))
 - [ ] The migration runs and rolls back cleanly on MySQL **and** SQLite
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/community-following-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/community-following-verify-<date>.md`
 
 <!-- Changelog -->
 <!-- v1 — 2026-08-14 — initial -->

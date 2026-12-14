@@ -7,7 +7,7 @@
 
 ## 1. Chains
 
-Chains as defined in the SRS; no code exists yet. Evidence paths are relative to `.agents/docs/kliq/` and use the short forms of `context.md` §2.
+Chains as defined in the SRS; no code exists yet. Evidence paths are relative to `.agents/workspace/guides/kliq/` and use the short forms of `context.md` §2.
 
 ```mermaid
 flowchart LR

@@ -1,4 +1,4 @@
-# Token Optimization of the Agent Kit
+# AgentCore token optimization
 
 An optimization pass on `.agents/`: the same workflow (specification first, implementation from an approved plan, separate verify / review / fix stages, ticket-based memory) loaded with far less context. Nothing a skill does was removed; what changed is **where each instruction lives** and **what an agent reads, in what order**.
 
@@ -14,10 +14,10 @@ Sizes are measured from git (`origin/main` before, this branch after), line endi
 | **Shared skill steps** | Every skill restated the authority boundary, a workflow diagram, the project gate, the branch gate, ticket resolution (one copied the allocation script verbatim), template fill rules, report persistence with run history, `task.md` upkeep, and versioning. | Written once in [skill-protocol.md](../rules/conditional/skill-protocol.md); each skill keeps only what is specific to its stage. |
 | **Context priority** | Implicit; skills read the spec, plan, and reports in full. | Every `SKILL.md` has a **Context Loading Priority** section: `task.md` (and `summary.md` first) → `context.md` → only the spec / plan sections the step needs → only the source files named. |
 | **Finding code** | Graphify was optional (a root `AGENTS.md` section and a line in six skills); otherwise agents grepped and listed directories. | **Graphify recommended first**: `explain --all` / `path` / `affected` on exact names → the exact file at its line → verify in source; `query` only to discover a label; the graph's blind spots (route → method, API strings, columns, global components) stay on grep; skills that edit code refresh it with `graphify update .`. Then targeted search in a fixed order ([code-search.md](../rules/conditional/code-search.md)). |
-| **Ticket memory** | Reports accumulated; a later session re-read them. | New [/webkit-summarize](../skills/webkit.summarize/SKILL.md) compresses a ticket into `summary.md`, which later sessions read **instead of** the old reports. |
-| **Before the spec** | `/webkit-specify` scanned the codebase itself, and `/webkit-implement` re-scanned it. | New [/webkit-context](../skills/webkit.context/SKILL.md) writes `context.md`, `dependency-map.md`, and `touched-files.md` (modify / create / reuse / **do not touch**) once; specify and implement start from it. |
+| **Ticket memory** | Reports accumulated; a later session re-read them. | New [/webkit-summarize](../skills/webkit-summarize/SKILL.md) compresses a ticket into `summary.md`, which later sessions read **instead of** the old reports. |
+| **Before the spec** | `/webkit-specify` scanned the codebase itself, and `/webkit-implement` re-scanned it. | New [/webkit-context](../skills/webkit-context/SKILL.md) writes `context.md`, `dependency-map.md`, and `touched-files.md` (modify / create / reuse / **do not touch**) once; specify and implement start from it. |
 | **Templates** | All 13 headers repeated the same generic fill rules, and several repeated their skill's scope rules. | Generic rules live in protocol §3; each template keeps only its own field rules. Four new templates for the new ticket files. |
-| **AGENTS.md** | A 19 KB documentation dump that restated every skill. | An index: what to load when, the skill table, one flow diagram, where things live. The root entry ([claude-adapter/AGENTS.md](../claude-adapter/AGENTS.md)) is a 2 KB pointer. |
+| **AGENTS.md** | A 19 KB documentation dump that restated every skill. | An index: what to load when, the skill table, one flow diagram, where things live. The root entry ([adapters/portable/AGENTS.md](../adapters/portable/AGENTS.md)) is a 2 KB pointer. |
 | **setup.sh** | Linked the adapter copies; left an existing root `AGENTS.md` untouched. | Links the six always-on files, warns when Windows falls back to copies, and retires older installs (real files go to `.claude-rules-backup/`). An existing root `AGENTS.md` is never overwritten: it may hold project-specific sections, such as the dev login the browser checks use. |
 
 ### Where each old rule went
@@ -160,16 +160,16 @@ Graphify bounds a search by `--budget`. For the hrms notification feature, `grap
 8. **Follow each skill's Context Loading Priority**, and the shared steps in [skill-protocol.md](../rules/conditional/skill-protocol.md).
 9. **Map before you spec** (`/webkit-context`), and **summarize when a ticket is done** (`/webkit-summarize`), so the next session starts small.
 
-### Maintaining the kit
+### Maintaining AgentCore
 
-- **One copy per rule.** Edit it in `rules/core/` or `rules/conditional/`. Never copy rules into `claude-adapter/`: that is how the full library ended up in every turn.
+- **One copy per rule.** Edit it in `rules/core/` or `rules/conditional/`. Never copy rules into `adapters/`: that is how the full library ended up in every turn.
 - **The always-on set is paid on every turn.** Add to `rules/core/` only what every turn needs; everything else is a conditional rule plus a router row.
 - **Steps every skill shares go in `skill-protocol.md`**, not into each `SKILL.md`. Every skill keeps a Context Loading Priority section.
 - **Re-run `setup.sh`** in each project after this change. Where symlinks are unavailable (Git Bash on Windows) it copies, and the copies must be refreshed after every pull.
 
 ## 5. Rolling it out, and what is still open
 
-- **Existing installs must re-run `bash .agents/setup.sh`** after each kit update; Windows installs hold copies, not symlinks. In hrms, `.claude/skills/` was a real directory with an older skill set (`webkit.spec`, `webkit.frontend-implement`, `webkit.backend-implement`) that `setup.sh` will not replace while those folders exist only there. Decide whether to keep or remove them before re-running it.
+- See [current installation and upgrade instructions](routing.md) for existing installs.
 - **The always-on set is as small as the older pointer-stub install** (≈ 2,700 tokens/turn) while the git workflow, authority boundary, and security baseline stay global: each core file holds only its rules, and the procedures they carried live in `conditional/branch-gate.md`, `skill-protocol.md` §9, and `conditional/code-search.md`, read only by the runs that need them. It is ≈ 92% smaller than a fresh install of the original kit.
 - **`ticket-numbering.md` is still the largest rule** (≈ 31 KB). Its §8 branch-resolution procedure is most of it; skills now read sections, not the file, but splitting §8 out would make that structural.
 - **The largest skills** (`document` ≈ 30 KB, `migrate` ≈ 32 KB, `specify` ≈ 25 KB) are mostly skill-specific reference: mermaid worked examples, translation maps, "must hold" tables. Moving each phase's reference block into its own file, opened only when that phase runs, is the next structural saving.

@@ -24,7 +24,7 @@ Read the section for **your** project only. The two web projects' conventions ar
 ## 3. `<source-path>` (React)
 
 > [!CAUTION]
-> The **opposite** of (Vue). Follow [`DATABASE_SCHEMA.md`](../../blueprint/scaleup/docs/DATABASE_SCHEMA.md).
+> The **opposite** of (Vue). Follow [`DATABASE_SCHEMA.md`](../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md).
 
 - **Foreign keys are real**: `foreignId()->constrained()` / `->foreign()->references()`.
 - **Relationship columns are `<singular_parent>_id`** (`organization_id`, `user_id`, `role_id`), never the `id_`-prefixed form. Existing `id_organization`-style columns are drift ([backend.md §6](./backend.md#6-source-path-react-known-drift)): do not copy them.

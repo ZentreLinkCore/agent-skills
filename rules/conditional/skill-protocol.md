@@ -2,17 +2,17 @@
 
 The steps every skill shares, written once. A `SKILL.md` holds only what is specific to its stage and links here for the rest; where a skill says "per protocol §n", this file is the instruction.
 
-**Paths.** Links in a `SKILL.md` are relative to `.agents/skills/<skill>/`: `../../rules/` means `.agents/rules/`, `../../template/` means `.agents/template/`, even when the skill was loaded from `.claude/skills/` or `~/.claude/skills/`. Specs and reports always live under the project's `.agents/`.
+**Paths.** Links in a `SKILL.md` are relative to `.agents/skills/<skill>/`: `../../rules/` means `.agents/rules/`, `../../resources/templates/` means `.agents/resources/templates/`, even when the skill was loaded from `.claude/skills/` or `~/.claude/skills/`. Specs and reports always live under the project's `.agents/`.
 
 ## 1. Start of every run
 
-1. **Project gate.** Resolve and state the project ([project-gate.md](../core/project-gate.md)). A ticket number means nothing without its project.
+1. **Project gate.** Apply the [router](../rule-router.md) once before stage work. Use only the applicable stack sections of any procedure. Resolve and state the project ([project-gate.md](../core/project-gate.md)). A ticket number means nothing without its project.
 2. **Authority.** You own only your row in [authority-boundary.md](../core/authority-boundary.md). Anything else gets the one-line report and is not done.
 3. **Resolve the ticket** ([ticket-numbering.md §4](./ticket-numbering.md#4-finding-a-ticket-from-a-feature-or-a-path)), in order: the argument (`T00004`, `F0135`, a path inside a ticket folder) → the current branch name (for an allocating skill, only when the request is that branch's own work: a new feature started on another ticket's branch is not that ticket) → `grep -ril '<feature|route|table>' .agents/specs/<project> --include='*.md'` → none. State the ticket and the evidence in your first message.
-   - **Skill-defined resolution.** A skill whose SKILL.md defines its own resolution follows it: `/webkit-migrate` resolves the **target** project's ticket, never one from the source branch, and writes its contract to `.agents/migrations/`.
-   - **No ticket.** Allocating skills (`/webkit-context`, `/webkit-specify`, `/webkit-investigate`, a standalone `/webkit-refactor`) reuse a matching ticket or allocate per [§2–§3](./ticket-numbering.md#2-allocating-a-number-the-increment). Every other skill never invents one: it stops, writes to `.agents/reports/`, or (`/webkit-document`) writes its guide to `.agents/docs/`, as its SKILL.md says.
+   - **Skill-defined resolution.** A skill whose SKILL.md defines its own resolution follows it: `/webkit-migrate` resolves the **target** project's ticket, never one from the source branch, and writes its contract to `.agents/workspace/migrations/`.
+   - **No ticket.** Allocating skills (`/webkit-context`, `/webkit-specify`, `/webkit-investigate`, a standalone `/webkit-refactor`) reuse a matching ticket or allocate per [§2–§3](./ticket-numbering.md#2-allocating-a-number-the-increment). Every other skill never invents one: it stops, writes to `.agents/workspace/reports/`, or (`/webkit-document`) writes its guide to `.agents/workspace/guides/`, as its SKILL.md says.
 4. **A ticket argument names a branch.** Fetch and analyze it per [ticket-numbering.md §8](./ticket-numbering.md#8-resolving-a-ticket-argument-to-its-branch) before reading the working tree. Read-only skills run Steps 1–4 only (no checkout); implementing skills continue to Step 5. Several matching branches: **stop and ask**.
-5. **Branch gate.** Implementing skills only (`implement`, `fix`, `refactor`, `migrate`): run the [Mandatory Branch Gate](./branch-gate.md) before the first edit.
+5. **Branch gate.** Implementing skills only (`implement`, `fix`, `refactor`, `migrate`): run the [Mandatory Branch Gate](./branch-gate.md) before the first edit. Then follow [cross-agent checkpoints](handoff.md) before changes, after each step and at completion.
 
 ## 2. Context Loading Priority
 
@@ -29,7 +29,7 @@ Rules: the always-on set, plus the [rule router](../rule-router.md) rows for the
 
 ## 3. Filling a template
 
-Every document a skill writes is filled from its template in `.agents/template/`:
+Every document a skill writes is filled from its template in `.agents/resources/templates/`:
 
 - Keep the structure exactly: no custom format, no added, removed, renamed, or reordered sections.
 - Replace every `{{PLACEHOLDER}}`; a finished file contains no `{{`. Never leave a field blank: `N/A — <reason>`; an empty category keeps its heading and says "None."
@@ -39,7 +39,7 @@ Every document a skill writes is filled from its template in `.agents/template/`
 
 For `investigation.md`, `refactor.md`, `verify.md`, `code-review.md`, `design-review.md`, `test-cases.md` ([ticket-numbering.md §5](./ticket-numbering.md#5-the-file-contract)):
 
-1. **Where.** Ticket folder → `.agents/specs/<project>/T#####/<fixed-name>.md`. A legacy portal spec (`specs/<project>/<portal>/<feature>.md`) → `.agents/reports/<domain>-<feature>-<kind>-<YYYYMMDD>.md`. No ticket folder → `.agents/reports/<scope>-<kind>-<YYYYMMDD>.md`, with the branch named in Metadata. The Ticket row names the `F####` ticket when the work has one (both IDs when a `T#####` folder also exists, [ticket-numbering.md §8.4](./ticket-numbering.md#84-where-the-report-goes)); work with no ticket at all says `None — <reason>`. Never allocate a ticket just to have somewhere to write.
+1. **Where.** Ticket folder → `.agents/specs/<project>/T#####/<fixed-name>.md`. A legacy portal spec (`specs/<project>/<portal>/<feature>.md`) → `.agents/workspace/reports/<domain>-<feature>-<kind>-<YYYYMMDD>.md`. No ticket folder → `.agents/workspace/reports/<scope>-<kind>-<YYYYMMDD>.md`, with the branch named in Metadata. The Ticket row names the `F####` ticket when the work has one (both IDs when a `T#####` folder also exists, [ticket-numbering.md §8.4](./ticket-numbering.md#84-where-the-report-goes)); work with no ticket at all says `None — <reason>`. Never allocate a ticket just to have somewhere to write.
 2. **Re-run.** Before overwriting, append the previous run's line under `<!-- Run history -->` (`- vN — <date> — <what that run found> — <status>`), then bump the Metadata run row and its date, and write one line on what changed. A previous `vN.k` row is a [fix pass](./ticket-numbering.md#fix-pass): append it like any run, number this run `v(N+1)`, and re-check every `✅ FIXED` line rather than trusting it. Never delete a history line.
 3. **Findings.** Number them as the report's template says: by default one sequence across all severities, so `Finding #3` names one issue (verify numbers BLOCKER and REQUIRED FIX together and its improvements separately). Dependency-first within a severity, so `/webkit-fix` works straight down. Every finding names a real, current `file:line`, and every finding the template gives a Resolution line ends with `- **Resolution:** Open`.
 4. **Read-only.** A report skill edits no application code and no spec (except `/webkit-verify`'s Case 1). Its only writes are the report and, where [task.md upkeep](./ticket-numbering.md#taskmd-upkeep) gives it rows (verify, code-review, design-review), its own `task.md` rows. `/webkit-investigate` and `/webkit-refactor` do not write `task.md`.
@@ -50,7 +50,7 @@ Per [task.md upkeep](./ticket-numbering.md#taskmd-upkeep), at the end of the run
 
 - Update only your own §1 row, your own items in §2–§4, **Done**, **Next step** (exactly one command), **Last Updated**, and add one line at the **top** of §5 (`<date> · <command> · <what changed> · <resulting status>`).
 - Never untick an item; never edit or delete a §5 line.
-- A ticket with a spec but no `task.md`: create it from [the task-tracker template](../../template/task-tracker.md) first. A ticket with no spec (a bug ticket) has no `task.md`.
+- A ticket with a spec but no `task.md`: create it from [the task-tracker template](../../resources/templates/task-tracker.md) first. A ticket with no spec (a bug ticket) has no `task.md`.
 
 ## 6. Code-writing runs
 
@@ -59,9 +59,9 @@ For `implement`, `fix`, `refactor`, `migrate`:
 - **Scan before creating** ([system-awareness.md](./system-awareness.md)) and record the search behind every new file.
 - **Every code change ships with a test that has run** ([testing.md](./testing.md#every-code-change-ships-with-a-test-mandatory)); a test that could not run is reported `written, not run — <reason>` with its command, never as passing.
 - **Smallest diff**, in the surrounding file's style ([code-quality.md](./code-quality.md)).
-- **Frontend build check on the changed files only** (`node .agents/scripts/check-changed.mjs`), never the full `npm run build` unless asked or the bundle config changed ([testing.md](./testing.md#frontend-build-check-changed-files-only)).
+- **Only for matching Vite resources projects**, check changed files (`node .agents/scripts/check-changed.mjs`), never the full `npm run build` unless asked or the bundle config changed ([testing.md](./testing.md#frontend-build-check-changed-files-only)).
 - **Refresh the code graph** after the last edit when `graphify-out/graph.json` exists: `graphify update .` (AST only, no API cost; never commit `graphify-out/`), so the next skill sees this run's code ([code-search.md](./code-search.md)).
-- **Version step** (`implement`, `fix`): last, per [versioning.md](./versioning.md). Read it then, not before.
+- **Version step** (`implement`, `fix`): last for configured projects, per [versioning.md](./versioning.md). Read it then, not before.
 - Never stage or commit. End with a suggested Conventional Commit message ([git-workflow.md](../core/git-workflow.md)).
 
 ## 7. End of every run

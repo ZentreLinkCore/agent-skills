@@ -3,7 +3,7 @@
 > **Kind:** Greenfield
 > **Portal:** Brand / Design Assets
 > **Route:** N/A (static asset deliverable, no page route)
-> **Conventions:** [scaleup-branding.md](../../../blueprint/scaleup/design/scaleup-branding.md) §"2. Logo Concepts" (this spec's source of truth), plus the shared Project Overview / Brand Identity / Color Palette / Typography / Icons / General Rules sections at the top of that document.
+> **Conventions:** [scaleup-branding.md](../../../workspace/blueprints/scaleup/design/scaleup-branding.md) §"2. Logo Concepts" (this spec's source of truth), plus the shared Project Overview / Brand Identity / Color Palette / Typography / Icons / General Rules sections at the top of that document.
 > **System Awareness:** No models, tables, or routes involved (pure design-asset deliverable). `public/favicon.ico` exists but is a 0‑byte empty placeholder — no ScaleUP‑branded logo or favicon exists anywhere in the repo today. `resources/views/web/src/components/` contains no shared components directory yet (only `resources/views/web/src/module/{organization,settings,auth,onboarding}/components/`). This is fully **Greenfield**.
 
 ---

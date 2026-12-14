@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Project | kliq (web first, SRS `.agents/docs/kliq/`) |
+| Project | kliq (web first, SRS `.agents/workspace/guides/kliq/`) |
 | Stack | Backend **Laravel** (PHP, Sanctum, PostgreSQL) · Web **ReactJS** (React + TypeScript + Vite) · Mobile **React Native** (Expo) · Desktop Tauri 2 + React (reuses the web React code) — SRS `System Architecture/4.32 Recommended Initial Technology Stack.md:7-23`, Expo and Tauri 2 in `Future Enhancements and Conclusion/…:1236-1237`. Not Vue: that is SubHRMS's frontend, not Kliq's. |
 | Status | Draft for planning — not a spec, not binding |
 | Written | 2026-10-26 |

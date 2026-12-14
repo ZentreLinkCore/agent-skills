@@ -1,6 +1,8 @@
-# Agent Skills — Specification-Driven AI Development
+# AgentCore
 
-A reusable AI coding agent toolkit for Laravel, Vue and React projects, maintained as part of [ZentreLinkCore](https://github.com/ZentreLinkCore).
+AgentCore is a spec-driven development framework for web, API, mobile, game, desktop and mixed workspaces. Its WebKit workflows share project context across coding agents. Start with [installation, provider checks and routing examples](docs/routing.md).
+
+Browse the [framework layout](docs/architecture.md) and see [executable skill tools](skills/engineering/SKILL.md) for automatic diagnostics, native checks and safety limits.
 
 ## Portfolio highlights
 
@@ -18,7 +20,7 @@ flowchart LR
 The diagram illustrates a typical workflow; individual skills can also be used independently.
 
 
-Rules, workflow commands, and document templates that make AI coding agents (Claude Code first, plus Antigravity/Gemini, Cursor, and Copilot) work on our Laravel + Vue / React projects the same way every time. It is one git repository, cloned into each project as `.agents/` and kept out of the project's own history.
+Clone this repository as .agents/ in each project. Shared skills, rules and templates live in that checkout.
 
 ## What it is
 
@@ -26,7 +28,7 @@ Three things, used together:
 
 - **Rules** ([rules/](./rules/)): what is always true in our codebases and how code must be written there. A small **core** set is loaded on every turn ([rules/core/](./rules/core/): the project gate, authority boundary, git workflow, security baseline), plus the [context budget](./rules/context-budget.md) and the [rule router](./rules/rule-router.md); everything else lives in [rules/conditional/](./rules/conditional/) (backend, database, frontend, mobile, realtime, payroll, testing, …) and is read only when the router says the task needs it.
 - **Skills** ([skills/](./skills/)): thirteen `/webkit-*` commands, one per stage of the work: context, specify, implement, verify, code-review, design-review, test-cases, fix, investigate, refactor, document, migrate, summarize. Each one is a written procedure the agent follows step by step; the steps they all share are written once in [skill-protocol.md](./rules/conditional/skill-protocol.md).
-- **Templates** ([template/](./template/)): the fixed format of every document a skill writes (spec, plan, task tracker, reports, summaries), so every ticket's documents look the same and a later skill knows where to find each fact.
+- **Templates** ([resources/templates/](resources/templates/)): the fixed format of every document a skill writes (spec, plan, task tracker, reports, summaries), so every ticket's documents look the same and a later skill knows where to find each fact.
 
 The skills write their documents into a **ticket folder** (`specs/<project>/T00001/`). Everything a later session needs is on disk there, not in someone's chat history.
 
@@ -50,15 +52,8 @@ bash .agents/setup.sh             # wire it into this project
 bash .agents/setup.sh --global    # optional: /webkit-* commands in every project on this machine
 ```
 
-`setup.sh` does three things, and never deletes a file that exists only outside `.agents/`:
+Python 3.9+ is required for automation. Preview with `python3 -B .agents/scripts/install.py`. On Windows use `py -3 -B .agents/scripts/install.py --apply`. Setup preserves existing files and reports conflicts. See [upgrade instructions](docs/routing.md) for symlink permissions, native skill invocation and directory changes.
 
-1. Links `.claude/skills` to `.agents/skills`, so Claude Code finds the `/webkit-*` commands.
-2. Links the always-on rules into `.claude/rules/` (`rules/core/*.md`, `rule-router.md`, `context-budget.md`). Claude Code loads these on every turn. It also retires files older versions put there (moving real files to `.claude-rules-backup/`, which it hides from `git status` through `.git/info/exclude`).
-3. Copies `claude-adapter/AGENTS.md` to the project root as the entry point for other agents, when there is none. An existing root `AGENTS.md` is never overwritten (it may hold project-specific sections, such as the dev login the browser checks use); `setup.sh` says what to point it at.
-
-Get updates with `git -C .agents pull`. The links mean a changed file applies at once. Where symlinks are unavailable (Git Bash on Windows), `setup.sh` copies instead and says so: re-run it after each pull.
-
-With `--global`, each project still needs its own `.agents/` clone, because the skills read `.agents/rules/` and `.agents/template/` from the project they run in.
 
 ## How it works
 
@@ -68,22 +63,15 @@ With `--global`, each project still needs its own `.agents/` clone, because the 
 | :--- | :--- | :--- |
 | Every turn (Claude Code) | The always-on rules | `.claude/rules/*.md` → [rules/core/](./rules/core/), [rule-router.md](./rules/rule-router.md), [context-budget.md](./rules/context-budget.md) |
 | When a task touches a layer | The rules the router picks | [rules/conditional/](./rules/conditional/) |
-| When you run a command | That skill's procedure and the shared protocol | [skills/webkit.\<name\>/SKILL.md](./skills/), [skill-protocol.md](./rules/conditional/skill-protocol.md) |
-| When a skill writes a document | Its template, the project's config | [template/](./template/), [config/](./config/) |
+| When you run a command | That skill's procedure and the shared protocol | [skills/webkit-\<name\>/SKILL.md](./skills/), [skill-protocol.md](./rules/conditional/skill-protocol.md) |
+| When a skill writes a document | Its template, the project's config | [resources/templates/](resources/templates/), [config/](./config/) |
 | Other agents | The portable entry point, then the always-on rules, then a skill's `SKILL.md` read directly | `AGENTS.md` at the project root |
 
 Every rule has exactly one copy, in [rules/](./rules/).
 
 ### Which project am I in?
 
-The kit serves more than one codebase. Every skill first reads `package.json` and states which one it is in before it does anything else:
-
-| Dependencies | Codebase | Frontend |
-| :--- | :--- | :--- |
-| `vue`, `pinia`, `vue-router` | `<source-path>` (Vue) | Vue 3, Composition API |
-| `react`, `react-dom`, `react-router-dom` | `<source-path>` (React) | React 19, hooks and Context |
-
-The detection and the differences that matter are in [rules/core/project-gate.md](./rules/core/project-gate.md); each codebase's verified facts are split by topic: [backend](./rules/conditional/backend.md), [database](./rules/conditional/database.md), [frontend (Vue)](./rules/conditional/frontend-vue.md), [frontend (React)](./rules/conditional/frontend-react.md), [mobile](./rules/conditional/mobile.md), [realtime](./rules/conditional/realtime.md).
+Use [the project gate](rules/core/project-gate.md) and [router](rules/rule-router.md) to identify affected components and the ticket owner independently. Confirm architecture against source. Load only the matching [profiles](resources/profiles/) and [engineering guidance](skills/engineering/).
 
 ### Tickets
 
@@ -121,7 +109,7 @@ flowchart LR
     D --> F
     T --> F
     F --> M["commit · PR · merge"]
-    M --> G["/webkit-document<br/>docs/feature.md"]
+    M --> G["/webkit-document<br/>workspace/guides/feature.md"]
     M --> Z["/webkit-summarize<br/>summary.md"]
     B["/webkit-investigate<br/>investigation.md"] --> F
 ```
@@ -137,7 +125,7 @@ flowchart LR
 
 ## How to use it
 
-Run the commands in Claude Code. In another agent, ask it to follow `.agents/skills/webkit.<name>/SKILL.md`.
+Use `$webkit-specify` in Codex, `/webkit-specify` in Claude Code or the appropriate [native invocation](docs/routing.md).
 
 ### Build a feature
 
@@ -146,13 +134,13 @@ Run the commands in Claude Code. In another agent, ask it to follow `.agents/ski
 1. **Specify.** `/webkit-specify T00012 Managers can approve requests from their team`
    You get a new ticket (say `T00012`) with `spec.md`, `plan.md`, and `task.md`. Read the spec, answer its Open Questions (§15) in the file, and set its Status to `Approved`.
 2. **Implement.** `/webkit-implement T00012`
-   It creates branch `T00012` and works through the plan: backend first, then frontend, each task with its test, ticking `plan.md` and `task.md` as it goes. Run any migrations it lists under Commands for the User.
+   It creates branch `T00012` and works through the plan: in dependency order, each task with its test, ticking `plan.md` and `task.md` as it goes. Run any migrations it lists under Commands for the User.
 3. **Check.** `/webkit-verify T00012`, then `/webkit-code-review T00012`, plus `/webkit-design-review T00012` when the change has UI. To check it by hand, `/webkit-test-cases T00012` writes the script and `/webkit-test-cases T00012 --record` saves what the run produced.
    Each writes its report into the ticket folder. If verify proves the spec itself was wrong, it corrects the spec and the plan in place.
 4. **Fix.** `/webkit-fix T00012 --verify`, then `/webkit-fix T00012 --code-review`
    Each required finding gets a regression test and the smallest fix. The fix skill then marks the findings `✅ FIXED` in the report, recomputes its status (e.g. `❌ FAILED` → `✅ PASS (after fix pass v1.1)`), and updates the plan, the spec's §14, and `task.md`. **You do not need to re-run the review**, unless its Fix Summary says so.
 5. **Ship.** Commit (each skill suggests a Conventional Commit message) and open a PR titled `T00012 — <feature>`.
-6. **Document.** `/webkit-document <page or feature>` writes the plain-language guide to `docs/<feature>.md`.
+6. **Document.** `/webkit-document <page or feature>` writes the plain-language guide to `workspace/guides/<feature>.md`.
 7. **Summarize.** `/webkit-summarize T00012` compresses the ticket into `summary.md`; the next session that touches this area reads that one page instead of every report.
 
 ### Fix a bug
@@ -176,8 +164,8 @@ Run the commands in Claude Code. In another agent, ask it to follow `.agents/ski
 | `/webkit-fix T##### --verify` · `--code-review` · `--design-review` · `--investigation` · `--refactor` | Apply one report's required findings; add `Finding #n` to include an optional one | code, tests, updated report |
 | `/webkit-investigate [path] <symptom>` | Find and prove a bug's root cause | `investigation.md` |
 | `/webkit-refactor <path> <goal>` · `T##### --code-review Finding #n` | Restructure working code without changing behavior | code, tests, `refactor.md` |
-| `/webkit-document <page, feature, or T#####>` | Write the guide for a shipped feature | `docs/<feature>.md` |
-| `/webkit-migrate <source_path> [target_path]` | Rebuild a feature in a sibling project on another stack | target code, `migrations/…` |
+| `/webkit-document <page, feature, or T#####>` | Write the guide for a shipped feature | `workspace/guides/<feature>.md` |
+| `/webkit-migrate <source_path> [target_path]` | Rebuild a feature in a sibling project on another stack | target code, `workspace/migrations/…` |
 | `/webkit-summarize [T#####]` | Compress a ticket's history for later sessions | `summary.md` |
 
 Without a ticket argument, the skills use the ticket named by the current branch.
@@ -272,28 +260,22 @@ open graphify-out/graph.html                               # visual map (heavy o
 
 To remove it: `graphify hook uninstall`, `graphify uninstall --purge`, then delete `.graphifyignore` and the two lines added to `.git/info/exclude`.
 
-## Change the kit
+## Customize AgentCore
 
-- **A rule:** edit its one copy in [rules/core/](./rules/core/) or [rules/conditional/](./rules/conditional/). There is nothing to copy: installed files are symlinks (re-run `setup.sh` where they are copies). When the code changes in a way that makes a recorded fact wrong (backend, database, frontend, mobile, realtime), fix that file.
+- **A rule:** edit its one copy in [rules/core/](./rules/core/) or [rules/conditional/](./rules/conditional/). There is nothing to copy: installed files are symlinks. When the code changes in a way that makes a recorded fact wrong (backend, database, frontend, mobile, realtime), fix that file.
 - **The always-on set** is paid for on every turn: add to [rules/core/](./rules/core/) only what every turn needs; anything else is a conditional rule plus a [router](./rules/rule-router.md) row. See [docs/token-optimization.md](./docs/token-optimization.md).
-- **A skill:** edit `skills/webkit.<name>/SKILL.md`. Keep its `description:` short; it is loaded on every turn so Claude Code can match commands. Steps every skill shares go in [skill-protocol.md](./rules/conditional/skill-protocol.md), not into each skill; every skill keeps a **Context Loading Priority** section.
+- **A skill:** edit `skills/webkit-<name>/SKILL.md`. Keep its `description:` short; it is loaded on every turn so Claude Code can match commands. Steps every skill shares go in [skill-protocol.md](./rules/conditional/skill-protocol.md), not into each skill; keep detailed workflow steps in adjacent procedure.md files.
 - **A template:** change the template and the skill that fills it together. Skills follow their template's structure exactly.
 - **Lint** what you changed: `npx markdownlint-cli2 --config .markdownlint.json <files>`.
 - **Commit here**, in the `.agents` repository. The project repository ignores `.agents/`.
 
 ## Folder map
 
-| Path | Holds |
-| :--- | :--- |
-| [AGENTS.md](./AGENTS.md) | Index of every rule and skill |
-| [claude-adapter/](./claude-adapter/) | The portable `AGENTS.md` that `setup.sh` copies to the project root (no rules) |
-| [rules/](./rules/) | The rules: [core/](./rules/core/) (always on), [conditional/](./rules/conditional/) (routed), the [router](./rules/rule-router.md), the [context budget](./rules/context-budget.md) |
-| [skills/](./skills/) | The twelve `/webkit-*` commands |
-| [template/](./template/) | The format of every document the skills write |
-| [specs/](./specs/) | One ticket folder per piece of work, per project; older specs sit in portal folders beside them |
-| [config/](./config/) | Per-project settings (versioning) |
-| [docs/](./docs/) | Feature guides written by `/webkit-document`, and kit docs such as [token-optimization.md](./docs/token-optimization.md) |
-| [reports/](./reports/) | Reports written before ticket folders existed, and reports for work with no ticket |
-| [blueprint/](./blueprint/) | Product blueprints: where one exists, the source of truth for that product's behavior |
-| [definition/](./definition/) | Free-form feature write-ups kept as reference |
-| [setup.sh](./setup.sh) | Wires the kit into a project |
+| Responsibility | Locations |
+| --- | --- |
+| Agent entry and behavior | [Index](AGENTS.md), [adapters](adapters/), [rules](rules/), [skills](skills/) |
+| Reusable resources | [Profiles](resources/profiles/), [templates](resources/templates/) |
+| Operations | [Setup](setup.sh), [launchers](scripts/), [tests](tests/), [documentation](docs/) |
+| Project records | [Settings](config/), [tickets](specs/), [workspace](workspace/) |
+
+See the [directory tree and migration table](docs/architecture.md) for ownership and earlier paths.

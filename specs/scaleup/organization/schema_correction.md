@@ -3,7 +3,7 @@
 > **Kind:** Extension — corrective refactor of the existing organization data layer. No new product capability.
 > **Portal:** **Organization** (`/api/organizations/...` routes, `organization` frontend module). Touches Auth, Onboarding, and Dashboard domains as collateral.
 > **Route:** No new routes. Existing endpoints keep their URLs and response shapes.
-> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile), [code-quality.md](../../../rules/conditional/code-quality.md), [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md), [PERMISSION_MATRIX.md](../../../blueprint/scaleup/docs/PERMISSION_MATRIX.md), [ORGANIZATION_ROLES.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md).
+> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile), [code-quality.md](../../../rules/conditional/code-quality.md), [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md), [PERMISSION_MATRIX.md](../../../workspace/blueprints/scaleup/docs/PERMISSION_MATRIX.md), [ORGANIZATION_ROLES.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md).
 > **System Awareness:** Models reused/renamed — `Organization`, `OrganizationUser` → `OrganizationMember`, `OrganizationInvitation`, `User`, `BusinessGoal`. Models created — `OrganizationRole`, `Permission`, `RolePermission`. Tables renamed — `organization_users` → `organization_members`. Tables created — `organization_roles`, `permissions`, `role_permissions`. Routes reused: all four `routes/api/*.php` files unchanged. New migration: **yes** — see §2 Decision 1 for whether they replace or supplement the originals. **69 references across 21 app files + 5 migrations.**
 
 ---
@@ -14,7 +14,7 @@ The organization data layer was built before the blueprint was being followed. I
 
 | Divergence | Current | Required by |
 | :--- | :--- | :--- |
-| FK column naming | `id_organization`, `id_user`, `id_created_by`, `id_invited_by`, `id_current_organization` | [code-quality.md](../../../rules/conditional/code-quality.md) L24 *and* [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) |
+| FK column naming | `id_organization`, `id_user`, `id_created_by`, `id_invited_by`, `id_current_organization` | [code-quality.md](../../../rules/conditional/code-quality.md) L24 *and* [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) |
 | Membership table name | `organization_users` | `organization_members` |
 | Roles | plain `role` string column | `organization_roles` + `permissions` + `role_permissions` |
 | Foreign keys | none declared | "Foreign keys should be used where appropriate" |
@@ -61,7 +61,7 @@ This spec corrects all four. It is a **blocker for every subsequent ScaleUP spec
 
 ### Decision: Role model shape — per-organization rows vs. global system roles
 
-[DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) gives `organization_roles` an `organization_id` **and** an `is_system_role` flag, which admits two readings.
+[DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) gives `organization_roles` an `organization_id` **and** an `is_system_role` flag, which admits two readings.
 
 **Option A — Global system roles now, per-organization custom roles later (Recommended)**
 
@@ -72,7 +72,7 @@ This spec corrects all four. It is a **blocker for every subsequent ScaleUP spec
 | Five seeded rows total, not five per organization — a 1,000-org platform stores 5 role rows, not 5,000 | A nullable FK is slightly more awkward to reason about than a required one |
 | `role_permissions` for system roles is seeded once and edited in one place; a permission fix does not need a backfill across every organization | Uniqueness must be expressed as a composite `(organization_id, name)` that tolerates NULL — MySQL treats NULLs as distinct, so a partial guard is needed against duplicate global roles |
 | Matches `is_system_role`'s evident purpose — distinguishing platform-defined from org-defined | |
-| Custom roles ([ORGANIZATION_ROLES.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) Future Scope) drop in without a schema change | |
+| Custom roles ([ORGANIZATION_ROLES.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) Future Scope) drop in without a schema change | |
 
 **Option B — Five system-role rows per organization**
 
@@ -96,7 +96,7 @@ This spec corrects all four. It is a **blocker for every subsequent ScaleUP spec
 
 | Pros | Cons |
 | :--- | :--- |
-| Exactly what [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) specifies — one authority for a member's role | Every membership read that needs a role name must join or eager-load `role` |
+| Exactly what [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) specifies — one authority for a member's role | Every membership read that needs a role name must join or eager-load `role` |
 | Renaming a role is one UPDATE, not a data migration across memberships | The API shape changes: queries currently return `'role' => $m->role`, so they must return `$m->role->name` to keep the response identical |
 | Impossible to store a role string that does not exist | |
 
@@ -132,7 +132,7 @@ This spec corrects all four. It is a **blocker for every subsequent ScaleUP spec
 | Matches how this codebase already enforces referential rules (Query/Handler layer) | Every new Handler must remember the check — an omission is silent and grants access |
 | No new concept | Reads (Queries) also need protection, so the rule would live in two class families |
 
-**Recommendation: Option A**, but **build the tables in this spec and the enforcement in the Authorization spec** (§8). This spec is a data-layer correction; wiring enforcement is a behavior change that deserves its own spec against [security/AUTHORIZATION.md](../../../blueprint/scaleup/docs/specifications/security/AUTHORIZATION.md). Seeding permissions without enforcing them changes nothing at runtime, which is the point — this spec must be behavior-preserving.
+**Recommendation: Option A**, but **build the tables in this spec and the enforcement in the Authorization spec** (§8). This spec is a data-layer correction; wiring enforcement is a behavior change that deserves its own spec against [security/AUTHORIZATION.md](../../../workspace/blueprints/scaleup/docs/specifications/security/AUTHORIZATION.md). Seeding permissions without enforcing them changes nothing at runtime, which is the point — this spec must be behavior-preserving.
 
 ---
 
@@ -213,7 +213,7 @@ Indexes: `organization_id`, `user_id` (per the blueprint's Indexing Strategy).
 ### `organization_roles` — new
 
 `id`, `organization_id` (nullable FK → `organizations.id`), `name`, `description` (nullable), `is_system_role` (bool, default false), `timestamps`.
-Seeded system roles (`organization_id = NULL`, `is_system_role = true`): **Owner, Administrator, Manager, Member, Viewer** — exactly the five in [PERMISSION_MATRIX.md](../../../blueprint/scaleup/docs/PERMISSION_MATRIX.md) §2.
+Seeded system roles (`organization_id = NULL`, `is_system_role = true`): **Owner, Administrator, Manager, Member, Viewer** — exactly the five in [PERMISSION_MATRIX.md](../../../workspace/blueprints/scaleup/docs/PERMISSION_MATRIX.md) §2.
 Index: `(organization_id, name)`.
 
 > The current `organization_users.role` column comment lists `owner, administrator, manager, employee, accountant, viewer` — six values, and `employee`/`accountant` are **not** blueprint roles while `member` is missing. `CreateOrganizationHandler` seeds `'owner'` and `InviteMemberHandler` defaults to `'employee'`. Mapping: `employee` → **Member**, `accountant` → **Member** (no blueprint equivalent; flag if a Finance role is actually wanted).
@@ -221,15 +221,15 @@ Index: `(organization_id, name)`.
 ### `permissions` — new
 
 `id`, `name` (unique, e.g. `business.sales.create`), `description` (nullable), `module`, `action`, `timestamps`.
-Seed from the `module.resource.action` examples in [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) and the capability rows in [PERMISSION_MATRIX.md](../../../blueprint/scaleup/docs/PERMISSION_MATRIX.md) §3. Seed by resolving parent ids via the stable `name` key — never hard-code auto-increment ids.
+Seed from the `module.resource.action` examples in [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) and the capability rows in [PERMISSION_MATRIX.md](../../../workspace/blueprints/scaleup/docs/PERMISSION_MATRIX.md) §3. Seed by resolving parent ids via the stable `name` key — never hard-code auto-increment ids.
 
 ### `role_permissions` — new
 
 `id`, `role_id` (FK → `organization_roles.id`, cascade), `permission_id` (FK → `permissions.id`, cascade), `created_at`.
 Unique: `(role_id, permission_id)`.
-Seeded from the [PERMISSION_MATRIX.md](../../../blueprint/scaleup/docs/PERMISSION_MATRIX.md) §3 matrix. Cells marked `✅/❌` ("configurable through granular permissions") seed as **granted for Manager, denied for Member and Viewer** — the conservative reading.
+Seeded from the [PERMISSION_MATRIX.md](../../../workspace/blueprints/scaleup/docs/PERMISSION_MATRIX.md) §3 matrix. Cells marked `✅/❌` ("configurable through granular permissions") seed as **granted for Manager, denied for Member and Viewer** — the conservative reading.
 
-> **DECIDED.** Member receives the operational baseline (`business.records.create`, `business.records.update`) on the reading that [ORGANIZATION_ROLES.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) defines a Member as one who "performs assigned organization activities" — a read-only Member is a Viewer. The remaining `✅/❌` cells (delete, manage goals/KPIs, reports) stay denied until the granular permission system can grant them per member. Viewer keeps the strict read-only set.
+> **DECIDED.** Member receives the operational baseline (`business.records.create`, `business.records.update`) on the reading that [ORGANIZATION_ROLES.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) defines a Member as one who "performs assigned organization activities" — a read-only Member is a Viewer. The remaining `✅/❌` cells (delete, manage goals/KPIs, reports) stay denied until the granular permission system can grant them per member. Viewer keeps the strict read-only set.
 >
 > **DECIDED — `subscription.manage` is Owner-only.** Withheld from Administrator: spending money is not delegable by default.
 >
@@ -333,13 +333,13 @@ So title-casing is safe: the only real API-fed usage is a badge label, which rea
 
 ## 8. Out of Scope (Future Specs)
 
-- **Authorization enforcement** — Gates/Policies that actually consume `role_permissions`. Depends on this spec. → `specs/scaleup/security/authorization.md` against [AUTHORIZATION.md](../../../blueprint/scaleup/docs/specifications/security/AUTHORIZATION.md).
-- **Community-first app shell** — routing + onboarding so Organizations are opt-in per [Design Principle 2](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md). The largest outstanding divergence.
+- **Authorization enforcement** — Gates/Policies that actually consume `role_permissions`. Depends on this spec. → `specs/scaleup/security/authorization.md` against [AUTHORIZATION.md](../../../workspace/blueprints/scaleup/docs/specifications/security/AUTHORIZATION.md).
+- **Community-first app shell** — routing + onboarding so Organizations are opt-in per [Design Principle 2](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md). The largest outstanding divergence.
 - ~~**`users.name` → `first_name`/`last_name`**~~ — **pulled into scope and applied.** `User::$full_name` composes them; `RegisterRequest` now requires both. This is why the spec is no longer strictly behavior-preserving (see §5).
 - **`user_profiles`, `user_settings`, `organization_profiles`** — Phase 1 identity tables. `organization_profiles` is where `logo_path` belongs.
-- **Subscription tables** — `subscription_plans`, `subscriptions`, `entitlements`, `plan_entitlements`. The workspace is currently unlocked for free, contradicting [ADR-002](../../../blueprint/scaleup/docs/decisions/ADR-002-subscription-model.md).
-- **Custom (non-system) organization roles** — the schema admits them via nullable `organization_id`; the UI and rules do not exist. [ORGANIZATION_ROLES.md](../../../blueprint/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) Future Scope.
+- **Subscription tables** — `subscription_plans`, `subscriptions`, `entitlements`, `plan_entitlements`. The workspace is currently unlocked for free, contradicting [ADR-002](../../../workspace/blueprints/scaleup/docs/decisions/ADR-002-subscription-model.md).
+- **Custom (non-system) organization roles** — the schema admits them via nullable `organization_id`; the UI and rules do not exist. [ORGANIZATION_ROLES.md](../../../workspace/blueprints/scaleup/docs/specifications/organization/ORGANIZATION_ROLES.md) Future Scope.
 - **`organizations.size` / `logo_path`** — undocumented columns, kept. No logo upload exists yet; the feature and the column's home (`organization_profiles` per the blueprint) belong to the Organization Profile spec.
-- ~~**Amend the blueprint for the `Accountant` role**~~ — **done.** Added to PERMISSION_MATRIX.md (§2 list, §3 matrix, a new §7 role section, and a Seeded Defaults subsection), ORGANIZATION_ROLES.md, DATABASE_SCHEMA.md, PLATFORM_ENTITIES.md, DATABASE_DOMAIN_MODEL.md, FEATURE_SPECIFICATIONS.md, and the Accountant column added to all 22 permission tables. [ADR-004](../../../blueprint/scaleup/docs/decisions/ADR-004-user-organization-separation.md) was deliberately left alone — amending an accepted ADR to add a role that post-dates it would falsify the record, and its list is illustrative ("roles such as").
-- ~~**Accountant access to billing and invoices**~~ — **resolved: granted, read-only.** `subscription.manage` was split into `subscription.billing.view` + `subscription.manage`; the Accountant holds the first, the Owner both. Recording the ScaleUP subscription as a business expense and substantiating it for tax requires the invoice, and [BILLING.md](../../../blueprint/scaleup/docs/specifications/subscription/BILLING.md) confirms billing data holds no card details — those live with the payment provider. Deliberately non-hierarchical: an Administrator's authority is over people and settings, not the books.
+- ~~**Amend the blueprint for the `Accountant` role**~~ — **done.** Added to PERMISSION_MATRIX.md (§2 list, §3 matrix, a new §7 role section, and a Seeded Defaults subsection), ORGANIZATION_ROLES.md, DATABASE_SCHEMA.md, PLATFORM_ENTITIES.md, DATABASE_DOMAIN_MODEL.md, FEATURE_SPECIFICATIONS.md, and the Accountant column added to all 22 permission tables. [ADR-004](../../../workspace/blueprints/scaleup/docs/decisions/ADR-004-user-organization-separation.md) was deliberately left alone — amending an accepted ADR to add a role that post-dates it would falsify the record, and its list is illustrative ("roles such as").
+- ~~**Accountant access to billing and invoices**~~ — **resolved: granted, read-only.** `subscription.manage` was split into `subscription.billing.view` + `subscription.manage`; the Accountant holds the first, the Owner both. Recording the ScaleUP subscription as a business expense and substantiating it for tax requires the invoice, and [BILLING.md](../../../workspace/blueprints/scaleup/docs/specifications/subscription/BILLING.md) confirms billing data holds no card details — those live with the payment provider. Deliberately non-hierarchical: an Administrator's authority is over people and settings, not the books.
 - **"At least one active owner per organization"** — a blueprint rule with no enforcement today. Belongs with the Membership spec.

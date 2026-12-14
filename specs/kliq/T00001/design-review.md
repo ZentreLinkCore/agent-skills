@@ -9,7 +9,7 @@
 | Project | kliq: React 19 + Tailwind CSS 4 (`react`, `react-dom`, `react-router-dom`, `@tailwindcss/vite` in `webapp/package.json`); the (React) rule set applies (spec A-02) |
 | Portal | N/A: the project has no portals (`ui-design.md` §3–§4 not applied) |
 | Scope | Visual files in the branch diff, 15 files: `index.html`, `src/index.css`, `src/components/ui/{Button,Input,Alert}.tsx`, `src/module/auth/guards/LoadingScreen.tsx`, `src/module/auth/pages/{LoginPage,RegisterPage}.tsx`, `src/module/home/pages/HomePage.tsx`, `src/module/home/components/{Home,Explore,Messages,Parties,Settings}View.tsx`, `src/module/home/components/ProfileFooter.tsx` (new since v1) |
-| Design Sources Read | `.agents/rules/conditional/ui-design.md` §1; `.agents/rules/conditional/frontend-react.md` §2; `webapp/src/index.css:1-54` (`light-dark()` tokens at :11-23, accent text tokens at :25-27, `color-scheme` at :35-41, `@layer base` at :44-54); the `src/components/ui/` barrel; `.agents/docs/kliq/assets/logos/BRAND_GUIDELINES.md:25-31`; Tailwind 4 palette values from `node_modules/tailwindcss/theme.css`; `refactor.md` v1 |
+| Design Sources Read | `.agents/rules/conditional/ui-design.md` §1; `.agents/rules/conditional/frontend-react.md` §2; `webapp/src/index.css:1-54` (`light-dark()` tokens at :11-23, accent text tokens at :25-27, `color-scheme` at :35-41, `@layer base` at :44-54); the `src/components/ui/` barrel; `.agents/workspace/guides/kliq/assets/logos/BRAND_GUIDELINES.md:25-31`; Tailwind 4 palette values from `node_modules/tailwindcss/theme.css`; `refactor.md` v1 |
 | Reviewer Role | Senior Designer Review |
 | Review Date | 2026-10-28 |
 | Review Run | v2.1 — fix pass 2026-10-28 by /webkit-fix: Finding #8 fixed; not re-reviewed |
@@ -103,7 +103,7 @@ None.
 
 ## Design-System Drift
 
-- `.agents/docs/kliq/assets/logos/BRAND_GUIDELINES.md:25, 29` (Electric Violet `#7C3AED` for primary accents; Midnight Slate `#080A12` background) vs `webapp/src/index.css:15, 28` (`--color-kliq-violet` and `--color-brand` at `#8B5CF6`) and `:10` (dark base `#0F1117`). Accent text now uses the brand values (`index.css:26-27`); the fill tokens and the base do not. One owner decision: move the tokens to the brand values, or update the brand document.
+- `.agents/workspace/guides/kliq/assets/logos/BRAND_GUIDELINES.md:25, 29` (Electric Violet `#7C3AED` for primary accents; Midnight Slate `#080A12` background) vs `webapp/src/index.css:15, 28` (`--color-kliq-violet` and `--color-brand` at `#8B5CF6`) and `:10` (dark base `#0F1117`). Accent text now uses the brand values (`index.css:26-27`); the fill tokens and the base do not. One owner decision: move the tokens to the brand values, or update the brand document.
 - `.agents/rules/conditional/ui-design.md:11` ("every color class has its `dark:` counterpart") vs `webapp/src/index.css:11-27, 35-41`. The token utilities switch through `light-dark()` and `color-scheme`, so they need no `dark:` partner. The rule's wording should accept a scheme-aware token as the counterpart.
 - `.agents/rules/conditional/ui-design.md:12` (`transition duration-200 hover:scale-[1.01]`) vs `webapp/src/components/ui/Button.tsx:19` (`motion-safe:hover:scale-[1.01]`). It is the same micro-transition for every user who has not asked for reduced motion. The rule should name the `motion-safe:` form.
 

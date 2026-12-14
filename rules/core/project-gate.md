@@ -1,43 +1,15 @@
-# Project Gate (always-on)
+# Project gate
 
-One kit, several codebases whose **database conventions are incompatible**: the wrong project's rule produces code that looks right and is wrong. Paths below are relative to the project's `.agents/rules/`, even when this file is a copy in `.claude/rules/`.
-
-## 1. Which project am I in? (READ FIRST)
-
-| Root `package.json` has | Project | Specs folder |
-| :--- | :--- | :--- |
-| `vue`, `pinia`, `vue-router` | `<source-path>` (Vue): Vue 3 | `.agents/specs/subhrms/` |
-| `react`, `react-dom`, `react-router-dom` | `<source-path>` (React): React 19 | `.agents/specs/scaleup/` |
-| none; `backend/` (Laravel) + `mobapp/` (Expo) | `<source-path>` (Expo) | `.agents/specs/queuemic/` |
-| `Assets/`, `ProjectSettings/`, or `shaiya-mobile/` | `shaiya-mobile` (Unity 3D / C# Mobile) | `.agents/specs/shaiya-mobile/` |
-
-Tells: (React) has `app/Models/Organization.php` and `.agents/blueprint/scaleup/`; (Vue) has `app/Models/Employee.php` and payroll content. (Expo) has no recorded profile: follow its sibling files and `conditional/mobile.md`, `realtime.md`. `shaiya-mobile` has `Assets/Scripts/`, `ProjectSettings/ProjectSettings.asset`, or `.agents/specs/shaiya-mobile/`: follow `conditional/mobile-game.md`, `ui-design.md`, and `database.md`. **State the project before generating anything**, then read only its sections of any rule.
+Resolve and state the project and affected component paths before generation. Use the [router](../rule-router.md) once. Keep ticket identity separate from stack detection. Prefer the explicit ticket path, then a verified existing specs/config key for the target. For a new project use a stable lowercase directory slug under .agents/specs/. Resolve collisions or ambiguous owners before writing. One cross-component ticket keeps one owner.
 
 ## 2. The differences that bite
 
-| | (Vue) | (React) |
-| :--- | :--- | :--- |
-| Foreign keys | **never** `->foreign()`: `->index()`, integrity in Query/Handler | **real**: `foreignId()->constrained()` |
-| Relationship column | `idacct`, `idpayperiod` | `organization_id` |
-| Soft delete | `status` column (0/1) | `softDeletes()` / `deleted_at` |
-| Modules | `module/<portal>/<feature>/` | `module/<domain>/`, no portals |
-| Routes | per-portal file; `tk` namespace ≠ `timekeeping` URL prefix | per-domain file |
-| Controllers | `Controllers/<portal>/` (lowercase) | `Controllers/<Domain>/` (PascalCase) |
-| Validation | inline `Request`; FormRequests rare | FormRequests are the norm |
-| Design system | globally-registered Vue components | `src/components/ui/` barrel: import them |
-| HTTP client | `axiosInstance` → `AxiosResponse`: return `.data` | `http` → already unwrapped |
-
-The database rows are **direct opposites**: never carry one project's rule into the other.
+Treat manifests, layout and PATH as hints. Verify architecture in a sibling, lockfile, entry point and CI. A dependency alone cannot identify a business project. Apply [existing project mappings](../conditional/legacy-projects.md) only to confirmed matching projects. Never infer database conventions from a UI framework.
 
 ## 3. True in every project
 
-- Thin controllers calling static `execute()` classes: Queries (reads), Handlers (writes), Actions (reusable sub-steps) in `app/{Queries,Handlers,Actions}/<Domain>/` (`conditional/backend.md`).
-- `app/Domain/` is retired: never write there, and never read an empty search of it as proof.
-- No API Resources: `response()->json(...)` in `try/catch`; errors as `['message' => $e->getMessage()]` with a status.
+Preserve behavior and public contracts outside scope. Require explicit approval before destructive or irreversible operations. Never claim a test, visual check or runtime result without evidence.
 
 ## 4. Working discipline
 
-- **Never fabricate** a table, column, route, model, namespace, permission, or env key: verify it in `app/Models/`, `database/migrations/`, `routes/api/`, or ask (`conditional/system-awareness.md`).
-- **Reuse before creating**: search a path that exists, by the generic name (`Badge`, not only `StatusBadge`). An empty result from a wrong path proves nothing.
-- **Smallest diff**, in the surrounding file's style and casing; keep comments and developer notes (`conditional/code-quality.md`).
-- **Build-check only what changed**: `node .agents/scripts/check-changed.mjs`, never the full `npm run build` unless the user asks or the bundle config changed (`conditional/testing.md`).
+Verify names and schemas at source. Search for generic equivalents in real paths before creating. Keep the smallest compatible diff and existing notes. Validate affected components first, then their consumers.
