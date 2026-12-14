@@ -8,8 +8,8 @@
 | Ticket Number | T00022 |
 | Feature Name | Complete World Map, Teleportation & Portal System |
 | Specification | `.agents/specs/shaiya-mobile/T00022/spec.md` |
-| Based on Spec Version | 1.0 |
-| Plan Revision | 5 |
+| Based on Spec Version | 1.1 |
+| Plan Revision | 6 |
 | Created Date | 2026-12-07 |
 | Plan Status | Done |
 
@@ -113,6 +113,14 @@
   - **Depends on:** TASK-01
   - **Done when:** `GameDatabase` loads and indexes all map/portal/gatekeeper tables with O(1) lookups.
 
+- [x] **TASK-14 — Extract canonical PC environment manifests, `.dg`/`.VANI` data, faction spawns & curated TP fields (v1.1)**
+  - **Files:** `shaiya-mobile/tools/data-extractor/export_maps.py` (Modify), `shaiya-mobile/tools/data-extractor/export_world_env.py` (Create), `shaiya-mobile/Assets/Scripts/Formats/ShaiyaWldReader.cs` (Modify), `shaiya-mobile/Assets/Scripts/Formats/ShaiyaVaniReader.cs` (Create), `shaiya-mobile/Assets/Scripts/Data/Models/MapDef.cs` (Modify), `shaiya-mobile/Assets/Scripts/Data/GameDatabase.cs` (Modify)
+  - **Change:** Replace Fawkes map source with canonical Prime/Core/GX/Essentials sources (`155` maps), add `SpawnLightX/Y/Z`, `SpawnFuryX/Y/Z`, `TpCategory`, `TpOrder`, `MobArtAliases` to `export_maps.py`/`MapDef`/`GameDatabase`, export `MapEnvManifest` & `EffectsV2` via `export_world_env.py`, and decode 44B `MAni`/`FLD`/`DUN` tails and `.VANI` records.
+  - **Test:** `shaiya-mobile/Assets/Tests/EditMode/Art/WldReaderTests.cs` + `WorldMapDataTests.cs` + `ShaiyaVaniReaderTests.cs`.
+  - **Covers:** FR-02, FR-03, AC-03, AC-05, AC-07
+  - **Depends on:** TASK-01..TASK-03
+  - **Done when:** Canonical `155` maps, curated TP fields, `MapEnvManifest`, and `.wld`/`.VANI` readers pass unit tests with zero Fawkes assets.
+
 ---
 
 ## 5. Phase 2 — Backend (`DevServer` & Network Protocol)
@@ -135,6 +143,14 @@
   - **Covers:** FR-04, FR-05, AC-08, AC-11
   - **Depends on:** None
   - **Done when:** `PacketSerializerTests` passes for all new packets.
+
+- [x] **TASK-15 — Add faction-aware spawns, Town Portal (`detail == 125`), and `DamageResult` cast interrupt in `DevServer` & `GameClient` (v1.1)**
+  - **Files:** `shaiya-mobile/tools/DevServer/world.py` (Modify), `shaiya-mobile/Assets/Scripts/Network/GameClient.cs` (Modify)
+  - **Change:** Select `SpawnLight`/`SpawnFury` coordinates, resolve cross-map Town Portal (`SkillID 192`, `detail == 125`) via nearest-town/`RebirthMapPos`/capital fallback, interrupt Town Portal on non-miss hit and emit `DamageResult` with source entity ID, and allow `GameClient` `DamageApplied` for local player.
+  - **Test:** `shaiya-mobile/tools/DevServer/test_world.py` — faction rebirth/TP, Town Portal cast & hit interruption.
+  - **Covers:** FR-04, AC-18
+  - **Depends on:** TASK-04, TASK-14
+  - **Done when:** `test_world.py` passes Town Portal and faction spawn assertions.
 
 ---
 
@@ -199,6 +215,30 @@
   - **Depends on:** TASK-05, TASK-07, TASK-09, TASK-10, TASK-11
   - **Done when:** All teleportation flows execute end-to-end with state and multiplayer sync intact.
 
+- [x] **TASK-16 — Add curated TP List filtering & cancellable 5s teleport departure cast (v1.1)**
+  - **Files:** `shaiya-mobile/Assets/Scripts/Combat/WorldMapModal.cs` (Modify), `shaiya-mobile/Assets/Scripts/Combat/GatekeeperModal.cs` (Modify), `shaiya-mobile/Assets/Scripts/Combat/WorldBootstrap.cs` (Modify)
+  - **Change:** Filter `WorldMapModal` by `TpCategory` (`All`, `Normal`, `PvP`, `Boss`) with `SpawnLight`/`SpawnFury` resolution, add `WorldBootstrap.StartCancellableTeleportCast` / `CancelTeleportCast` / `IsTeleportCasting` for online World Map & Gatekeeper teleports, and accept `Map 0` on `RespawnResponse`.
+  - **Test:** `shaiya-mobile/Assets/Tests/EditMode/Combat/TeleportWorldLoadingTests.cs` + `WorldMapDataTests.cs`.
+  - **Covers:** FR-02, FR-04, EC-06, AC-03, AC-17
+  - **Depends on:** TASK-12, TASK-14, TASK-15
+  - **Done when:** Curated TP List displays cleanly and moving/damage cancels the 5s departure cast with zero packet sent.
+
+- [x] **TASK-17 — Integrate `MapEnvManifest`, `.dg` dungeons, custom Map 42 Auction House, road splatmaps & lighting (v1.1)**
+  - **Files:** `shaiya-mobile/Assets/Scripts/Combat/MapRuntimeLoader.cs` (Modify), `shaiya-mobile/Assets/Scripts/Combat/MapEnvManifest.cs` (Create), `shaiya-mobile/Assets/Editor/World/DungeonMapBuilder.cs` (Create), `shaiya-mobile/Assets/Editor/World/NativeWorldEffectsBuilder.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/ShaiyaAuctionHubEnhancer.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/AuctionShorelineTerrain.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/AuctionTreeClimbMotor.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/ShaiyaDayNightCycle.cs` (Modify), `shaiya-mobile/Assets/Scripts/Combat/ShaiyaSkyAndEffects.cs` (Modify), `shaiya-mobile/Assets/Editor/World/TerrainBuilder.cs` (Modify), `shaiya-mobile/Assets/Editor/World/WorldPropBuilder.cs` (Modify)
+  - **Change:** Load `MapEnvManifest` sky/clouds/fog/water/grass/VFX/BGM, build `.dg` dungeon geometry with `ActiveMapFocalPoint` & `fallbackInteriorY`, apply custom Map 42 Auction House hub, sanitize `.SMOD` normals, apply `IsRoadLayer`/`IsTopOverlayLayer` splatmaps, and distance-fade `ShaiyaDayNightCycle` lamps with dungeon starfield/moon guard.
+  - **Test:** `shaiya-mobile/Assets/Tests/EditMode/Combat/DungeonMapBuilderTests.cs` + `SmodAndWldPlacementTests.cs` + `TerrainBuildTests.cs` + `AuctionHouseVisualTests.cs`.
+  - **Covers:** FR-06, AC-19, AC-20
+  - **Depends on:** TASK-11, TASK-14
+  - **Done when:** `.dg` dungeons, Map 42 Auction House, sanitized props, roads, and lighting pass automated tests.
+
+- [x] **TASK-18 — Harden mobile performance, `WorldVaniEffectManager` quality tiers, `IsMounted` rules & static cache resets (v1.1)**
+  - **Files:** `shaiya-mobile/Assets/Scripts/Combat/WorldVaniEffectManager.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/MapRuntimeCatalog.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/WorldMapInstance.cs` (Create), `shaiya-mobile/Assets/Scripts/Data/LocalArt.cs` (Create), `shaiya-mobile/Assets/Scripts/Combat/PlayerLocomotion.cs` (Modify), `shaiya-mobile/Assets/Scripts/Combat/WorldMountPresenter.cs` (Modify), `shaiya-mobile/Assets/Scripts/Entities/PlayerEntity.cs` (Modify), `shaiya-mobile/Assets/Scripts/UI/Screens/GlassBackdrop.cs` (Modify), `shaiya-mobile/Assets/Editor/HudAssetMigration.cs` (Modify)
+  - **Change:** Add quality-tiered `WorldVaniEffectManager` (draw distance, active cap, camera deadzone), isolate Addressables dependencies (`MapRuntimeCatalog`, `GeneratedAssetSharing`), guard `LocalArt` with `_indexed`, reset `GlassBackdrop`/`WorldBootstrap` static caches on `SubsystemRegistration`, encode non-readable transient HUD textures via `RenderTexture` blit, and enforce `PlayerLocomotion.IsMounted` water/cast rules.
+  - **Test:** `shaiya-mobile/Assets/Tests/EditMode/Art/MobilePerformanceTests.cs` + `MapPerformanceTests.cs` + `PlayerLocomotionTests.cs`.
+  - **Covers:** FR-06, NFR-02, AC-19, AC-20
+  - **Depends on:** TASK-17
+  - **Done when:** Performance, cache-reset, and mounted-rider regression tests pass.
+
 ---
 
 ## 7. Phase 4 — Validation
@@ -212,6 +252,13 @@
   - **Covers:** AC-01..AC-16
   - **Depends on:** TASK-01..TASK-12
   - **Done when:** All automated suites pass with 0 failures and MT-01..MT-03 are ready for owner Play Mode check.
+
+- [x] **TASK-19 — Verify v1.1 PR regression suites across DevServer, EditMode, and PlayMode**
+  - **Files:** `shaiya-mobile/tools/DevServer/test_world.py`, `shaiya-mobile/Assets/Tests/EditMode/Combat/DungeonMapBuilderTests.cs`, `shaiya-mobile/Assets/Tests/EditMode/Combat/TeleportWorldLoadingTests.cs`, `shaiya-mobile/Assets/Tests/EditMode/Combat/PlayerLocomotionTests.cs`, `shaiya-mobile/Assets/Tests/EditMode/Art/MobilePerformanceTests.cs`, `shaiya-mobile/Assets/Tests/PlayMode/Combat/MapPerformanceTests.cs`, `shaiya-mobile/Assets/Tests/PlayMode/Combat/AuctionHouseVisualTests.cs`
+  - **Change:** Run full affected DevServer and Unity EditMode/PlayMode test suites covering `AC-01`..`AC-20`.
+  - **Covers:** AC-01..AC-20
+  - **Depends on:** TASK-14..TASK-18
+  - **Done when:** All automated suites pass with 0 failures.
 
 ---
 
@@ -235,6 +282,10 @@
 | AC-14 | Automated + Manual | `TeleportWorldLoadingTests` + MT-02 | TASK-11, TASK-12, TASK-13 |
 | AC-15 | Automated + Manual | `TeleportWorldLoadingTests` + `test_world.py` + MT-02 | TASK-04, TASK-12, TASK-13 |
 | AC-16 | Automated | `test_world.py` | TASK-04, TASK-13 |
+| AC-17 | Automated | `TeleportWorldLoadingTests` | TASK-16, TASK-19 |
+| AC-18 | Automated | `test_world.py` | TASK-15, TASK-19 |
+| AC-19 | Automated | `DungeonMapBuilderTests` + `AuctionHouseVisualTests` + `MobilePerformanceTests` + `MapPerformanceTests` | TASK-17, TASK-18, TASK-19 |
+| AC-20 | Automated | `PlayerLocomotionTests` + `DungeonMapBuilderTests` | TASK-17, TASK-18, TASK-19 |
 
 ---
 
@@ -256,3 +307,4 @@
 | 3 | 2026-12-07 | 1.0 | Updated TASK-01 and TASK-08 to apply `FawkesInstalledAssets/Extracted/world/` as primary updated map set | TASK-01, TASK-08 |
 | 4 | 2026-12-07 | 1.0 | Added copyright-safe filename cleanup to TASK-08 (remove `Fawkes` from `shaiya-mobile/Assets/` filenames) | TASK-08 |
 | 5 | 2026-12-07 | 1.0 | Ensured `.svmap` NPC & mob spawns export and load per map in TASK-01 and TASK-04 | TASK-01, TASK-04 |
+| 6 | 2026-12-14 | 1.1 | Brought plan to spec v1.1 (canonical PC sources, `export_world_env.py`, Town Portal & `DamageResult` interrupt, curated TP List & 5s cancellable departure cast, `.dg` dungeons, Map 42 Auction House, mobile performance & `IsMounted` rules) | TASK-14..TASK-19 |
