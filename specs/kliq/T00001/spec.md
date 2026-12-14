@@ -751,8 +751,8 @@ Other validation messages are Laravel's defaults; the acceptance criteria assert
 
 ## 14. Implementation Notes
 
-- **Conventions to follow:** `.agents/rules/conditional/backend.md` §1, §2, §4, `database.md` §1, §3, `frontend.md`, `frontend-react.md`, `testing.md`, `ui-design.md`, and the product docs `.agents/docs/kliq/` (read-only). No reference implementation exists in this repo.
-- **Do not change:** `.agents/docs/kliq/**` and every kit file in `.agents/rules/`, `.agents/config/`, `.agents/template/`, `.agents/skills/`; `graphify-out/`; any other ticket's folder; the profile table and endpoints (T00002); forgot / reset password and email verification routes; any `mobapp/` or desktop client.
+- **Conventions to follow:** `.agents/rules/conditional/backend.md` §1, §2, §4, `database.md` §1, §3, `frontend.md`, `frontend-react.md`, `testing.md`, `ui-design.md`, and the product docs `.agents/workspace/guides/kliq/` (read-only). No reference implementation exists in this repo.
+- **Do not change:** `.agents/workspace/guides/kliq/**` and every kit file in `.agents/rules/`, `.agents/config/`, `.agents/resources/templates/`, `.agents/skills/`; `graphify-out/`; any other ticket's folder; the profile table and endpoints (T00002); forgot / reset password and email verification routes; any `mobapp/` or desktop client.
 - **Known pitfalls:**
   - The scaffold's `users` migration, `UserFactory` and `DatabaseSeeder` use a `name` column that this spec removes; the seeder fails until TASK-05 fixes it.
   - Do not call `Hash::make` for `users.password`: the `hashed` cast hashes it, and hashing twice makes every login fail.
@@ -808,7 +808,7 @@ Other validation messages are Laravel's defaults; the acceptance criteria assert
 | A-11 | Token lifetime 43,200 minutes (30 days); cookie session idle lifetime 120 minutes (`SESSION_LIFETIME`); the SRS gives no duration (`SEC` §11.7) | Env values only | Unconfirmed |
 | A-12 | Limits: login 5 per minute per email + IP and 20 per minute per IP; register 5 per minute per IP (the SRS says "Strict", `API SPECIFICATION.md` §6.39) | Numbers in `AppServiceProvider` and the matching tests | Unconfirmed |
 | A-13 | A user can hold several tokens (one per login); per-device revocation and pruning of expired tokens come with roadmap rows 08 and 40 | Tokens accumulate until expiry | Unconfirmed |
-| A-14 | The two screens use the brand palette from `.agents/docs/kliq/assets/logos/BRAND_GUIDELINES.md` (primary `#7C3AED`, dark background `#080A12`, focus ring in dark `#38BDF8`) on neutral Tailwind slate in light mode, and follow `prefers-color-scheme` | Restyle only | Unconfirmed |
+| A-14 | The two screens use the brand palette from `.agents/workspace/guides/kliq/assets/logos/BRAND_GUIDELINES.md` (primary `#7C3AED`, dark background `#080A12`, focus ring in dark `#38BDF8`) on neutral Tailwind slate in light mode, and follow `prefers-color-scheme` | Restyle only | Unconfirmed |
 | A-15 | Timestamps are UTC (`APP_TIMEZONE=UTC`, the Laravel default) and serialized ISO-8601 | Format change in `GetCurrentUserQuery` | Unconfirmed |
 | A-16 | Local topology (v1.1): API at `http://kliq.test` (Herd) or `http://localhost:8000`; web dev server `http://localhost:3010`, proxying `/api` and `/sanctum` to the API (D-22). In production the web app and the API share a registrable domain so `SameSite=Lax` cookies flow | On unrelated production domains the web client must use token mode, which this spec forbids in browser storage (D-01) | Local topology confirmed by the user on 2026-10-28; production unconfirmed |
 

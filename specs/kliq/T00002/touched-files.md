@@ -27,18 +27,18 @@ Repo location and layout are unconfirmed (context §6); paths follow the QueueMi
 
 | Path | What it provides | Why it fits |
 | --- | --- | --- |
-| `.agents/docs/kliq/Functional Requirements/3.2 User Profile Management.md:5-65` | creation, management, image and viewing requirements | the slice's functional source |
-| `.agents/docs/kliq/Functional Requirements/3.27 Business Rules and System Constraints.md:21-42` | account and profile rules (owner-only, unique username, image limits) | constraints the spec must carry |
-| `.agents/docs/kliq/API Specification/API SPECIFICATION.md:271-318,1307-1405,1759-1783` | User API, response/error/validation format, public profile shaping | endpoint and envelope source |
-| `.agents/docs/kliq/Database Design and ERD Specification/…:169-238` and `.agents/docs/kliq/Database Design and Entity-Relationship Specification/…:173-256` | `users` and `profiles` definitions in both DB specs | table source (specs differ elsewhere, see context §5) |
-| `.agents/docs/kliq/Security Architecture and Threat Model/…:691-697,1526-1528` | CSRF and XSS requirements touching profile fields | security constraints |
+| `.agents/workspace/guides/kliq/Functional Requirements/3.2 User Profile Management.md:5-65` | creation, management, image and viewing requirements | the slice's functional source |
+| `.agents/workspace/guides/kliq/Functional Requirements/3.27 Business Rules and System Constraints.md:21-42` | account and profile rules (owner-only, unique username, image limits) | constraints the spec must carry |
+| `.agents/workspace/guides/kliq/API Specification/API SPECIFICATION.md:271-318,1307-1405,1759-1783` | User API, response/error/validation format, public profile shaping | endpoint and envelope source |
+| `.agents/workspace/guides/kliq/Database Design and ERD Specification/…:169-238` and `.agents/workspace/guides/kliq/Database Design and Entity-Relationship Specification/…:173-256` | `users` and `profiles` definitions in both DB specs | table source (specs differ elsewhere, see context §5) |
+| `.agents/workspace/guides/kliq/Security Architecture and Threat Model/…:691-697,1526-1528` | CSRF and XSS requirements touching profile fields | security constraints |
 | `.agents/rules/conditional/backend.md`, `database.md`, `testing.md:11` | kit patterns for Query/Handler, migrations and mandatory tests | applies once the Kliq repo exists |
 
 ## 4. Do NOT Touch
 
 | Path | Reason |
 | --- | --- |
-| `.agents/docs/kliq/**` | source of truth for the SRS; read-only for every ticket |
+| `.agents/workspace/guides/kliq/**` | source of truth for the SRS; read-only for every ticket |
 | `backend/app/Models/User.php`, the `users` migration, Sanctum config, auth middleware | owned by T00001; a needed `profile()` relation is a spec clarification, not an edit here |
 | `backend/routes/api.php` beyond one loader or group line | route orchestrator created by T00001 |
 | `files` table, storage disk config, upload pipeline | later file ticket; this slice only records the `avatar_file_id` boundary |

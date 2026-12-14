@@ -626,4 +626,4 @@ Dependency-first. Steps 1-5 are `/webkit.backend-implement`; step 6 is the Gate-
 - [ ] `grep -rn "incident-reports/save" app/ routes/ resources/` returns nothing
 - [ ] No `DB::table('incident_reports')->insert` remains in `database/migrations/`
 - [ ] `IncidentReportSeeder` is registered in `DatabaseSeeder::run()`
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/hr-incident_report-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/hr-incident_report-verify-<date>.md`

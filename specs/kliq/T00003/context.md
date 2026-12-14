@@ -6,7 +6,7 @@
 | --- | --- |
 | Ticket | T00003 (kliq) |
 | Feature | Direct messaging basics (1:1, text only, request/response) |
-| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/docs/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: direct messaging basics (1:1, text only, request/response) |
+| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/workspace/guides/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: direct messaging basics (1:1, text only, request/response) |
 | Context Run | v1 — 2026-10-26 — initial |
 | Graphify | absent — graphify-out/graph.json indexes SubHRMS only (0 "kliq" matches), no Kliq code exists · commands: none |
 
@@ -18,7 +18,7 @@ Let an authenticated user start (or reopen) a one-to-one conversation with anoth
 
 ## 2. Project Facts That Matter
 
-- Evidence paths are relative to `.agents/docs/kliq/` (the Kliq SRS); no Kliq code exists yet (`ls backend webapp` at the repo root → absent). Short forms: `FR/` = `Functional Requirements/`, `Arch/` = `System Architecture/`, `API` = `API Specification/API SPECIFICATION.md`, `RT` = `Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md`, `DB-A` = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (Chapter 5), `DB-B` = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (Chapter 9), `QA` = `Testing and Quality Assurance/TESTING AND QUALITY ASSURANCE.md`.
+- Evidence paths are relative to `.agents/workspace/guides/kliq/` (the Kliq SRS); no Kliq code exists yet (`ls backend webapp` at the repo root → absent). Short forms: `FR/` = `Functional Requirements/`, `Arch/` = `System Architecture/`, `API` = `API Specification/API SPECIFICATION.md`, `RT` = `Realtime Communication and Event Specification/REALTIME COMMUNICATION AND EVENT SPECIFICATION.md`, `DB-A` = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (Chapter 5), `DB-B` = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (Chapter 9), `QA` = `Testing and Quality Assurance/TESTING AND QUALITY ASSURANCE.md`.
 - Stack: Laravel + Sanctum, PostgreSQL, React/TypeScript/Vite web — `Arch/4.32 Recommended Initial Technology Stack.md:7-13`; web first — `Introduction/1.5 Scope and Limitations.md:55`.
 - URL-versioned REST base `/api/v1`; protected endpoints require authentication — `API:99-107,132`.
 - Source of truth: messages live in PostgreSQL; realtime only notifies — `Arch/4.30 Architectural Source-of-Truth Rules.md:9`, `Arch/4.13 Messaging Architecture.md:35-37`.

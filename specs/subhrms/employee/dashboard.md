@@ -434,4 +434,4 @@ resources/views/web/src/module/employee/dashboard/
 - [ ] Net Pay privacy eye toggle works smoothly and persists state across page reloads.
 - [ ] Application Details modal loads full metadata and allows instant cancellation for pending requests.
 - [ ] Responsive layout looks stunning on Mobile, Tablet, and Desktop with zero UI layout breaks.
-- [ ] No open findings from adversarial verification report (`.agents/reports/employee-dashboard-verify-*.md`).
+- [ ] No open findings from adversarial verification report (`.agents/workspace/reports/employee-dashboard-verify-*.md`).

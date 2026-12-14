@@ -108,7 +108,7 @@ Totals: 140 files excluding vendor, lock files and `storage/` / `public/` placeh
 - Authorization is server-side (`auth:sanctum`, `account.active`, `admin`); `AdminGuard` and the Admin badge are display only (spec §13)
 - Never call `Hash::make` on `users.password`: the `hashed` cast already hashes it (spec §14 pitfalls)
 - An admin route lists `['auth:sanctum', 'account.active', 'admin']`; a new domain adds `routes/api/<domain>.php` inside the `v1` group (spec §14 Later tickets)
-- Do not change: `.agents/docs/kliq/**`, kit files, `graphify-out/` (it indexes another product), other tickets, profiles (T00002), forgot/reset/verification routes, `mobapp/` (spec §14, touched-files Do NOT touch)
+- Do not change: `.agents/workspace/guides/kliq/**`, kit files, `graphify-out/` (it indexes another product), other tickets, profiles (T00002), forgot/reset/verification routes, `mobapp/` (spec §14, touched-files Do NOT touch)
 
 ## 6. Open Items
 

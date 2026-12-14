@@ -6,7 +6,7 @@
 | --- | --- |
 | Ticket | T00002 (kliq) |
 | Feature | User Profile Basics |
-| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/docs/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: User profile basics |
+| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/workspace/guides/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: User profile basics |
 | Context Run | v1 — 2026-10-26 — initial |
 | Graphify | absent — graphify-out/graph.json indexes SubHRMS only (0 "kliq" matches), no Kliq code exists · commands: none |
 
@@ -18,7 +18,7 @@ A signed-in Kliq user can see and edit their own profile (display name, username
 
 ## 2. Project Facts That Matter
 
-- Evidence paths below are relative to `.agents/docs/kliq/` (the Kliq SRS); no Kliq code exists yet (`grep -ril kliq graphify-out/graph.json` → 0; no `*kliq*` outside `.agents/docs`).
+- Evidence paths below are relative to `.agents/workspace/guides/kliq/` (the Kliq SRS); no Kliq code exists yet (`grep -ril kliq graphify-out/graph.json` → 0; no `*kliq*` outside `.agents/docs`).
 - Project `kliq` has no row in `core/project-gate.md`, no `.agents/config/kliq.yml`, no blueprint: which kit conventions bind it is T00001's Open Question (T00001 context §6).
 - Stack: Laravel, Sanctum, PostgreSQL, React + TypeScript + Vite — `System Architecture/4.32 Recommended Initial Technology Stack.md:5-25`; web-first — `Introduction/1.5 Scope and Limitations.md:55`.
 - Account and profile are separate: `users` holds authentication data, `profiles` the presentation data, 1:1 — `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:226-238` (spec A), `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md:250-256` (spec B).

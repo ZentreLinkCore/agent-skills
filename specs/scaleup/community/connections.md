@@ -4,7 +4,7 @@
 > **Portal:** **Community** (`/api/community/connections/...` routes, `community` frontend module).
 > **Version:** v1 — 2026-08-14 — initial.
 > **Route:** `/network` (already registered in [`community.routes.tsx`](../../../../resources/views/web/src/module/community/route/community.routes.tsx) — this spec replaces its placeholder element).
-> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, real FKs, `<parent>_id`, `deleted_at`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [CONNECTIONS.md](../../../blueprint/scaleup/docs/specifications/community/CONNECTIONS.md), [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md), [community_shell.md](./community_shell.md), [community_home.md](./community_home.md).
+> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, real FKs, `<parent>_id`, `deleted_at`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [CONNECTIONS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/CONNECTIONS.md), [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md), [community_shell.md](./community_shell.md), [community_home.md](./community_home.md).
 > **System Awareness:** Models — **reused** `User`; **created** `Connection`, `UserBlock`. Tables — **created** `connections`, `user_blocks`; `users` unchanged. Routes — **extended** [`routes/api/community.php`](../../../../routes/api/community.php) (already mounted under `auth:sanctum` + `community` prefix in [`routes/api.php`](../../../../routes/api.php)); no existing endpoint covers connections. Controllers — **created** `Community/ConnectionController`; `CommunityController` untouched except via the discovery query below. New migration: **yes** — two.
 
 ---
@@ -17,9 +17,9 @@ This spec builds the relationship itself — request, accept, decline, cancel, r
 
 Three boundaries matter, and the blueprint states all three explicitly:
 
-- A connection is **not** organization membership. Two users connect without sharing an organization ([CONNECTIONS.md](../../../blueprint/scaleup/docs/specifications/community/CONNECTIONS.md) Overview).
-- A connection is **not** a follow. Following is one-way and lives in [FOLLOWING.md](../../../blueprint/scaleup/docs/specifications/community/FOLLOWING.md); connections are mutual and require consent.
-- **A connection grants no data access.** It does not open private organization or business data, and it does not by itself grant messaging permission ([MESSAGING.md](../../../blueprint/scaleup/docs/specifications/community/MESSAGING.md) owns that). Nothing in this spec may be used as an authorization check by another module.
+- A connection is **not** organization membership. Two users connect without sharing an organization ([CONNECTIONS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/CONNECTIONS.md) Overview).
+- A connection is **not** a follow. Following is one-way and lives in [FOLLOWING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/FOLLOWING.md); connections are mutual and require consent.
+- **A connection grants no data access.** It does not open private organization or business data, and it does not by itself grant messaging permission ([MESSAGING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/MESSAGING.md) owns that). Nothing in this spec may be used as an authorization check by another module.
 
 ### Two gaps the scan found, and how this spec answers them
 
@@ -27,7 +27,7 @@ The source specification depends on platform surfaces that **do not exist in thi
 
 | The source doc requires | Reality in the repo | This spec's answer |
 | :--- | :--- | :--- |
-| "A connection request may only be sent to a **discoverable** user" | `user_profiles.visibility` is in [DATABASE_SCHEMA.md §1](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) but the table and model **do not exist**. Only `users.status` (`'active'`) and `users.deleted_at` exist. | Discoverable is defined as `status = 'active' AND deleted_at IS NULL AND not blocked in either direction` — §6. Profile-visibility refinement is deferred (§8). |
+| "A connection request may only be sent to a **discoverable** user" | `user_profiles.visibility` is in [DATABASE_SCHEMA.md §1](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) but the table and model **do not exist**. Only `users.status` (`'active'`) and `users.deleted_at` exist. | Discoverable is defined as `status = 'active' AND deleted_at IS NULL AND not blocked in either direction` — §6. Profile-visibility refinement is deferred (§8). |
 | "**Blocked** relationships must prevent unauthorized connection requests" | There is **no `blocks` table anywhere** — not in the repo, not in DATABASE_SCHEMA.md — yet four community specs depend on blocking. | Decision 5 creates `user_blocks` and enforces it here; the block/unblock **endpoints** belong to a future spec. |
 | "Connection activity **may** generate notifications" | `notifications` is specified in the blueprint but the table does not exist. | Out of scope (§8). The source doc says *may*, so deferring does not violate it. |
 
@@ -45,7 +45,7 @@ The source doc's hardest rule is *"Connection status must be consistent for both
 
 | Pros | Cons |
 | :--- | :--- |
-| Exactly what [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) specifies — `requester_id`, `recipient_id`, `status`, `accepted_at` | Every read query needs `where(requester_id = me).orWhere(recipient_id = me)` — easy to write incorrectly, and easy to forget the `orWhere` grouping |
+| Exactly what [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) specifies — `requester_id`, `recipient_id`, `status`, `accepted_at` | Every read query needs `where(requester_id = me).orWhere(recipient_id = me)` — easy to write incorrectly, and easy to forget the `orWhere` grouping |
 | Status consistency is **structural**: there is one row, so there is one status. The rule cannot be violated | "The other user" must be resolved per row rather than read from a column |
 | Direction is stored, so *who may accept* and *who may cancel* are answerable from the row alone | |
 | One row per relationship — no write amplification, no drift between halves | |
@@ -130,7 +130,7 @@ Under Decision 2 there is exactly one row per pair, so this case must produce a 
 | Pros | Cons |
 | :--- | :--- |
 | Required by Decision 2 — the pair's unique slot is taken, so re-request must reuse | The row's `created_at` reflects the *first* request, not the current one, so "requested on" must read `updated_at` for re-requests |
-| Preserves relationship history, matching [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) "Historical Integrity" | A user who declined can be re-requested immediately — no cooldown. If the product wants one, it is a rule on top of this, not a different option |
+| Preserves relationship history, matching [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) "Historical Integrity" | A user who declined can be re-requested immediately — no cooldown. If the product wants one, it is a rule on top of this, not a different option |
 | A decline stays private: the requester sees only that the request is no longer pending | |
 
 **Option B — Hard-delete the row on decline/cancel/remove**
@@ -186,7 +186,7 @@ Four community specs assume blocking exists. Nothing implements it, and the blue
 
 | Pros | Cons |
 | :--- | :--- |
-| Matches [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md) (`status`) and the existing `users.status` string precedent | Wider column than an integer; no DB-level restriction on values |
+| Matches [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md) (`status`) and the existing `users.status` string precedent | Wider column than an integer; no DB-level restriction on values |
 | Five states (`pending`, `accepted`, `declined`, `cancelled`, `removed`) are self-describing in a raw query — a tinyint would need a legend | Typos are caught only by validation and by developer care |
 | Adding a state later needs no migration | |
 
@@ -323,7 +323,7 @@ Two new migrations. Both follow the ScaleUP conventions in [project-gate.md](../
 
 ### 3.1 `connections` — new
 
-Mirrors [DATABASE_SCHEMA.md §5](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md), plus the two generated columns from Decision 2.
+Mirrors [DATABASE_SCHEMA.md §5](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md), plus the two generated columns from Decision 2.
 
 | Column | Type | Notes |
 | :--- | :--- | :--- |
@@ -545,7 +545,7 @@ Below `lg`, tabs scroll horizontally and cards stack full-width; the action butt
 
 ## 6. Business Rules & Edge Cases
 
-### 6.1 Business rules — from [CONNECTIONS.md](../../../blueprint/scaleup/docs/specifications/community/CONNECTIONS.md)
+### 6.1 Business rules — from [CONNECTIONS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/CONNECTIONS.md)
 
 | # | Rule | Where it is enforced | AC |
 | :--- | :--- | :--- | :--- |
@@ -601,15 +601,15 @@ Dependency-first. Steps 1–4 are Gate 1 (design against fixtures); 5–10 are G
 
 ## 8. Out of Scope (Future Specs)
 
-- **Block / unblock endpoints and UI.** This spec creates and reads `user_blocks`; writing rows belongs to a blocking spec, most naturally alongside [MESSAGING.md](../../../blueprint/scaleup/docs/specifications/community/MESSAGING.md), whose permissions table already lists "Block User". Until then rows exist only via seeder or tinker.
+- **Block / unblock endpoints and UI.** This spec creates and reads `user_blocks`; writing rows belongs to a blocking spec, most naturally alongside [MESSAGING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/MESSAGING.md), whose permissions table already lists "Block User". Until then rows exist only via seeder or tinker.
 - **Notifications** for request sent / accepted / declined / removed. The `notifications` table does not exist. The source doc says notifications *may* be generated, so deferring is compliant.
 - **`user_profiles` and profile visibility.** Once the table exists, BR-3's "discoverable" definition should tighten from `users.status` to real visibility rules, and this spec revised to v2.
 - **`user_settings.privacy_preferences`** — control over whether one's connections are publicly visible. Not needed in v1 **because no endpoint here exposes another user's connection list**: every read is scoped to the caller. The moment a public connections list is added, this becomes a prerequisite.
 - **Mutual connections, connection recommendations, connection notes, professional introductions, networking insights** — all listed as Future Scope in the source doc. The placeholder `mutual_connections => rand(3, 18)` in `GetCommunityDiscoveryQuery` stays until the mutual-connections spec replaces it.
 - **A real member profile page.** `/profile/:slug` is still `PlaceholderCommunityPage`, so the source doc's "View User Profile → Send Connection Request" entry point does not exist yet; v1's entry points are the Network page's Discover tab and the home right rail.
-- **Following** — one-way, separate table, separate spec ([FOLLOWING.md](../../../blueprint/scaleup/docs/specifications/community/FOLLOWING.md)).
+- **Following** — one-way, separate table, separate spec ([FOLLOWING.md](../../../workspace/blueprints/scaleup/docs/specifications/community/FOLLOWING.md)).
 - **Messaging permissions derived from connection state** — deliberately excluded per BR-6.
-- **Updating [DATABASE_SCHEMA.md](../../../blueprint/scaleup/docs/DATABASE_SCHEMA.md)** to add `user_blocks` and the two generated columns on `connections`. A documentation task, but it should not be forgotten.
+- **Updating [DATABASE_SCHEMA.md](../../../workspace/blueprints/scaleup/docs/DATABASE_SCHEMA.md)** to add `user_blocks` and the two generated columns on `connections`. A documentation task, but it should not be forgotten.
 
 ---
 
@@ -620,7 +620,7 @@ Dependency-first. Steps 1–4 are Gate 1 (design against fixtures); 5–10 are G
 - [ ] BR-6 verified by inspection: no file outside `app/{Models,Queries,Handlers,Actions,Http}/**/Community*` or `module/community/network/` reads the `connections` table, and no policy, middleware, or gate consults it
 - [ ] `npm run typecheck` passes (ScaleUP has no Vitest configured — see [project-gate.md](../../../rules/core/project-gate.md))
 - [ ] Both migrations run and roll back cleanly on MySQL **and** SQLite (generated columns — Decision 2 Option A)
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/community-connections-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/community-connections-verify-<date>.md`
 
 <!-- Changelog -->
 <!-- v1 — 2026-08-14 — initial -->

@@ -703,4 +703,4 @@ Dependency-first. Steps 1 and 2 are pure moves/extractions with no behavior chan
 - [ ] Dashboard attendance counts equal `/manager/myteam/attendance`'s `statistics` for the same date + unit
 - [ ] Dashboard pending count equals the actionable count on `/manager/approvers-menu/applications-request` for the same period
 - [ ] `npm run build` passes with no new TypeScript errors
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/manager-dashboard-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/manager-dashboard-verify-<date>.md`

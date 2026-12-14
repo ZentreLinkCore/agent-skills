@@ -44,7 +44,7 @@ The floating launcher is not a compact icon button — [`HRMSChatbot.vue:5`](../
 - **`z-999` outranks the whole app.** The real layer scale is sidebar `z-10`/`z-50`, navbar `z-20`, modals and dropdowns `z-50`/`z-[100]`/`z-[110]`. At `z-999` the launcher paints **over modals**, and the drawer's `z-1000` sits above them too — so a modal cannot cover the chat, which is backwards.
 
 **E. It mounts on 205 of 206 routes, and can serve roughly 40 of them.**
-The mount condition is a single hardcoded path comparison — `v-if="route.path !== '/messages'"` at [`DashboardLayout.vue:107`](../../../../resources/views/web/src/layout/DashboardLayout.vue#L107) — so the launcher is present everywhere except one route. Route counts per portal against the tool catalog (tool counts estimated from the catalog in [`.agents/docs/hrms-chatbot.md`](../../../docs/hrms-chatbot.md)):
+The mount condition is a single hardcoded path comparison — `v-if="route.path !== '/messages'"` at [`DashboardLayout.vue:107`](../../../../resources/views/web/src/layout/DashboardLayout.vue#L107) — so the launcher is present everywhere except one route. Route counts per portal against the tool catalog (tool counts estimated from the catalog in [`.agents/workspace/guides/hrms-chatbot.md`](../../../workspace/guides/hrms-chatbot.md)):
 
 | Portal record | Routes | Tools serving those pages | Character of the pages |
 |---|---|---|---|
@@ -779,8 +779,8 @@ Dependency-first. Steps 1–5 are the security and failure-visibility core and a
 - [x] `grep -c "route.path !== '/messages'" resources/views/web/src/layout/DashboardLayout.vue` returns `0` (AC-42)
 - [x] All 6 portal records in `resources/views/web/app/routes.ts` carry an explicit `chatbot` value — none left implicit (AC-39, AC-40)
 - [ ] The defaults table in Decision 12 has been confirmed by the team, timekeeping row included
-- [x] `.agents/docs/hrms-chatbot.md` "Known issues" section updated to reflect what was fixed
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/global-hrms_chatbot-verify-<date>.md`
+- [x] `.agents/workspace/guides/hrms-chatbot.md` "Known issues" section updated to reflect what was fixed
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/global-hrms_chatbot-verify-<date>.md`
 
 ---
 

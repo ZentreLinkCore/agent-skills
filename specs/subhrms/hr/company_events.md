@@ -364,4 +364,4 @@ Added: `import { format } from 'date-fns'`; `import { formatMonth, formatDay, tr
 - [ ] `grep -rn "activity_event" database/migrations` returns the new migration file
 - [ ] `grep -rn "deleted position" app/Http/Controllers/hr/ActivityorEventController.php` returns nothing
 - [ ] The Company Events page renders event cards with zero console errors on a fresh checkout
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/hr-company_events-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/hr-company_events-verify-<date>.md`

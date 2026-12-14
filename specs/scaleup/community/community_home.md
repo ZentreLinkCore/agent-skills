@@ -3,18 +3,18 @@
 > **Kind:** Greenfield — no community page, component, route, model, or table exists today.
 > **Portal:** **Community** (`community` frontend module). Gate 1 is **design-only with hard-coded fixtures** — no API, no tables. See §2 Decision 4.
 > **Route:** `/feed`, rendered inside the Community context of the shell defined by [`community_shell.md`](./community_shell.md).
-> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, `.jsx`/`.tsx`, `@/src/components/ui`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [COMMUNITY_FEED.md](../../../blueprint/scaleup/docs/specifications/community/COMMUNITY_FEED.md), [POSTS.md](../../../blueprint/scaleup/docs/specifications/community/POSTS.md), [DESIGN_PRINCIPLES.md](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md) §5.
+> **Conventions:** [project-gate.md](../../../rules/core/project-gate.md) (ScaleUP Profile — React 19, `.jsx`/`.tsx`, `@/src/components/ui`), [ui-design.md](../../../rules/conditional/ui-design.md), [design_system.md](../design/design_system.md), [COMMUNITY_FEED.md](../../../workspace/blueprints/scaleup/docs/specifications/community/COMMUNITY_FEED.md), [POSTS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/POSTS.md), [DESIGN_PRINCIPLES.md](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md) §5.
 > **System Awareness:** Models — none reused, none created. Tables — none; the seven community table groups (`posts`, `comments`, `reactions`, `connections`, `follows`, `conversations`, `notifications`) do **not** exist. Routes — none; `/api/community/...` does not exist. Reused frontend — [`components/ui/`](../../../../resources/views/web/src/components/ui/) (17 primitives) and the tokens in [`resources/css/app.css`](../../../../resources/css/app.css). New migration: **no**.
 
 ---
 
 ## 1. Purpose
 
-This is the page a registered Individual lands on, and for a free user it **is** ScaleUP. It has to stand on its own as a product, not read as a placeholder until the user creates an organization ([Design Principle 1](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md)).
+This is the page a registered Individual lands on, and for a free user it **is** ScaleUP. It has to stand on its own as a product, not read as a placeholder until the user creates an organization ([Design Principle 1](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md)).
 
 Shape is familiar — a business feed with posts, reactions, and comments. Two things separate it from a general social network:
 
-- **[Design Principle 5](../../../blueprint/scaleup/docs/DESIGN_PRINCIPLES.md):** every element serves business growth, professional development, or entrepreneurial collaboration. No engagement mechanics that do not.
+- **[Design Principle 5](../../../workspace/blueprints/scaleup/docs/DESIGN_PRINCIPLES.md):** every element serves business growth, professional development, or entrepreneurial collaboration. No engagement mechanics that do not.
 - **Visual continuity with the Workspace.** Same tokens, same primitives, same shell chrome. A user moving between Community and Workspace must feel one product, not two apps that share a logo. This is the requirement that most constrains the layout below.
 
 Gate 1 ships the **design against hard-coded fixtures** so the layout can be validated before any backend exists. That is not a shortcut — the feed's data layer is seven tables of Roadmap Phase 1 work, and the design should not wait on it.
@@ -32,7 +32,7 @@ Gate 1 ships the **design against hard-coded fixtures** so the layout can be val
 | Pros | Cons |
 | :--- | :--- |
 | Matches the Workspace dashboard's own grid, so the two contexts read as one product — the stated requirement | Three columns need real thought below `lg`; the right rail must collapse, not squeeze |
-| The right rail is where [COMMENTS/CONNECTIONS discovery](../../../blueprint/scaleup/docs/specifications/community/COMMUNITY_FEED.md) belongs, and the feed spec's empty state explicitly points users toward it | More surface to design before anything is validated |
+| The right rail is where [COMMENTS/CONNECTIONS discovery](../../../workspace/blueprints/scaleup/docs/specifications/community/COMMUNITY_FEED.md) belongs, and the feed spec's empty state explicitly points users toward it | More surface to design before anything is validated |
 | A capped feed column keeps line length readable instead of stretching post text across a 27" monitor | |
 
 **Option B — Two columns: nav rail · feed**
@@ -77,7 +77,7 @@ Gate 1 ships the **design against hard-coded fixtures** so the layout can be val
 
 ### Decision: Feed section navigation
 
-[COMMUNITY_FEED.md](../../../blueprint/scaleup/docs/specifications/community/COMMUNITY_FEED.md) lists six possible sections: Recommended, Following, Connections, Organizations, Opportunities, Latest.
+[COMMUNITY_FEED.md](../../../workspace/blueprints/scaleup/docs/specifications/community/COMMUNITY_FEED.md) lists six possible sections: Recommended, Following, Connections, Organizations, Opportunities, Latest.
 
 **Option A — Two tabs now (`Recommended`, `Latest`), the rest deferred (Recommended)**
 
@@ -127,7 +127,7 @@ Gate 1 ships the **design against hard-coded fixtures** so the layout can be val
 
 **Option A — Author, timestamp, body, media, reaction summary, comment count, and the three actions (Recommended)**
 
-- Actions: React, Comment, Share. Share renders **disabled with a tooltip**, because [POSTS.md](../../../blueprint/scaleup/docs/specifications/community/POSTS.md) puts reposts in Future Scope and the feed spec only says "share where supported".
+- Actions: React, Comment, Share. Share renders **disabled with a tooltip**, because [POSTS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/POSTS.md) puts reposts in Future Scope and the feed spec only says "share where supported".
 
 | Pros | Cons |
 | :--- | :--- |
@@ -232,7 +232,7 @@ src/module/community/home/
 | Case | Handling |
 | :--- | :--- |
 | A brand-new user with no connections | The feed spec's empty state, with the right rail's discovery cards adjacent. This is the **default** state at launch, not an edge case — design it first, not last. |
-| Post by an Organization | Author block shows the org, its logo, and a subtle org marker. Ownership is a real distinction ([PLATFORM_ENTITIES.md](../../../blueprint/scaleup/docs/PLATFORM_ENTITIES.md)), not a styling variant. |
+| Post by an Organization | Author block shows the org, its logo, and a subtle org marker. Ownership is a real distinction ([PLATFORM_ENTITIES.md](../../../workspace/blueprints/scaleup/docs/PLATFORM_ENTITIES.md)), not a styling variant. |
 | Post by an Individual who has an organization | Still an Individual post. Never attribute a personal post to their organization. |
 | Long post body | Clamp with "See more". Fixtures must include one long post so the clamp is validated. |
 | Post with no media | Card must not reserve empty media space. |
@@ -271,8 +271,8 @@ src/module/community/home/
 - **The shell, routing, guards, and onboarding** — [`community_shell.md`](./community_shell.md). This spec assumes `/feed` exists and renders inside the Community context.
 - **`Avatar` and `EmptyState`** — [`design_system.md`](../design/design_system.md). Prerequisite, not a parallel task.
 - **The remaining four feed sections** — Following, Connections, Organizations, Opportunities. Each needs its underlying relationship to exist first.
-- **Share and repost** — [POSTS.md](../../../blueprint/scaleup/docs/specifications/community/POSTS.md) puts reposts in Future Scope, and the feed spec says only "share where supported". The control ships disabled; whether Share exists at all is an open product decision.
+- **Share and repost** — [POSTS.md](../../../workspace/blueprints/scaleup/docs/specifications/community/POSTS.md) puts reposts in Future Scope, and the feed spec says only "share where supported". The control ships disabled; whether Share exists at all is an open product decision.
 - **Post media upload** — the composer has an attachment slot; storage, validation, and processing are separate.
-- **Moderation and reporting** — [COMMUNITY_FEED.md](../../../blueprint/scaleup/docs/specifications/community/COMMUNITY_FEED.md) has a Content Moderation section with no home yet.
+- **Moderation and reporting** — [COMMUNITY_FEED.md](../../../workspace/blueprints/scaleup/docs/specifications/community/COMMUNITY_FEED.md) has a Content Moderation section with no home yet.
 - **Feed ranking** — `Recommended` is fixture-ordered in Gate 1. Real relevance ranking is its own problem and its own spec.
 - **User profile page** — `/profile/:slug`, reached from every author block here.

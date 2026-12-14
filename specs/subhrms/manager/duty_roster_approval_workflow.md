@@ -366,4 +366,4 @@ Dependency-first. Steps 1-6 are `/webkit.backend-implement`; step 7 is the Gate-
 - [ ] Every category in the **Non-Functional & Failure-Mode Checklist** is addressed — answered or explicitly `N/A because ...`
 - [ ] Regression-checked: Leave, Overtime, Official Business Trip, and Attendance-Adjustment approval flows still work correctly after the `ApprovalRequestController::store()` rewrite (Decision 1) — a shared-controller change, not additive-only
 - [ ] `grep -rn "MOCK_PENDING" resources/views/web/src/module/manager/dashboard` is **unaffected by this spec** (confirmed still present, tracked separately per §8 — not silently fixed as a side effect and not silently left broken without a tracked follow-up)
-- [ ] No open findings from adversarial verification — see the latest `.agents/reports/manager-duty_roster_approval-verify-<date>.md`
+- [ ] No open findings from adversarial verification — see the latest `.agents/workspace/reports/manager-duty_roster_approval-verify-<date>.md`

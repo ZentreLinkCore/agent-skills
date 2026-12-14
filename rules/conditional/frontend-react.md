@@ -2,7 +2,7 @@
 
 **Applies to `<source-path>` (React) only.** Read [frontend.md](./frontend.md) first. Everything in [frontend-vue.md](./frontend-vue.md) is wrong for this project.
 
-This project has a **written product blueprint that is the source of truth for behavior**: [`.agents/blueprint/scaleup/docs/`](../../blueprint/scaleup/docs/README.md) (condensed: [`SUMMARY.md`](../../blueprint/scaleup/SUMMARY.md)). Read the one specification the feature needs before speccing or building; this file governs only how to express it in code. Existing code that contradicts the blueprint is listed in [backend.md §6 Known drift](./backend.md#6-source-path-react-known-drift): follow the docs, not the drift.
+This project has a **written product blueprint that is the source of truth for behavior**: [`.agents/workspace/blueprints/scaleup/docs/`](../../workspace/blueprints/scaleup/docs/README.md) (condensed: [`SUMMARY.md`](../../workspace/blueprints/scaleup/SUMMARY.md)). Read the one specification the feature needs before speccing or building; this file governs only how to express it in code. Existing code that contradicts the blueprint is listed in [backend.md §6 Known drift](./backend.md#6-source-path-react-known-drift): follow the docs, not the drift.
 
 ## 1. Stack
 

@@ -5,7 +5,7 @@
 | Ticket | T00003 (kliq) |
 | Context Run | v1 — 2026-10-26 |
 
-Evidence paths are relative to `.agents/docs/kliq/`; short forms as in `context.md` §2. All paths under `backend/` and `webapp/` are candidates in the QueueMic-style layout, repo location unconfirmed.
+Evidence paths are relative to `.agents/workspace/guides/kliq/`; short forms as in `context.md` §2. All paths under `backend/` and `webapp/` are candidates in the QueueMic-style layout, repo location unconfirmed.
 
 ## 1. Modify
 
@@ -40,7 +40,7 @@ None.
 
 | Path | Reason |
 | --- | --- |
-| `.agents/docs/kliq/**` | the SRS is the source of truth, read-only |
+| `.agents/workspace/guides/kliq/**` | the SRS is the source of truth, read-only |
 | this repo's `app/`, `resources/`, `routes/`, `database/` | SubHRMS, a different product; its messaging is not Kliq's |
 | `.agents/rules/**` | kit rules; a needed change is a kit decision, not this ticket |
 | `.agents/specs/kliq/T00001/`, `T00002/`, `T00004/`, `T00005/` | other tickets' folders |

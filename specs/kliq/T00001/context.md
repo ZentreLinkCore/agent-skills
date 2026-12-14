@@ -6,7 +6,7 @@
 | --- | --- |
 | Ticket | T00001 (kliq) |
 | Feature | Account registration & login (token auth) + the /api/v1 base |
-| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/docs/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: account registration & login (token auth) + the /api/v1 base |
+| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/workspace/guides/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: account registration & login (token auth) + the /api/v1 base |
 | Context Run | v1 — 2026-10-26 — initial |
 | Graphify | absent — graphify-out/graph.json indexes SubHRMS only (0 "kliq" matches), no Kliq code exists · commands: none |
 
@@ -18,10 +18,10 @@ The user plans to build Kliq (real-time chat, topic channels, synchronized media
 
 ## 2. Project Facts That Matter
 
-- Evidence paths are relative to `.agents/docs/kliq/` (the Kliq SRS); **no Kliq code exists** (`find /Users/macbookpro/Desktop/app/projects -maxdepth 7 -iname '*kliq*'` finds only `.agents/docs/kliq` and `.agents/specs/kliq`; 0 matches in the graph). Aliases: `API` = `API Specification/API SPECIFICATION.md`; `SEC` = `Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md`; `DB-A` = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (ch. 5); `DB-B` = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (ch. 9); `FR-3.1` = `Functional Requirements/3.1 Authentication and Account Management.md`; `FR-3.2` = `Functional Requirements/3.2 User Profile Management.md`; `FR-3.14` = `Functional Requirements/3.14 API and Cross-Platform Access.md`; `ARCH-4.4`, `ARCH-4.7` = `System Architecture/4.4 Backend API Layer.md`, `…/4.7 Authentication Architecture.md`.
+- Evidence paths are relative to `.agents/workspace/guides/kliq/` (the Kliq SRS); **no Kliq code exists** (`find /Users/macbookpro/Desktop/app/projects -maxdepth 7 -iname '*kliq*'` finds only `.agents/workspace/guides/kliq` and `.agents/specs/kliq`; 0 matches in the graph). Aliases: `API` = `API Specification/API SPECIFICATION.md`; `SEC` = `Security Architecture and Threat Model/SECURITY ARCHITECTURE AND THREAT MODEL.md`; `DB-A` = `Database Design and ERD Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (ch. 5); `DB-B` = `Database Design and Entity-Relationship Specification/DATABASE DESIGN AND ENTITY-RELATIONSHIP SPECIFICATION.md` (ch. 9); `FR-3.1` = `Functional Requirements/3.1 Authentication and Account Management.md`; `FR-3.2` = `Functional Requirements/3.2 User Profile Management.md`; `FR-3.14` = `Functional Requirements/3.14 API and Cross-Platform Access.md`; `ARCH-4.4`, `ARCH-4.7` = `System Architecture/4.4 Backend API Layer.md`, `…/4.7 Authentication Architecture.md`.
 - Stack: Laravel + Sanctum + PostgreSQL + Redis; React + TypeScript + Vite web client — `System Architecture/4.32 Recommended Initial Technology Stack.md:7-13`. Web first; mobile and desktop come later but auth must serve all three — `Introduction/1.5 Scope and Limitations.md:5,55`, `FR-3.1:123-133`.
 - Endpoints are URL-versioned, `/api/v1/<resource>` — `ARCH-4.4:23-38`, `API:97-107`.
-- Kit gaps for Kliq (verified): no `kliq` row in `.agents/rules/core/project-gate.md:7-11`, no `.agents/config/kliq.yml` (only `queuemic.yml`), no `.agents/blueprint/kliq/` (`grep -ril kliq` over rules, config, skills, template, blueprint, `AGENTS.md` → none).
+- Kit gaps for Kliq (verified): no `kliq` row in `.agents/rules/core/project-gate.md:7-11`, no `.agents/config/kliq.yml` (only `queuemic.yml`), no `.agents/workspace/blueprints/kliq/` (`grep -ril kliq` over rules, config, skills, template, blueprint, `AGENTS.md` → none).
 - The `users` and `profiles` tables use FK constraints and soft deletion (`deleted_at`) in both DB specs — `DB-A:169-188`, `DB-B:173-192`; the kit's (React) database rule points the same way (`.agents/rules/conditional/database.md:29-31`), the opposite of SubHRMS.
 
 ## 3. Key Findings

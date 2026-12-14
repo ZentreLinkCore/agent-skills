@@ -6,7 +6,7 @@
 | --- | --- |
 | Ticket | T00004 (kliq) |
 | Feature | Realtime delivery foundation |
-| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/docs/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: realtime delivery foundation |
+| Request | /webkit-context T00001–T00005 for the Kliq docs in .agents/workspace/guides/kliq (user planning to build Kliq through specs; first 5 tickets as small slices so T00006+ can be added) — slice: realtime delivery foundation |
 | Context Run | v1 — 2026-10-26 — initial |
 | Graphify | absent — graphify-out/graph.json indexes SubHRMS only (0 "kliq" matches), no Kliq code exists · commands: none |
 
@@ -18,7 +18,7 @@ Wire the realtime layer so a direct message saved by the T00003 slice reaches th
 
 ## 2. Project Facts That Matter
 
-- Evidence paths are relative to `.agents/docs/kliq/` (the Kliq SRS) unless they start with `.agents/`; no Kliq code exists — `find /Users/macbookpro/Desktop/app/projects -maxdepth 5 -iname '*kliq*'` outside `.agents/docs` → 0 hits.
+- Evidence paths are relative to `.agents/workspace/guides/kliq/` (the Kliq SRS) unless they start with `.agents/`; no Kliq code exists — `find /Users/macbookpro/Desktop/app/projects -maxdepth 5 -iname '*kliq*'` outside `.agents/docs` → 0 hits.
 - Stack: Pusher in production, Laravel Reverb as the development alternative; client is React + TypeScript + Vite with Laravel Echo and Pusher JS — `System Architecture/4.32 Recommended Initial Technology Stack.md:16-18`, `System Architecture/4.3 Client Layer.md:7-12`.
 - API = command + persistent state; realtime = event distribution only — `System Architecture/4.24 API and Realtime Relationship.md:32-34`.
 - Environment keys: `BROADCAST_CONNECTION=pusher`, `PUSHER_APP_KEY/SECRET/ID`; secrets never committed, the public realtime key may reach clients — `Functional Requirements/3.26 System Configuration and Environment Management.md:155-162,168-173`.
