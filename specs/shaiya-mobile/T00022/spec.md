@@ -8,16 +8,16 @@
 | Ticket Number | T00022 |
 | Feature Name | Complete World Map, Teleportation & Portal System |
 | Created Date | 2026-12-07 |
-| Specification Version | 1.0 |
+| Specification Version | 1.1 |
 | Status | Approved |
 
 ---
 
 ## 1. Overview
 
-- **What is being built:** A complete World Map HUD button and prefab-first World Map modal, 100% Shaiya map coverage (towns, fields, dungeons, PvP zones, Auction House maps, instances, and event maps) using the updated **Fawkes** map & portal assets (`FawkesInstalledAssets/Extracted/world/`) alongside **Shaiya Prime**, **Shaiya Core**, and **Shaiya GX** behavior/UI parity, full direct/Gatekeeper teleportation with Gold fee & level/faction checks, and automatic walk-in portal/gate teleportation with full scene, terrain, entity, safe-zone, auction, and BGM-hook loading.
-- **Problem it solves:** `shaiya-mobile` currently contains only Map 1 (`Erina`), lacks a Map button beside Settings/Quest/Skills, has only a procedural `Map1Modal` stub, hardcodes 5 Map 1 Gatekeeper destinations in `DevServer`, has no portal trigger system, and relies on `FawkesMap1Portals` / Fawkes terrain references.
-- **Why this feature exists:** Players need the complete Shaiya world with seamless map browsing, Gatekeeper/World Map teleportation, and authentic walk-in portal transitions matching Shaiya Prime, Core, and GX PC behavior.
+- **What is being built:** A complete World Map HUD button and prefab-first World Map modal (curated AoL/UoF TP List across `Normal`, `PvP`, and `Boss` categories), full Shaiya map coverage (`98` maps / `27` curated TP maps across towns, fields, dungeons, PvP zones, custom Auction House Map 42, instances, and event maps) using canonical **Shaiya Prime Ep 5.4**, **Shaiya Core Stable v1.4**, **Shaiya GX**, and **Shaiya Essentials** map/portal/environment data, full direct/Gatekeeper/Town Portal teleportation with cancellable 5s departure cast, Gatekeeper Gold fee, faction-aware spawns & level/faction checks, and automatic walk-in portal/gate teleportation with dynamic terrain, `.dg` dungeon geometry, `MapEnvManifest` sky/fog/water/grass/VFX/BGM, safe-zone, and auction-hub loading.
+- **Problem it solves:** `shaiya-mobile` previously contained only Map 1 (`Erina`), lacked a Map button beside Settings/Quest/Skills, had only a procedural `Map1Modal` stub, hardcoded 5 Map 1 Gatekeeper destinations in `DevServer`, had no portal trigger or `.dg` dungeon/environment system, and referenced `FawkesMap1Portals` / Fawkes terrain assets.
+- **Why this feature exists:** Players need the complete Shaiya world with seamless map browsing, cancellable Gatekeeper/World Map/Town Portal teleportation, custom Auction House (Map 42) hub, and authentic walk-in portal transitions matching Shaiya Prime, Core, GX, and Essentials PC behavior.
 
 ---
 
@@ -29,7 +29,7 @@
 2. Replace `Map1Modal` with a prefab-first **World Map** interface organized like the Shaiya Prime/Core/GX PC World Map (`WorldMap.INI`, `DungeonMiniMaps.INI`), displaying every official map (towns, fields, dungeons, PvP zones, Auction House, instances, event maps).
 3. Implement complete **Teleportation** (World Map direct teleport for unlocked/available maps and per-map Gatekeeper teleportation) with server validation, loading transitions, camera/ground snapping, and player synchronization.
 4. Implement **Portal Teleportation** for all official portal types (dungeon entrances/exits, town gates, map-to-map transitions, instances, event portals) with anti-loop cooldowns, spawn placement, and full state preservation (buffs, inventory, quests, equipment, party, pets, mounts).
-5. Extend the existing Fawkes Map 1 terrain/portal pipeline (`FawkesMap1Portals`, `PcCombatEffectsBuilder`, `TerrainBuilder`, `ShaiyaSkyAndEffects`) to support **all** updated Fawkes maps (`FawkesInstalledAssets/Extracted/world/`) dynamically and load destination terrain, props, NPCs, monsters, portals, safe zones, auction areas, and BGM per map.
+5. Extend the terrain/portal/environment pipeline (`PcCombatEffectsBuilder`, `NativeWorldEffectsBuilder`, `TerrainBuilder`, `DungeonMapBuilder`, `ShaiyaSkyAndEffects`, `ShaiyaDayNightCycle`, `WorldVaniEffectManager`) to support canonical Prime/Core/GX/Essentials maps, `.dg` dungeons, custom Map 42 Auction House (`ShaiyaAuctionHubEnhancer`), and `MapEnvManifest` sky/clouds/fog/water/grass/VFX/BGM dynamically, with `0` `*Fawkes*` filenames in `shaiya-mobile/Assets/`.
 
 ### Expected Outcome
 
@@ -41,7 +41,7 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 | --- | --- | --- | --- |
 | SC-01 | Official map, NPC & mob coverage | 100% of canonical maps defined in `gamedefs.db` and `DevServer`; every map with `.svmap` spawns loads its NPCs and mobs | `WorldMapDataTests` + `test_world.py` |
 | SC-02 | Portal link integrity | 100% of `.svmap` / `Map.ini` portals resolve to valid `(DestMapId, X, Y, Z)` with zero broken links | `WorldMapDataTests` + `test_world.py` |
-| SC-03 | Clean asset naming & Fawkes map coverage | 100% of updated Fawkes maps loadable dynamically; `0` files in `shaiya-mobile/Assets/` named `*Fawkes*` (copyright hygiene) | `WorldMapDataTests` + filename check |
+| SC-03 | Clean asset naming & canonical map coverage | Canonical Prime/Core/GX/Essentials maps, `.dg` dungeons, and `MapEnvManifest` environments load dynamically; `0` files in `shaiya-mobile/Assets/` named `*Fawkes*` (copyright hygiene) | `WorldMapDataTests` + filename check |
 | SC-04 | HUD & World Map touch targets | Every HUD menu button and World Map interactive pin/button `>= 48x48 dp` within `SafeArea` | `StatusHudTopLayoutTests` + `WorldMapModalTests` |
 | SC-05 | Teleport & portal state preservation | Player buffs, inventory, quests, equipment, party, pets, mounts, and monotonic locomotion `_sequence` remain intact after every teleport | `TeleportWorldLoadingTests` + `test_world.py` |
 
@@ -60,13 +60,13 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 ### Included
 
 - **HUD Map Button:** Add `mapButton` to `StatusHud`, `CardUIPrefabBuilder`, and `ShaiyaPcHudStyler` beside `settingsButton`, `skillsButton`, and `questsButton` in both landscape and portrait poses.
-- **World Map UI (`WorldMapModal`):** Prefab-first World Map modal (`Assets/Resources/UI/WorldMapModal.prefab`) organized by Shaiya PC regions (`WorldMap.INI`, `DungeonMiniMaps.INI`), showing towns, fields, dungeons, PvP zones, Auction House maps, instances, and event maps, with map selection and teleport trigger.
-- **Static Map & Portal Extraction:** Extend `tools/data-extractor/` to export all maps, spawn points, safe zones, auction areas, BGM cues, and portals from `FawkesInstalledAssets/Extracted/` (`world/*.wld`, `world/*.svmap`, `worldmap.cfg`, `dungeon_minimap.cfg`, `generalmovetowns_client.xml`, `battlefieldmoveinfo_client.ini`) cross-referenced with `Shaiya Core Stable v1.4` (`Map.ini`, `Teleport.ini`, `NpcQuest.SData`) and `Shaiya GX` into `gamedefs.db` (`Maps`, `Portals`, `GatekeeperDestinations`) and `StreamingAssets/World/Maps/<id>/`.
-- **`.svmap` Portal/Zone Parsing:** Decode the trailing portal/zone block in `ShaiyaSvmapReader.cs` and `tools/DevServer/world.py`.
-- **Runtime Map Loader (`MapRuntimeLoader`):** Load/unload destination map terrain (`.wld`), props/buildings (`.SMOD`), sky/water/effects, NPCs, monsters, portals, safe zones, auction areas, and BGM inside `World.unity` during `CrossMapTeleportTransitionRoutine`.
-- **Direct & Gatekeeper Teleportation:** Server-validated `MapTeleportRequest` / `MapTeleportResponse` for World Map teleportation and multi-map `GatekeeperTeleportRequest` / `GatekeeperTeleportResponse`.
-- **Portal Teleportation (`PortalTrigger` & Server Validation):** Walk-in portal detection, `PortalTeleportRequest` / `PortalTeleportResponse`, arrival spawn placement, and anti-loop cooldown using the updated Fawkes portal placements & VFX.
-- **State & Multiplayer Preservation:** Preserve buffs, inventory, quests, equipment, party state, pets, mounts, and monotonic locomotion `_sequence` across map transitions in both client and `DevServer`.
+- **World Map UI (`WorldMapModal`):** Prefab-first World Map modal (`Assets/Resources/UI/WorldMapModal.prefab`) displaying the curated AoL/UoF TP List (`Normal`, `PvP`, `Boss` categories via `TpCategory`/`TpOrder`), player current-map marker, map details, and cancellable teleport trigger.
+- **Static Map, Portal & Environment Extraction:** Extend `tools/data-extractor/` (`export_maps.py`, `export_world_env.py`) to export all `98` maps (`27` curated TP maps), faction-aware spawn points (`SpawnLightX/Y/Z`, `SpawnFuryX/Y/Z`), safe zones, auction areas, BGM cues, environment manifests (`MapEnvManifest`), `.EFT`/`VANI` effects, and portals from `Shaiya Prime Ep 5.4`, `Shaiya Core Stable v1.4`, `Shaiya GX`, and `Shaiya Essentials` into `gamedefs.db` (`Maps`, `Portals`, `GatekeeperDestinations`, `MobArtAliases`) and `StreamingAssets/World/Maps/<id>/`.
+- **`.svmap`, `.wld` & `.dg` Parsing:** Decode the trailing portal/zone block in `ShaiyaSvmapReader.cs` and `tools/DevServer/world.py`, 44-byte `MAni` & `FLD`/`DUN` environment tail in `ShaiyaWldReader.cs`, `.VANI` in `ShaiyaVaniReader.cs`, and `.dg` dungeon geometry in `DungeonMapBuilder.cs`.
+- **Runtime Map Loader (`MapRuntimeLoader`) & Custom Auction House:** Load/unload destination map terrain (`.wld` with `IsRoadLayer`/`IsTopOverlayLayer` splatmaps), `.dg` dungeon meshes (`ActiveMapFocalPoint`, `fallbackInteriorY` floor rescue), sanitized `.SMOD` props, `MapEnvManifest` sky/clouds/fog/water/grass/VFX/BGM, distance-faded `ShaiyaDayNightCycle` lamps, quality-tiered `WorldVaniEffectManager`, custom Map 42 Auction House (`ShaiyaAuctionHubEnhancer`, `AuctionShorelineTerrain`, `AuctionTreeClimbMotor`), NPCs, monsters, portals, safe zones, and starter NPC labels (`Map1NpcLabels`).
+- **Direct, Gatekeeper & Town Portal Teleportation:** Cancellable 5s departure cast (`StartCancellableTeleportCast` / `CancelTeleportCast`) for online World Map and Gatekeeper teleports; server-validated `MapTeleportRequest`/`Response`, `GatekeeperTeleportRequest`/`Response`, and cross-map Town Portal (`SkillID 192`, `detail == 125`) interrupted on non-miss `DamageResult`, plus `Map 0` `RespawnResponse` handling.
+- **Portal Teleportation (`PortalTrigger` & Server Validation):** Walk-in portal detection, `PortalTeleportRequest` / `PortalTeleportResponse`, arrival spawn placement, and anti-loop cooldown using canonical portal placements & VFX.
+- **State, Mount & Performance Preservation:** Preserve buffs, inventory, quests, equipment, party state, pets, mounts (`PlayerLocomotion.IsMounted` water/cast rules), and monotonic locomotion `_sequence`; isolate Addressables dependencies (`GeneratedAssetSharing`, `MapRuntimeCatalog`, `WorldMapInstance`, `LocalArt`), add `URP-Mobile-Low`/`Medium` profiles, and reset static caches on `SubsystemRegistration`.
 
 ### Not Included
 
@@ -86,13 +86,14 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 
 | Step | User Action | System Behavior | Expected Result |
 | --- | --- | --- | --- |
-| 1 | Tap the **Map** button on `StatusHud` | `StatusHud` invokes `WorldMapModal.Open()` | Full-screen `WorldMapModal` opens showing the Shaiya PC world map regions, current player marker, and categorized map list |
-| 2 | Select a destination map (e.g., Town, Field, Dungeon, PvP, or Auction House) | `WorldMapModal` displays map name, level range, faction restriction, zone type, and Teleport button | Destination details and availability status are shown |
-| 3 | Tap **Teleport** | Client sends `MapTeleportRequest(mapId)` to `DevServer`; `DevServer` validates level, faction, unlock state, and combat/dead state | On approval, `DevServer` switches `PlayerSession.world`, persists `Map`/coords, and sends `MapTeleportResponse` |
-| 4 | Wait for transition | `WorldBootstrap.CrossMapTeleportTransitionRoutine` shows `ShaiyaLoadingOverlay`, unloads old map, loads destination terrain/props/NPCs/monsters/portals/safe zones/auction/BGM, snaps player & camera, and syncs entities | Loading overlay fades out; player spawns at destination spawn point with all buffs, gear, quests, party, pets, and mounts intact |
+| 1 | Tap the **Map** button on `StatusHud` | `StatusHud` invokes `WorldMapModal.Open()` | Full-screen `WorldMapModal` opens showing the curated AoL/UoF TP List (`All`, `Normal`, `PvP`, `Boss`), current player marker, and map details |
+| 2 | Select a destination map | `WorldMapModal` displays map name, level range, faction restriction, zone type, and Teleport button | Destination details and availability status are shown |
+| 3 | Tap **Teleport** | If online in Play Mode, `WorldBootstrap.StartCancellableTeleportCast` closes the modal and runs a cancellable 5s departure cast; if not cancelled by movement or damage, client sends `MapTeleportRequest(mapId)` to `DevServer`, which validates level, faction, unlock state, and alive state, switches `PlayerSession.world`, persists `Map`/coords, and sends `MapTeleportResponse` | Cast completes cleanly without sending premature packets if cancelled; on server approval, `MapTeleportResponse` arrives |
+| 4 | Wait for transition | `WorldBootstrap.CrossMapTeleportTransitionRoutine` shows `ShaiyaLoadingOverlay`, unloads old map, loads destination terrain/props/`MapEnvManifest`/NPCs/monsters/portals/safe zones/auction/BGM, snaps player & camera, and syncs entities | Loading overlay fades out; player spawns at faction-aware destination spawn point with all buffs, gear, quests, party, pets, and mounts intact |
 
 **Failure paths:**
 
+- Step 3, when player moves or takes damage during the 5s departure cast: `WorldBootstrap.CancelTeleportCast` aborts the cast, resets animation/HUD cast bar, shows `"Teleport cancelled"`, and sends no `MapTeleportRequest`.
 - Step 3, when player is dead, level/faction-restricted, or map is locked: `DevServer` sends `MapTeleportResponse(accepted=false, message)` → `WorldMapModal` displays the exact server rejection reason and player does not move.
 - Step 3, when offline in Editor preview: `WorldBootstrap.TeleportTo` loads the local map definition from `GameDatabase` and transitions locally.
 
@@ -103,7 +104,7 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 | Step | User Action | System Behavior | Expected Result |
 | --- | --- | --- | --- |
 | 1 | Tap Gatekeeper option in `NpcDialogModal` | `GatekeeperModal.Open` queries `GameDatabase` for destinations belonging to `CurrentMapId` and `npcDef` | `GatekeeperModal` displays that NPC's authentic destinations and Gold costs |
-| 2 | Select a destination | Client sends `GatekeeperTeleportRequest(npcEntityId, destIndex)` | `DevServer` verifies proximity, Gold, and destination validity, deducts Gold, switches `World` if cross-map, and sends `GatekeeperTeleportResponse` |
+| 2 | Select a destination | Online in Play Mode, `GatekeeperModal` closes and invokes `WorldBootstrap.StartCancellableTeleportCast` (5s cancellable cast); on completion, client sends `GatekeeperTeleportRequest(npcEntityId, destIndex)` and `DevServer` verifies proximity, Gold, and destination validity, deducts Gold, switches `World` if cross-map, and sends `GatekeeperTeleportResponse` | Departure cast completes (or cancels cleanly on movement/damage before packet send); server approves and responds |
 | 3 | Wait for transition | Same-map executes instant warp VFX; cross-map runs `CrossMapTeleportTransitionRoutine` | Player arrives at exact destination coordinates in the target map |
 
 **Failure paths:**
@@ -139,23 +140,23 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 ### FR-02 — Complete Official World Map UI (`WorldMapModal`)
 
 - **Requirement ID:** FR-02
-- **Description:** Implement a prefab-first `WorldMapModal` (`Assets/Resources/UI/WorldMapModal.prefab`) organized like the Shaiya Prime/Core/GX World Map (`WorldMap.INI`, `DungeonMiniMaps.INI`), displaying all official maps grouped by category (Towns, Fields, Dungeons, PvP Zones, Auction House, Instances/Events), player current-map highlight, map details (name, level range, faction, zone type), and a Teleport action button.
-- **Expected Behavior:** Every canonical map in `GameDatabase.GetAllMaps()` is selectable in `WorldMapModal` with zero placeholder or missing entries.
+- **Description:** Implement a prefab-first `WorldMapModal` (`Assets/Resources/UI/WorldMapModal.prefab`) displaying the curated AoL/UoF TP List (`All`, `Normal`, `PvP`, `Boss` via `MapDef.TpCategory` and `MapDef.TpOrder`), player current-map highlight, map details (name, level range, faction, zone type), and a Teleport action button.
+- **Expected Behavior:** Every curated TP map in `GameDatabase.GetAllMaps()` with a non-empty `TpCategory` is selectable in `WorldMapModal` with faction-aware arrival coordinates (`SpawnLightX/Y/Z`, `SpawnFuryX/Y/Z`) and zero placeholder entries.
 - **Verified by:** AC-03, AC-04
 
-### FR-03 — 100% Map & Portal Data Extraction (Fawkes Updated Maps + Core/GX/Prime)
+### FR-03 — Canonical Map, Portal & Environment Extraction (Prime/Core/GX/Essentials)
 
 - **Requirement ID:** FR-03
-- **Description:** Extract all maps, spawn points, safe zones, auction areas, BGM IDs, Gatekeeper destinations, and portals from `FawkesInstalledAssets/Extracted/world/` (`.wld`, `.svmap`, `worldmap.cfg`, `dungeon_minimap.cfg`, `generalmovetowns_client.xml`, `battlefieldmoveinfo_client.ini`), cross-referenced with `Shaiya Core Stable v1.4` (`Map.ini`, `Teleport.ini`, `NpcQuest.SData`), `Shaiya GX`, and `Shaiya Prime Ep 5.4` into `gamedefs.db` (`Maps`, `Portals`, `GatekeeperDestinations`) and `StreamingAssets/World/Maps/<id>/`. Decode the trailing portal/zone block in `ShaiyaSvmapReader.cs` and `tools/DevServer/world.py`.
-- **Expected Behavior:** `GameDatabase` loads all `MapDef` and `PortalDef` records on startup; `ShaiyaSvmapReader` parses portals without leaving portal bytes unparsed; all map/portal/UI asset and script filenames in `shaiya-mobile/Assets/` are free of the `Fawkes` brand name (e.g., `FawkesMap1Portals.prefab` → `MapPortals.prefab`, `FawkesMap1PortalEffect.asset` → `MapPortalEffect.asset`).
+- **Description:** Extract all `98` maps, faction-aware spawn points, safe zones, auction areas, BGM IDs, Gatekeeper destinations, environment manifests (`MapEnvManifest` via `export_world_env.py`), and portals from `Shaiya Prime Ep 5.4`, `Shaiya Core Stable v1.4`, `Shaiya GX`, and `Shaiya Essentials` into `gamedefs.db` (`Maps`, `Portals`, `GatekeeperDestinations`, `MobArtAliases`) and `StreamingAssets/World/Maps/<id>/`. Decode the trailing portal/zone block in `ShaiyaSvmapReader.cs` and `tools/DevServer/world.py`, 44-byte `MAni` & `FLD`/`DUN` tail in `ShaiyaWldReader.cs`, and `.VANI` in `ShaiyaVaniReader.cs`.
+- **Expected Behavior:** `GameDatabase` loads all `MapDef` and `PortalDef` records on startup; `ShaiyaSvmapReader` parses portals without leaving portal bytes unparsed; all map/portal/UI asset and script filenames in `shaiya-mobile/Assets/` are free of the `Fawkes` brand name (`0` `*Fawkes*` files).
 - **Verified by:** AC-05, AC-06, AC-07
 
-### FR-04 — Direct & Gatekeeper Teleportation
+### FR-04 — Direct, Gatekeeper & Town Portal Teleportation (with Cancellable Departure Cast)
 
 - **Requirement ID:** FR-04
-- **Description:** Support server-validated World Map direct teleportation (`MapTeleportRequest` / `MapTeleportResponse`) to any map the player's level and faction qualify for (with a Gold cost matching Gatekeeper fees, `Maps.TeleportCostGold`), and per-map Gatekeeper teleportation (`GatekeeperTeleportRequest` / `GatekeeperTeleportResponse`) across all official maps.
-- **Expected Behavior:** Selecting an available map in `WorldMapModal` or a Gatekeeper destination in `GatekeeperModal` validates restrictions (level, faction, Gold, alive state) on `DevServer`, deducts Gold, switches `PlayerSession.world`, persists `Map`/position, and teleports the player to the destination spawn point.
-- **Verified by:** AC-08, AC-09, AC-10
+- **Description:** Support server-validated World Map direct teleportation (`MapTeleportRequest` / `MapTeleportResponse`, Free / `cost = 0`), per-map Gatekeeper teleportation (`GatekeeperTeleportRequest` / `GatekeeperTeleportResponse`, deducting `CostGold`), and cross-map Town Portal (`SkillID 192`, `detail == 125` resolving nearest-town / `Map.ini` `RebirthMapPos` / capital fallback, interrupted on non-miss `DamageResult`), plus `Map 0` `RespawnResponse` support. Online World Map and Gatekeeper teleports execute a cancellable 5s departure cast (`WorldBootstrap.StartCancellableTeleportCast` / `CancelTeleportCast`) before sending the request packet.
+- **Expected Behavior:** Selecting an available map in `WorldMapModal` or a Gatekeeper destination runs the cancellable 5s departure cast (aborting on movement/damage with no packet sent), validates restrictions on `DevServer`, deducts Gold for Gatekeeper teleports (World Map direct teleport is Free), switches `PlayerSession.world`, persists `Map`/position, and teleports the player to the faction-aware destination spawn point.
+- **Verified by:** AC-08, AC-09, AC-10, AC-17, AC-18
 
 ### FR-05 — Automatic Portal / Gate Teleportation & Anti-Loop Guard
 
@@ -167,9 +168,9 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 ### FR-06 — Dynamic Destination World Loading & State Preservation
 
 - **Requirement ID:** FR-06
-- **Description:** Implement `MapRuntimeLoader` **(new)** inside `WorldBootstrap.CrossMapTeleportTransitionRoutine` to unload the previous map's terrain/props/portals/safe-zones/BGM and load the destination map's terrain (`.wld`), props/buildings, NPCs, monsters (from `.svmap` + `DevServer` stream / offline sim), portals, safe zones (`IsSafeZone`), auction areas (`IsAuctionZone`), weather/sky, and map BGM, while preserving player buffs, inventory, quests, equipment, party state, pets, mounts, camera framing, and multiplayer synchronization.
+- **Description:** Implement `MapRuntimeLoader` **(new)** inside `WorldBootstrap.CrossMapTeleportTransitionRoutine` to unload the previous map's terrain/props/portals/safe-zones/BGM and load the destination map's terrain (`.wld` with `IsRoadLayer`/`IsTopOverlayLayer` splatmaps), `.dg` dungeon geometry (`DungeonMapBuilder`, `ActiveMapFocalPoint`, `fallbackInteriorY` floor rescue), sanitized `.SMOD` props, NPCs, monsters, portals, safe zones (`IsSafeZone`, 2-pass aurora curtains), auction areas (`IsAuctionZone`, custom Map 42 `ShaiyaAuctionHubEnhancer`), `MapEnvManifest` sky/clouds/fog/water/grass/VFX/BGM, distance-faded `ShaiyaDayNightCycle` lamps & dungeon starfield/moon guard, and quality-tiered `WorldVaniEffectManager`, while preserving player buffs, inventory, quests, equipment, party state, pets, mounts (`PlayerLocomotion.IsMounted` water/cast rules), camera framing, and multiplayer synchronization, and resetting static caches on `SubsystemRegistration`.
 - **Expected Behavior:** After any cross-map teleport, all destination world systems, NPCs, and mobs are active and rendered, player state is unchanged, `PlayerLocomotion._sequence` remains monotonic, and `DevServer` streams only destination-map entities.
-- **Verified by:** AC-14, AC-15, AC-16
+- **Verified by:** AC-14, AC-15, AC-16, AC-19, AC-20
 
 ---
 
@@ -201,14 +202,15 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 | `WorldMapModal.prefab` | New | `shaiya-mobile/Assets/Resources/UI/WorldMapModal.prefab` **(new)** |
 | `MapDef` / `PortalDef` | New | `shaiya-mobile/Assets/Scripts/Data/Models/MapDef.cs` **(new)**, `PortalDef.cs` **(new)** |
 | `GameDatabase` | Extended | `shaiya-mobile/Assets/Scripts/Data/GameDatabase.cs` |
-| `ShaiyaSvmapReader` | Extended | `shaiya-mobile/Assets/Scripts/Formats/ShaiyaSvmapReader.cs` |
-| `MapRuntimeLoader` | New | `shaiya-mobile/Assets/Scripts/Combat/MapRuntimeLoader.cs` **(new)** |
+| `ShaiyaSvmapReader` / `ShaiyaWldReader` / `ShaiyaVaniReader` | Extended / New | `shaiya-mobile/Assets/Scripts/Formats/` |
+| `MapRuntimeLoader` / `MapEnvManifest` / `MapRuntimeCatalog` / `WorldMapInstance` | New | `shaiya-mobile/Assets/Scripts/Combat/` |
 | `PortalTrigger` | New | `shaiya-mobile/Assets/Scripts/Combat/PortalTrigger.cs` **(new)** |
 | `WorldBootstrap` | Extended | `shaiya-mobile/Assets/Scripts/Combat/WorldBootstrap.cs` |
 | `GatekeeperModal` | Extended | `shaiya-mobile/Assets/Scripts/Combat/GatekeeperModal.cs` |
-| `ShaiyaSkyAndEffects` | Extended | `shaiya-mobile/Assets/Scripts/Combat/ShaiyaSkyAndEffects.cs` |
-| `PcCombatEffectsBuilder` | Extended | `shaiya-mobile/Assets/Editor/World/PcCombatEffectsBuilder.cs` |
-| `TerrainBuilder` | Extended | `shaiya-mobile/Assets/Editor/World/TerrainBuilder.cs` |
+| `ShaiyaSkyAndEffects` / `ShaiyaDayNightCycle` / `WorldVaniEffectManager` | Extended / New | `shaiya-mobile/Assets/Scripts/Combat/` |
+| `ShaiyaAuctionHubEnhancer` / `AuctionShorelineTerrain` / `AuctionTreeClimbMotor` | New | `shaiya-mobile/Assets/Scripts/Combat/` |
+| `PcCombatEffectsBuilder` / `NativeWorldEffectsBuilder` / `DungeonMapBuilder` / `TerrainBuilder` | Extended / New | `shaiya-mobile/Assets/Editor/World/` |
+| `LocalArt` / `GeneratedAssetSharing` / `MobileContentBake` | New | `shaiya-mobile/Assets/Scripts/Data/LocalArt.cs`, `Assets/Editor/AssetPipeline/` |
 | `OpcodeTable` / `PacketSerializer` / `GameClient` | Extended | `shaiya-mobile/Assets/Scripts/Network/` |
 | `DevServer` (`world.py`, `dev_server.py`) | Extended | `shaiya-mobile/tools/DevServer/` |
 
@@ -229,9 +231,9 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 | State | Location | Shape | Updated When |
 | --- | --- | --- | --- |
 | `CurrentMapId` | `WorldBootstrap` | `ushort` | Character login, `MapTeleportResponse`, `GatekeeperTeleportResponse`, `PortalTeleportResponse`, cross-map `RespawnResponse` |
-| `_isTeleporting` | `WorldBootstrap` | `bool` | Set `true` on transition start, `false` in `finally` |
+| `IsTeleporting` / `IsTeleportCasting` | `WorldBootstrap` | `bool` | Set during 5s departure cast and cross-map loading transition; cleared on cancel or `finally` |
 | `_portalCooldownUntil` | `PortalTrigger` / `WorldBootstrap` | `float` (`Time.unscaledTime`) | Set to `+3.0f` on arrival or rejection |
-| `ActiveSafeZones` / `ActiveAuctionZones` | `MapRuntimeLoader` | `IReadOnlyList<ZoneBounds>` | On map load complete |
+| `ActiveSafeZones` / `ActiveAuctionZones` / `ActiveMapFocalPoint` | `MapRuntimeLoader` | `IReadOnlyList<ZoneBounds>` / `Vector2?` | On map load complete (`ActiveMapFocalPoint` set for rectangular `.dg` dungeons like DE 2F Map 67) |
 
 **API interaction (TCP Packets)**
 
@@ -255,10 +257,10 @@ A player on `shaiya-mobile` can tap the **Map** button beside Settings/Quest/Ski
 **Request / response contract** — `MapTeleport` & `PortalTeleport`
 
 ```text
-MapTeleportRequest:   <H      (ushort map_id)
-MapTeleportResponse:  <?HffffB... (bool accepted, ushort map_id, float x, float y, float z, float yaw, utf8 message)
-PortalTeleportRequest: <I     (uint portal_id)
-PortalTeleportResponse: <?IHffffB... (bool accepted, uint portal_id, ushort map_id, float x, float y, float z, float yaw, utf8 message)
+MapTeleportRequest:   <H           (ushort map_id)
+MapTeleportResponse:  <BHffffI64s  (byte accepted, ushort map_id, float x, float y, float z, float yaw, uint cost, utf8[64] message)
+PortalTeleportRequest: <I          (uint portal_id)
+PortalTeleportResponse: <BIHffff64s (byte accepted, uint portal_id, ushort map_id, float x, float y, float z, float yaw, utf8[64] message)
 ```
 
 **Processing logic (`DevServer`)**
@@ -276,9 +278,10 @@ PortalTeleportResponse: <?IHffffB... (bool accepted, uint portal_id, ushort map_
 
 | Table | Status | Purpose |
 | --- | --- | --- |
-| `Maps` | New | Static metadata, spawn point, level/faction rules, type, weather, BGM for all official maps |
+| `Maps` | New | Static metadata, faction-aware spawn points, level/faction rules, curated TP List fields, type, weather, BGM for all `98` maps (`27` curated TP maps) |
 | `Portals` | New | All official portal triggers, coordinates, radii, destination map/coords, level/faction rules |
 | `GatekeeperDestinations` | New | Per-map/NPC Gatekeeper destination lists, coordinates, and Gold costs |
+| `MobArtAliases` | New | Canonical creature art alias deduplication table |
 
 **Fields**
 
@@ -291,6 +294,14 @@ PortalTeleportResponse: <?IHffffB... (bool accepted, uint portal_id, ushort map_
 | `Maps.MinLevel` | `INTEGER` | No | `1` | — | Minimum entry level |
 | `Maps.MaxLevel` | `INTEGER` | No | `80` | — | Maximum entry level |
 | `Maps.SpawnX/Y/Z` | `REAL` | No | `0.0` | — | Default arrival spawn coordinates |
+| `Maps.SpawnLightX/Y/Z` | `REAL` | No | `0.0` | — | Alliance of Light arrival spawn coordinates |
+| `Maps.SpawnFuryX/Y/Z` | `REAL` | No | `0.0` | — | Union of Fury arrival spawn coordinates |
+| `Maps.TpCategory` | `TEXT` | Yes | `''` | — | Curated TP List group (`Normal`, `PvP`, `Boss`, or empty) |
+| `Maps.TpOrder` | `INTEGER` | No | `999` | — | Sort order within `TpCategory` |
+| `Maps.Dimension` | `INTEGER` | No | `2048` | — | Map world dimension |
+| `Maps.TeleportCostGold` | `INTEGER` | No | `100` | — | Direct World Map teleport Gold fee |
+| `Maps.WorldMapX/Y` | `REAL` | No | `256.0` | — | World map pin coordinates |
+| `Maps.MobRegionCount` / `NpcCount` | `INTEGER` | No | `0` | — | Exported `.svmap` region & NPC counts |
 | `Maps.HasSafeZone` | `INTEGER` | No | `0` | — | `1` if safe zone bounds apply |
 | `Maps.IsAuctionMap` | `INTEGER` | No | `0` | — | `1` for Auction House maps |
 | `Maps.BgmAsset` | `TEXT` | Yes | `NULL` | — | BGM track name/path |
@@ -336,11 +347,11 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | --- | --- | --- | --- | --- |
 | AC-01 | FR-01 | `StatusHud` is built in `HUDCanvas.prefab` | Inspecting `StatusHud` serialized fields and layout | `StatusHud.MapButton` is non-null, positioned beside `SettingsButton`, `QuestButton`, and `SkillsButton`, with size `>= 48x48 dp` in landscape and portrait |
 | AC-02 | FR-01 | Player is in `World.unity` with `WorldMapModal` closed | Tapping `MapButton` | `WorldMapModal.IsOpen` becomes `true`; tapping again closes it |
-| AC-03 | FR-02 | `WorldMapModal` is open | Viewing map categories | All categories (`Town`, `Field`, `Dungeon`, `PvP`, `Auction`, `Instance`, `Event`) and every `MapDef` from `GameDatabase` are listed with zero placeholder entries |
+| AC-03 | FR-02 | `WorldMapModal` is open | Viewing TP List categories | Curated TP List categories (`All`, `Normal`, `PvP`, `Boss`) and every `MapDef` with non-empty `TpCategory` are listed with faction-aware spawns and zero placeholder entries |
 | AC-04 | FR-02, NFR-04 | `WorldMapModal.prefab` is instantiated | Inspecting component bindings | `WorldMapModal` uses serialized prefab bindings (`[SerializeField]`), stays within `SafeArea`, and every button is `>= 48x48 dp` |
-| AC-05 | FR-03 | `gamedefs.db` is loaded by `GameDatabase` | Querying `GetAllMaps()` and `GetPortalsForMap(id)` | 100% of canonical Prime/Core/GX maps and portals are present with valid coordinates |
+| AC-05 | FR-03 | `gamedefs.db` is loaded by `GameDatabase` | Querying `GetAllMaps()` and `GetPortalsForMap(id)` | All `98` canonical Prime/Core/GX/Essentials maps (`27` curated TP maps) and `348` portals are present with valid coordinates |
 | AC-06 | FR-03 | Any `.svmap` file from `Shaiya Core` | Parsed by `ShaiyaSvmapReader.Parse` and `world.py:parse_svmap` | Portal/zone trailing block is decoded into structured entries |
-| AC-07 | FR-03 | `PcCombatEffectsBuilder`, `TerrainBuilder`, `ShaiyaSkyAndEffects`, and `shaiya-mobile/Assets/` | Loading any map ID and scanning `shaiya-mobile/Assets/` filenames | Portal placements/VFX and `.wld` terrain load dynamically for that `MapId`, and `0` files in `shaiya-mobile/Assets/` contain `Fawkes` in their filename |
+| AC-07 | FR-03 | `PcCombatEffectsBuilder`, `TerrainBuilder`, `ShaiyaSkyAndEffects`, and `shaiya-mobile/Assets/` | Loading any map ID and scanning `shaiya-mobile/Assets/` filenames | Portal placements/VFX, `MapEnvManifest`, and `.wld`/`.dg` geometry load dynamically for that `MapId`, and `0` files in `shaiya-mobile/Assets/` contain `Fawkes` in their filename |
 | AC-08 | FR-04, NFR-01 | Player is online in Map 1 at Lv. 1 | Sending `MapTeleportRequest` to an unlocked map | `DevServer` returns `MapTeleportResponse(accepted=true, mapId, x, y, z, yaw)`, updates `PlayerSession.world`, and persists `Map` |
 | AC-09 | FR-04, EC-03 | Player is Lv. 5 (or wrong faction) | Requesting teleport to a Lv. 31+ or opposing-faction map | `DevServer` returns `MapTeleportResponse(accepted=false)` with restriction message and player remains on origin map |
 | AC-10 | FR-04 | Player opens `GatekeeperModal` on any map | Selecting a valid Gatekeeper destination | `DevServer` deducts `CostGold`, switches `World` if cross-map, and teleports player to exact destination coordinates |
@@ -350,6 +361,10 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | AC-14 | FR-06, NFR-02, NFR-03 | Player teleports from Map 1 to Map 2 (or any Field/Dungeon/Auction map with `.svmap` spawns) | `CrossMapTeleportTransitionRoutine` completes | `MapRuntimeLoader` unloads Map 1 terrain/props/portals and loads destination terrain, props, `.svmap` NPCs, monsters, portals, safe zones, auction areas, and BGM |
 | AC-15 | FR-06 | Player has active buffs, items, quests, equipment, party ID, pet, and mount | Completing any cross-map teleport | All buffs, inventory, quests, equipment, party state, pets, mounts, and monotonic `PlayerLocomotion._sequence` remain intact |
 | AC-16 | FR-06 | Two clients connected to `DevServer` | Client A teleports from Map 1 to Map 2 | Client A is removed from Map 1 players' view and streamed cleanly to Map 2 players without stale ghosts |
+| AC-17 | FR-04, EC-06 | Online player in Play Mode starts World Map or Gatekeeper teleport | Player moves or takes damage during the 5s departure cast | `WorldBootstrap.CancelTeleportCast` aborts the cast, resets animation/HUD cast bar, shows `"Teleport cancelled"`, and sends no `MapTeleportRequest` or `GatekeeperTeleportRequest` |
+| AC-18 | FR-04 | Player casts Town Portal (`SkillID 192`, `detail == 125`) | Cast completes unharmed vs. interrupted by non-miss hit | Unharmed cast resolves nearest-town / `Map.ini` `RebirthMapPos` / faction capital cross-map teleport; non-miss hit sends `DamageResult` and cancels the cast (`reject_cast(192, 9)`) |
+| AC-19 | FR-06 | `MapRuntimeLoader` loads `.dg` dungeons (including DE 2F Map 67) or custom Map 42 Auction House | Entering Map 67, Map 42, or resetting subsystems | `ActiveMapFocalPoint` & `fallbackInteriorY` prevent roof stranding; `ShaiyaAuctionHubEnhancer` loads Map 42 hub; `WorldVaniEffectManager` enforces quality-tiered distance/cap/deadzone; static caches reset on `SubsystemRegistration` |
+| AC-20 | FR-06 | Mounted player rides across deep water or casts; or player enters dungeon / night outdoor map | Moving over water or inspecting night/dungeon lighting | `PlayerLocomotion.IsMounted` keeps mounted riders out of swimming and blocks standing cast animations; `ShaiyaDayNightCycle` distance-fades point lights and hides stars/moon in dungeons |
 
 ---
 
@@ -362,6 +377,7 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | EC-03 | Permission | Player attempts teleport/portal to opposing-faction, level-gated, or dead-state restricted map | `DevServer` rejects with `accepted=false` and exact reason (`"Requires Level X"`, `"Restricted to opposite faction"`, `"Cannot teleport while dead"`) | AC-09, AC-13 |
 | EC-04 | Failure | `DevServer` ACK times out (`> 4.0s`) or asset missing in `StreamingAssets/World/Maps/<id>/` | `CrossMapTeleportTransitionRoutine` hides overlay in `finally`, resets `_isTeleporting = false`, and logs/shows notice | AC-14 |
 | EC-05 | Unexpected behavior | Player rapidly taps Teleport twice or walks back and forth across portal edge | `_isTeleporting` guard drops second request; `3.0s` arrival cooldown blocks immediate return portal loop | AC-12 |
+| EC-06 | Unexpected behavior | Player moves or takes damage during the 5s World Map / Gatekeeper / Town Portal departure cast | `CancelTeleportCast` / server `take_damage` aborts cast cleanly before sending or executing teleport | AC-17, AC-18 |
 
 ---
 
@@ -375,7 +391,10 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | `WorldMapDataTests` | 100% official map coverage, valid portal links, zero Fawkes map/portal references | AC-05, AC-07 |
 | `ShaiyaSvmapReaderTests` | Trailing portal/zone block parsed cleanly | AC-06 |
 | `PacketSerializerTests` | `MapTeleportRequest`/`Response` and `PortalTeleportRequest`/`Response` round-trips | AC-08, AC-11 |
-| `TeleportWorldLoadingTests` | `MapRuntimeLoader` swap, state preservation, `_isTeleporting` & `3.0s` cooldown | AC-12, AC-14, AC-15 |
+| `TeleportWorldLoadingTests` | `MapRuntimeLoader` swap, state preservation, `_isTeleporting` & `3.0s` cooldown, cancellable teleport cast | AC-12, AC-14, AC-15, AC-17 |
+| `DungeonMapBuilderTests` / `AuctionHouseVisualTests` | `.dg` dungeon geometry, `ActiveMapFocalPoint`, `fallbackInteriorY`, Map 42 Auction House visuals | AC-19 |
+| `MobilePerformanceTests` / `MapPerformanceTests` | `WorldVaniEffectManager` quality tiers, `LocalArt` `_indexed`, `SubsystemRegistration` resets, `URP-Mobile` budgets | AC-19 |
+| `PlayerLocomotionTests` | `IsMounted` water traversal & cast animation suppression | AC-20 |
 
 ### Integration Testing
 
@@ -437,6 +456,7 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 - **Config / environment:** `Assets/Resources/Network/opcodes.json` updated with `MapTeleportRequest`/`Response` and `PortalTeleportRequest`/`Response`.
 - **Deployment / rollback:** Rebuild `gamedefs.db` and `StreamingAssets/World/Maps/` via `tools/data-extractor/export_maps.py`; rollback by reverting `opcodes.json` and `gamedefs.db`.
 - **Review findings:**
+  - `verify v1 #1` — `WorldSession.map_teleport` and `WorldSession.portal_teleport` must both enforce a `1.0s` server-side teleport cooldown (`world.py:3313,3334-3337`) → fixed 2026-12-14
   - `investigation v8.1` — selected Essentials SData/MON identities must stay exact; world source staging must remain isolated from Core character/NPC data; DE Boss TP must select source map67 faction arrivals and original geometry; dungeon RGB must come from the PC manifest; original VANI/EFT frames, alpha and placements must replace synthetic content where supported; terrain builds must apply source field masks and exact foliage resources → implemented 2026-12-12, focused checks and partial completion limits recorded in investigation.md §9. A later Editor run completed the strict native rebuild with125 retained components and16 unsupported; focused direct Unity assertions passed. The full Test Runner suite and live/device acceptance remain pending. The user's current no-Fawkes source instruction supersedes the historical reference requirement; no requirement section rewritten by this fix pass.
   - `investigation v1` — `ShaiyaSkyAndEffects` must forward `_map1DecorationsAllowed` to `ShaiyaDayNightCycle.SetNightLampsEnabled`, guard `SyncForTeleport` pre-warming on `_map1DecorationsAllowed`, and keep additive world torch/forge/portal emitters faded and size-clamped so URP Bloom (`WorldSkillGlow.asset`) never saturates them into glowing orbs → fixed 2026-12-10
   - `investigation v2` — `WorldPropBuilder.ToUnityMesh` must sanitize `.SMOD` vertex normals (`NaN`, `Infinity`, `(0,0,0)`, `> 1e6`, non-unit) and disable `_SPECULAR_COLOR` on URP `Simple Lit` world prop materials so corrupt prop normals never poison Metal/GLES HDR Bloom into glowing orbs across maps → fixed 2026-12-10 (136 existing `.SMOD` meshes repaired; 0/1,558 corrupt remaining)
@@ -463,9 +483,11 @@ Defined in [`plan.md`](./plan.md) in this ticket folder: the file-by-file task l
 | --- | --- | --- | --- |
 | D-01 | Load destination maps dynamically into `World.unity` via `MapRuntimeLoader` from `StreamingAssets/World/Maps/<id>/` | Creating 82+ separate `.unity` scenes | Keeps `World.unity` single-scene architecture intact, avoids 82× scene duplication, and bounds mobile RAM/APK size |
 | D-02 | Author `WorldMapModal` as `Assets/Resources/UI/WorldMapModal.prefab` | Extending procedural C# `BuildMapModal` in `ShaiyaPcHudStyler.cs` | Required by `mobile-game.md §2.B` Prefab-First Architecture |
-| D-03 | World Map direct-teleport allowed for any level/faction-qualified map with a Gold cost (like Gatekeeper) (resolves Q-01) | Discovery-only unlock or read-only World Map | Confirmed by user on 2026-12-07 |
-| D-04 | Use `FawkesInstalledAssets/Extracted/world/` as the primary updated map/portal/terrain source, cross-referenced with Prime/Core/GX (resolves Q-02) | Excluding Fawkes maps | Confirmed by user on 2026-12-07 ("dapat ang e apply na maps is fawkes since mao ni ang updated now") |
+| D-03 | World Map direct-teleport allowed for any level/faction-qualified map at zero Gold cost (`cost = 0`, Free), while Gatekeeper NPCs charge `CostGold` (resolves Q-01) | Discovery-only unlock or read-only World Map | Confirmed by user on 2026-12-07; Free World Map TP aligned with code/tests in verify v1 (Case 1) |
+| D-04 | Use canonical `Shaiya Prime Ep 5.4`, `Shaiya Core Stable v1.4`, `Shaiya GX`, and `Shaiya Essentials` map/portal/environment sources plus custom Map 42 Auction House (supersedes historical Fawkes source; resolves Q-02) | Using `FawkesInstalledAssets/Extracted/world/` | Superseded per user's no-Fawkes instruction recorded in §14 (`investigation v8.1`) |
 | D-05 | Implement a simple per-map BGM hook (`MapBgmPlayer`) on map entry; defer full audio mixer/SFX to `T00012` (resolves Q-03) | Building full audio system in `T00022` | Confirmed by user on 2026-12-07 |
+| D-06 | Run a cancellable 5s departure cast (`StartCancellableTeleportCast`) before sending online World Map or Gatekeeper teleport packets | Sending teleport packet immediately on button click | Matches Shaiya PC cast-before-warp behavior and avoids premature server state changes if player moves or is hit |
+| D-07 | Display curated AoL/UoF TP List (`27` maps via `TpCategory`: `Normal`, `PvP`, `Boss`, `TpOrder`) in `WorldMapModal` while keeping all `98` maps in `Maps` | Exposing all 98 raw/internal maps in the TP UI | Keeps mobile TP list clean and faithful to AoL/UoF progression |
 
 ### Open Questions
 
@@ -498,3 +520,6 @@ None.
 | 1.0 | 2026-12-12 | Minor | Review findings recorded — `/webkit-fix T00022 --investigation` (run v7): monster controller null-motion recovery and cache validation | Restore affected monster walking clips and preserve controller GUIDs; 11/11 focused tests passed | §14 |
 
 | 1.0 | 2026-12-12 | Minor | Review findings recorded — `/webkit-fix T00022 --investigation` (run v8): exact Essentials identities, DE67, original lighting/environment and road/foliage imports; partial completion limits remain in investigation.md §9 | Preserve PC identities and record actual fix evidence without claiming live/device release acceptance | §14 |
+| 1.1 | 2026-12-14 | Major | Updated spec from PR changes on `T00022`: superseded Fawkes source with canonical Prime/Core/GX/Essentials + `export_world_env.py`, added curated TP List (`TpCategory`/`TpOrder`) & faction-aware spawns, Town Portal (`detail == 125`) & `DamageResult` interrupt, cancellable 5s teleport departure cast, `.dg` dungeon geometry (`ActiveMapFocalPoint`, `fallbackInteriorY`), custom Map 42 Auction House, `IsMounted` water/cast rules, distance-faded lamps, quality-tiered `WorldVaniEffectManager`, and `SubsystemRegistration` resets | Align `spec.md` with the actual PR requirements, flows, DB schema, and contracts | Metadata, §1–§6, §8, §10–§12, §15, §16 |
+| 1.1 | 2026-12-14 | Minor | Aligned `gamedefs.db` map/TP counts (`98` maps / `27` TP maps / `348` portals), Free World Map direct TP vs Gatekeeper Gold fee, and wire structs `<BHffffI64s` / `<BIHffff64s` | Spec error found by verify run v1 (Case 1) | §1, §4, §6, §8, §10, §15, §16 |
+| 1.1 | 2026-12-14 | Minor | Review findings recorded — `/webkit-fix T00022 --verify` (run v1): #1 | Enforce `1.0s` server-side teleport cooldown in `map_teleport` and `portal_teleport` | §14 |
