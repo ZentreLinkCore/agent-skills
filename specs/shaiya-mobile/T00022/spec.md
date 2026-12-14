@@ -9,7 +9,7 @@
 | Feature Name | Complete World Map, Teleportation & Portal System |
 | Created Date | 2026-12-07 |
 | Specification Version | 1.1 |
-| Status | Approved |
+| Status | Done |
 
 ---
 
