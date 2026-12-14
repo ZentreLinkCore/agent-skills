@@ -7,9 +7,9 @@
 | Ticket | T00022 (shaiya-mobile) |
 | Feature | Complete World Map, Teleportation & Portal System |
 | Branch | `T00022` (base `main`) |
-| Spec | `spec.md` v1.1 — Approved |
+| Spec | `spec.md` v1.1 — Done |
 | Plan | `plan.md` rev 6 — Done (`19/19` tasks) |
-| Summary Run | v1 — 2026-12-14 — initial |
+| Summary Run | v2 — 2026-12-14 — updated spec status to Done |
 | Sources | `spec.md` v1.1, `plan.md` rev 6, `task.md`, `context.md` v2, `verify.md` v2, `code-review.md` v1.1, `design-review.md` v1.1, `investigation.md` v8.1 |
 
 ---
@@ -20,7 +20,7 @@ Replaces the Map 1-only (`Erina`) client stub with a complete HUD `MapButton`, p
 
 ## 2. Status
 
-- Specify: `spec.md` v1.1 (`Approved`), `plan.md` rev 6 (`Done`) (`spec.md`, `plan.md`)
+- Specify: `spec.md` v1.1 (`Done`), `plan.md` rev 6 (`Done`) (`spec.md`, `plan.md`)
 - Implement: `19/19` tasks ticked (`279/279` automated tests passed across DevServer `95/95`, `AssetConverter.Tests` `20/20`, Unity EditMode `153/153`, Unity PlayMode `11/11`; `WorldMapDataTests` `38/38` after design fixes) (`plan.md`, `task.md`)
 - Verify: `✅ PASS` (`v2`, `20/20` AC met, `0` blockers, `0` required fixes; `v1` Finding #1 fixed in `v1.1` and re-checked) (`verify.md`)
 - Code review: `APPROVED (after fix pass v1.1)` (`0` CRITICAL, `0` HIGH; `Findings #1–#3` fixed) (`code-review.md`)
@@ -86,7 +86,7 @@ Replaces the Map 1-only (`Erina`) client stub with a complete HUD `MapButton`, p
 
 | Document | Run / Version | Status | Open it for |
 | --- | --- | --- | --- |
-| [spec.md](spec.md) | `v1.1` | Approved | Exact packet contracts, DB schema, acceptance criteria (`AC-01`..`AC-20`), §14 review rules |
+| [spec.md](spec.md) | `v1.1` | Done | Exact packet contracts, DB schema, acceptance criteria (`AC-01`..`AC-20`), §14 review rules |
 | [plan.md](plan.md) | `rev 6` | Done (`19/19`) | File-by-file task history (`TASK-01`..`TASK-19`), reuse map, operator commands |
 | [task.md](task.md) | — | Active (open `investigation.md` §9 items) | Live checklist, waiting-on items, chronological activity log |
 | [verify.md](verify.md) | `v2` | ✅ PASS (`READY FOR MERGE`) | Full AC conformance evidence (`20/20` met) and `279/279` test results |
@@ -96,3 +96,4 @@ Replaces the Map 1-only (`Erina`) client stub with a complete HUD `MapButton`, p
 | [context.md](context.md) | `v2` | — | Original pre-spec codebase map and `touched-files.md` / `dependency-map.md` |
 
 <!-- Run history -->
+- v1 — 2026-12-14 — initial summary (spec Approved)

@@ -7,9 +7,9 @@
 | Ticket | T00022 (shaiya-mobile) |
 | Feature | Complete World Map, Teleportation & Portal System |
 | Branch | `T00022` |
-| Spec | [spec.md](./spec.md) — version 1.1, status Approved |
+| Spec | [spec.md](./spec.md) — version 1.1, status Done |
 | Plan | [plan.md](./plan.md) — revision 6, status Done |
-| Last Updated | 2026-12-14 by `/webkit-fix` |
+| Last Updated | 2026-12-14 by user confirmation |
 
 ---
 
@@ -17,7 +17,7 @@
 
 | Stage | File | Last Run | Result |
 | --- | --- | --- | --- |
-| Specify | spec.md · plan.md | 2026-12-14 | Spec v1.1 Approved · plan rev 6, 19 tasks |
+| Specify | spec.md · plan.md | 2026-12-14 | Spec v1.1 Done · plan rev 6, 19 tasks |
 | Implement | plan.md | 2026-12-14 | 19/19 tasks (`test_world.py` 95/95, `AssetConverter.Tests` 20/20, EditMode 153/153, PlayMode 11/11 — 279/279 passed) |
 | Verify | verify.md | 2026-12-14 | v2 — ✅ PASS (20/20 AC met; 279/279 automated tests passed) |
 | Code review | code-review.md | 2026-12-14 | v1.1 — APPROVED (after fix pass v1.1; Findings #1–#3 fixed) |
@@ -27,7 +27,7 @@
 
 **Done:** 19/19 plan tasks · `test_world.py` 95/95, `AssetConverter.Tests` 20/20, Unity EditMode 153/153, Unity PlayMode 11/11 (279/279 passed, 0 failures)
 
-**Next step:** Ready to merge (or `/webkit-design-review T00022` / `/webkit-summarize T00022`; live/device acceptance remains tracked in `investigation.md §9`).
+**Next step:** Merge PR `T00022 → main` in `shaiya-mobile` (live/device acceptance remains tracked in `investigation.md §9`).
 
 ---
 
@@ -95,6 +95,8 @@
 ---
 
 ## 5. Activity Log
+
+- 2026-12-14 · Ticket closure · Marked `spec.md` v1.1 status `Done` per user request; `shaiya-mobile` branch `T00022` pushed at `8e60bbc` ready for PR merge into `main` · spec Done
 
 - 2026-12-14 · `/webkit-summarize T00022` · `summary.md` v1 (19/19 tasks, 7 decisions, 2 open item groups; verify v2 PASS, code-review v1.1 APPROVED, design-review v1.1 APPROVED) · spec Approved
 
