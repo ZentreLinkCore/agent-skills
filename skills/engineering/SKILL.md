@@ -36,6 +36,8 @@ The default budget is 30 seconds. Scans check cooperatively, so blocking filesys
 
 ## Native checks
 
+- For an explicitly requested, project-owned native build regression only, see [optional Zword build inspection](references/zword-build-inspection.md). The router does not run it or install it automatically.
+
 - Vite under resources/ only. Run `node .agents/skills/engineering/scripts/check-changed.mjs [--base REV | FILE...]` from a trusted project with Node, vite, es-module-lexer and Git for diff mode. It loads project configuration and prints compile/import findings. Exit 0, 1, 2 or 124 (120 s). Check types and browser behavior separately.
 - For Unity GUIDs and direct dependencies use [WebKitAssetProbe.cs](scripts/WebKitAssetProbe.cs) only in a trusted prepared checkout. Unity may run project code, import assets and write caches or metadata. Use a disposable copy with existing .meta files preserved. Place the probe at Assets/Editor/WebKitAssetProbe.cs in that copy without overwriting anything. Use a matching licensed Editor and a closed project. Never change the source project to enable inspection.
 - From the workspace run `python3 -B .agents/skills/engineering/scripts/kit.py --root PROJECT_COPY --timeout 150 route verify "asset dependencies" --path Assets/FILE --unity-editor ABSOLUTE_EDITOR_EXECUTABLE`. This explicit option launches batch mode. Read executed.unity for the round-tripped GUID, direct count and up to 50 paths. Dynamic loads and runtime usage require separate tests. No probe installation or Editor launch by default.
