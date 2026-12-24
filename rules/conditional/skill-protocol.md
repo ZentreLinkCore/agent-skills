@@ -67,8 +67,29 @@ For `implement`, `fix`, `refactor`, `migrate`:
 ## 7. End of every run
 
 1. Name every file written, with its path and the resulting status.
-2. Point to `task.md` for what is left (ticketed work, for the skills that keep it).
-3. Print the skill's Follow-up Commands, filled with the real ticket and paths. Suggest a re-run of a review only when the skill's own rule says one is needed.
+2. Sync `.agents` ticket docs on the ticket's docs branch and PR per **§7.1** whenever this run created or updated files under `.agents/specs/<project>/<ticket>/`.
+3. Point to `task.md` for what is left (ticketed work, for the skills that keep it).
+4. Print the skill's Follow-up Commands, filled with the real ticket and paths. Suggest a re-run of a review only when the skill's own rule says one is needed.
+
+### 7.1 Auto-branch & PR for ticket docs in `.agents`
+
+Applies **only** when `.agents/` is its own Git repository (`git -C .agents rev-parse --show-toplevel` resolves to `.agents`) and this run created or updated files in `.agents/specs/<project>/<ticket>/` (starting from `/webkit-context` writing `context.md`, `dependency-map.md`, `touched-files.md`, and continuing on every subsequent `/webkit-*` run for that same ticket). Application repositories (`mobapp/`, `backend/`, `web/`, etc.) are **never** auto-committed or auto-pushed by this rule.
+
+1. **Ticket docs branch name:** `docs/<project>-<ticket-lowercase>` (e.g. `docs/queuemic-t00007`), matching the ticket ID.
+2. **Switch or create the branch in `.agents`** (never commit to `main` / `master`):
+   - Already on `docs/<project>-<ticket-lowercase>` → stay on it.
+   - On `main` / `master` → check if `docs/<project>-<ticket-lowercase>` already exists locally or on `origin`; if so switch to it (`git -C .agents checkout docs/<project>-<ticket-lowercase>`), otherwise create it (`git -C .agents checkout -b docs/<project>-<ticket-lowercase>`).
+   - On a **different** branch with uncommitted changes outside `specs/<project>/<ticket>/` → **stop and ask the user** before switching (never `stash`, `reset`, or mix tickets).
+3. **Stage and commit only that ticket's folder:**
+   - `git -C .agents add specs/<project>/<ticket>/`
+   - If nothing is staged, skip commit/push.
+   - Commit with Conventional Commits: `docs(<project>): <action> <ticket> <short artifact summary>` (e.g. `docs(queuemic): add T00007 context map` or `docs(queuemic): update T00007 spec and plan`).
+4. **Push and create/update the PR:**
+   - Push `git -C .agents push -u origin docs/<project>-<ticket-lowercase>`.
+   - If `gh` CLI is installed and authenticated: check `gh pr list --repo <owner>/<repo> --head docs/<project>-<ticket-lowercase> --state open`; if none exists, create one automatically:
+     `gh pr create --base main --head docs/<project>-<ticket-lowercase> --title "<ticket> (<project>) — <Feature Name>" --body "Ticket documentation for <project> <ticket> (\`specs/<project>/<ticket>/\`). Updated automatically across \`/webkit-*\` runs."`
+     If an open PR already exists, the push updates it automatically—report the existing PR URL.
+   - If `gh` CLI is unavailable/unauthenticated (or push/network is blocked): never fail the skill; report the branch, commit hash, and the direct GitHub compare/PR URL (`https://github.com/<owner>/<repo>/pull/new/docs/<project>-<ticket-lowercase>`) in the end-of-run summary so the user can open it in one click.
 
 ## 8. Authority boundary: worked examples
 

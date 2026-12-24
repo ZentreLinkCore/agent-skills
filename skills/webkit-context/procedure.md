@@ -26,7 +26,7 @@ Use the routed profiles to classify files. Open templates at write time and avoi
 
 ## Phase 1 — Project and ticket
 
-Per protocol §1. This is an **allocating** skill: a ticket the user named → use it; a ticket that already covers the feature (`grep -ril '<feature|route|table>' .agents/specs/<project> --include='*.md'`) → use it; a hit in a legacy portal spec → say so, and map into a new ticket only if the user agrees; nothing → allocate per [ticket-numbering.md §2–§3](../../rules/conditional/ticket-numbering.md#2-allocating-a-number-the-increment). **No branch**: this skill writes no application code. State the project and the ticket.
+Per protocol §1. This is an **allocating** skill: a ticket the user named → use it; a ticket that already covers the feature (`grep -ril '<feature|route|table>' .agents/specs/<project> --include='*.md'`) → use it; a hit in a legacy portal spec → say so, and map into a new ticket only if the user agrees; nothing → allocate per [ticket-numbering.md §2–§3](../../rules/conditional/ticket-numbering.md#2-allocating-a-number-the-increment). **No application branch**: this skill writes no application code (`.agents` ticket docs are branched, pushed, and opened as a ticket PR at Phase 6 per protocol §7.1). State the project and the ticket.
 
 ## Phase 2 — Terms to look for
 
@@ -78,6 +78,7 @@ Fill the three templates per protocol §3 and write them into the ticket folder:
 - **Re-run**: update in place; bump `context.md`'s **Context Run** row and append the previous run under `<!-- Run history -->` (protocol §4.2). The other two files are views of the latest run and are rewritten.
 - **Keep it small**: every later session reads these first. No pasted code; one line per row; aim for what a spec writer needs.
 - **`task.md`**: only if it exists, one §5 line (protocol §5).
+- **`.agents` ticket PR**: commit `specs/<project>/<ticket>/`, push `docs/<project>-<ticket-lowercase>`, and create or update its PR per protocol §7.1.
 
 ## Follow-up commands
 
